@@ -125,38 +125,23 @@ function gallery(g,K,w,d){
  g.box(0,front,3.46,w,.32,.142,trim)
 }
 
-// An upper bartizan sits on an angled stone bracket. Each lantern is a
-// hollow arcade with a solid back against the host tower and a swept cap.
-function bartizan(g,K,r,radius,rank,pitch){
- const {trim,gold,C}=K,rock=r.stone==='ashlar'?'Quarry':'Freestone'
- const p=radius,rot=PI/8,z=[2.91,1.12,.07][rank],base=-2.44
+// The belfry springs from a sealed ceiling over the walkable chamber.
+// Narrow the lantern above the weathering so it clears the host eaves.
+function lantern(g,K,r,radius,rank,pitch){
+ const {trim,gold,C}=K,p=radius*.719,rot=PI/8,z=[1.56,.89,.41][rank]
  const band=(a,b,u,v=u,col=trim,mat=stone)=>g.drum(0,0,a,p*u,p*v,b-a,col,mat,8,rot)
- // The inner edge runs into the arris, but stays outside the room.
- const rim=(h,d,dy)=>line(7,(_,i)=>[cos(rot+i*PI/4)*p*d,sin(rot+i*PI/4)*p*d+p*dy,h])
- g.loft(rim(-4.86,.228,.91),rim(-3.048,1.052,0),stone,trim)
- g.loft(rim(-4.42,.464,.692),rim(-4.28,.495,.666),stone,pale)
- band(-3.05,-2.91,1.042,1.095)
- band(-2.91,-2.64,1.097,1.097,pale)
- band(-2.64,base,1.078,.974)
- band(base,z,.975,.975,C.stone,rock)
- for(const h of [base+.08,z-.382]){
-  band(h,h+.211,1.055,1.055)
-  band(h+.207,h+.262,1.069,1.069,gold,metal)
- }
- // Recessed blind lancets beneath the open belfry.
+ const rim=(h,d)=>line(7,(_,i)=>[cos(rot+i*PI/4)*p*d,sin(rot+i*PI/4)*p*d,h])
+ band(-.77,-.59,1.534,1.578)
+ band(-.59,-.506,1.59,1.59,gold,metal)
+ band(-.51,-.346,1.598,1.598,pale)
+ band(-.346,.047,1.606,1.06,C.roof,C.tile)
+ band(.047,z,1.038,1.038,C.stone,r.stone==='ashlar'?'Quarry':'Freestone')
+ band(.043,.138,1.104,1.104)
  const eave=z+2.74
  for(let i=0;i<8;i++){
   const a=i*PI/4,point=(d,h)=>[d*sin(a),-d*cos(a),h]
   const x=sin(a+rot)*p*.926,y=-cos(a+rot)*p*.926
-  const q=plane(g,...point(.91*p,0).slice(0,2),a)
-  if(i<3||i>5){
-   const arc=pointed(0,z-.951,p*.183,.386,8)
-   const low=Math.max(base+.533,z-2.76)
-   const path=[[-p*.183,low],...line(8,(_,j)=>arc(j)),[p*.183,low]]
-   q.face(path.slice().reverse().map(([u,h])=>[u,-.011,h]),'Pigment',C.edge)
-   moulding(q,path,.011,.073,.083,trim)
-   g.bar(point(.943*p,low),point(.943*p,z-.83),.026,.027,gold,metal)
-  }
+  if(z>.6)foil(plane(g,...point(.961*p,0).slice(0,2),a),0,.01,z/2,.199*z,trim)
   shaft(g,x,y,z,2.012,.081*p,K)
   const arc=pointed(0,z+2,p*.357,.577,8)
   moulding(plane(g,...point(.855*p,0).slice(0,2),a),line(8,(_,j)=>arc(j)),.126,.138,.256,trim)
@@ -172,7 +157,7 @@ function bartizan(g,K,r,radius,rank,pitch){
  const size=t=>.048+1.226*(1-t)**(1+r.curve*.008)
  for(let j=0;j<10;j++){
   const a=size(j/10),b=size((j+1)/10),d=p*sin(rot)/unit
-  const bot=rim(eave+j*H/10,a,0),top=rim(eave+(j+1)*H/10,b,0)
+  const bot=rim(eave+j*H/10,a),top=rim(eave+(j+1)*H/10,b)
   const next=v+Math.hypot(H/10,(a-b)*p*cos(rot))/unit
   for(let i=0;i<8;i++){
    const k=(i+1)%8
@@ -184,25 +169,4 @@ function bartizan(g,K,r,radius,rank,pitch){
  g.drum(0,0,eave+H-.113,.181,.045,.651,gold,metal,8)
  if(!rank)g.pennant(0,0,eave+H+.23,.779)
 }
-// Take the highest suitable corners before adding finials. Spacing by
-// angle keeps low and high satellites legible in the same silhouette.
-function cluster(out,r,core,avoid,pitch){
- const {put,K}=out,{polygon,N,R}=core
- if(r.cluster==='none')return
- const free=polygon.map((_,i)=>i).filter(i=>!avoid.has(i))
- const chosen=[]
- for(const [rank,theta] of (r.cluster==='pair'?[.82,.29]:[.82,.19,.53]).entries()){
-  const target=(r.apex==='west'?1-theta:theta)*N-.5
-  const score=i=>Math.abs(Math.sin(PI*(target-i)/N))
-  free.sort((a,b)=>score(a)-score(b))
-  const i=free.shift()
-  if(i===undefined)break
-  chosen.push(i)
-  const [x,y]=polygon[i],a=2*PI*(i+.5)/N
-  const p=Math.min(1.78,R*[.245,.211,.185][rank]),offset=.949*p
-  put('Roof','Satellite@'+[rank,p,r.curve,pitch],x+sin(a)*offset,y-cos(a)*offset,r.floors*5,a*180/PI,
-   ()=>K.shape(g=>bartizan(g,K,r,p,rank,pitch)))
- }
- return chosen
-}
-module.exports={portal,gallery,cluster}
+module.exports={portal,gallery,lantern,shaft}

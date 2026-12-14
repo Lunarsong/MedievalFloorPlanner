@@ -17,6 +17,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
  }
  $('seeGallery').onclick=()=>walk('gallery')
  $('seeVault').onclick=()=>walk('vault')
+ $('walkLookout').onclick=()=>walk('lookout:'+$('lookoutRoom').value)
  $('walkTurret').onclick=()=>walk('turret:'+display.level)
  $('inRoom').onclick=()=>walk('deck:'+display.level)
  $('whole').onclick=()=>{display.roof=true;display.mode='orbit';present(true)}
@@ -78,9 +79,15 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('vault').parentNode.hidden=!tower&&r.type!=='hall'
   const has=kind=>data?.components.some(c=>c.kind===kind)
   const messages=[]
+  const lookouts=data?.levels[0].core?.lookouts||[]
+  $('turretGlass').parentNode.hidden=!lookouts.length
+  $('lookoutViews').hidden=!lookouts.length
+  const which=Number($('lookoutRoom').value)
+  options('lookoutRoom',lookouts.map(q=>(q.rank+1)+' · '+q.side))
+  if(lookouts[which])$('lookoutRoom').value=which
   if(tower&&r.cluster&&r.cluster!=='none'){
-   const count=data?.levels[0].core?.satellites?.length||0
-   messages.push(count+' corner turret'+(count===1?'':'s')+' fitted. Stairs, wings and crossings take priority.')
+   const count=lookouts.length,requested=r.cluster==='pair'?2:3
+   messages.push(count+' of '+requested+' turret rooms connected on the top floor.'+(count<requested?' Leave more faces clear of wings, stairs and crossings.':''))
   }
   if(tower&&r.gallery&&r.gallery!=='none')messages.push(has('Loggia')?'Gallery on the highest floor.':'A gallery needs a fitted tower.')
   if(r.portal==='carved'&&!$('portal').parentNode.hidden&&!has('Archivolt'))messages.push('Leave an automatic, unlinked entrance for the carved arch.')

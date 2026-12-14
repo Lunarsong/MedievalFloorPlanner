@@ -195,6 +195,7 @@ function paint(r=recipe){
    svg+='<rect x="'+(dx-a)+'" y="'+(-dy-b)+'" width="'+a*2+'" height="'+b*2+'" rx="1" fill="#ceded2" stroke="#668478" stroke-width=".54"/>'
   }
   for(const d of doc.decks.filter(d=>d.id===id&&d.floor&&d.polygon&&d.gallery))svg+=poly(d)+' fill="#f4c491" stroke="#935b21" stroke-width=".84"/>'
+  for(const d of doc.decks.filter(d=>d.id===id&&d.lookout!=null))svg+=poly(d)+' fill="#b3ddd3" stroke="#28685d" stroke-width=".68"/>'
   for(const d of decks.slice(1))svg+=poly(d)+' fill="#d2decc" stroke="#275849" stroke-width=".85"/>'
   svg+=shape+' class="tile" fill="'+(active?'#f2c477':rect?'#c2d8d3':'#e0e8d9')+'" stroke="'+(active?'#a85825':'#275849')+'" stroke-width="1.12"/><text fill="#23473b" y=".25">'+(type==='hall'?'Hall':type==='gate'?'G':levels)+'</text></g>'
  }

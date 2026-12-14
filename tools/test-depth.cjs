@@ -6,9 +6,11 @@ const {compile}=require('./plan.cjs')
 const parts=require('../models/local-meshes.json')
 const cameras=require('./detail-views.json')
 const up=new Vector3(0,0,1)
-const width=110,height=78,range=7
+const width=110,height=78
 function inspect(doc,id){
  const [from,to,lens]=cameras[id],origin=new Vector3(...from)
+ // The gate camera sits over eight metres from the entrance.
+ const range=id==='CarvedGate'?10:7
  const forward=new Vector3(...to).sub(origin).normalize()
  const right=forward.clone().cross(up).normalize(),vertical=right.clone().cross(forward)
  const ray=new Ray(origin),p=new Vector3()
@@ -52,9 +54,9 @@ let total=0
 for(const [file,views] of [
  ['buildings/Belfry',['LibraryWing','LibraryReturn','LibraryOriel']],
  ['plans/Starfall',['GalleryLight','GalleryRail','GalleryHearth']],
- ['buildings/Starspire',['SouthGallery','CarvedGate','StarVault']]
+ ['buildings/Starspire',['SouthGallery','CarvedGate','StarVault','TurretRoom','TurretArch']]
 ]){
  const doc=compile(require('../examples/'+file+'.json'))
  for(const id of views)total+=inspect(doc,id)
 }
-console.log(total,'visible surface samples checked in nine close-ups')
+console.log(total,'visible surface samples checked in eleven close-ups')

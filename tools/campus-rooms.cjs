@@ -215,6 +215,12 @@ function furnish(n,s,f,put,K,lamps){
  const use=n.rooms?.[f]||defaultUse,dir=s.sign,large=R>6
  const place=(key,u,v,a=0)=>{
   const X=x+dir*u,Y=y+dir*v
+  // Keep a path from the central aisle to each new arch. A diagonal
+  // passage can otherwise land behind a bookcase, desk or bed.
+  if(f===n.levels-1&&key!=='Carpet'&&n.lookouts?.some(({center:[a,b],dx,dy,p})=>{
+   const along=(a-X)*dx+(b-Y)*dy-p
+   return along<4.1&&Math.abs((a-X)*dy-(b-Y)*dx)<(key==='Bed'?2.19:1.69)
+  }))return
   put(f,key+'@interior',X,Y,5*f,a+(dir===1?0:180),()=>K.shape(g=>furnishing(g,key,K)))
   const height={Bedside:1.19,Desk:1.355,Chart:1.48,Laboratory:1.36,Throne:1.97,Brazier:2.22,Chandelier:3.16,Globe:1.9}[key]
   if(height)lamps.push([X,Y,5*f+height,key==='Globe'&&K.C.tile!=='Slates'?'blue':'warm',key==='Brazier'?62:key==='Chandelier'?31:key==='Bedside'?16:6])

@@ -6,6 +6,11 @@ function walkMasonry(doc){
  function spawn(label='entry'){
   const f=Number(label.split(':')[1])||0
   const s=doc.wells[0],core=doc.levels[0].core
+  if(label.startsWith('lookout:')&&core.lookouts?.[f]){
+   const {center:[x,y],dx,dy}=core.lookouts[f]
+   // Look back through the doorway, ready to walk into the tower.
+   return {x:core.at[0]+x,y:-core.at[1]-y,h:5*(s.levels-1),yaw:Math.atan2(dx,-dy),pitch:.06}
+  }
   if(label==='gallery'&&core.gallery){
    const {dx,dy,depth}=core.gallery,d=core.R+depth*.57
    return {x:core.at[0]+dx*d,y:-core.at[1]-dy*d,h:5*(s.levels-1),yaw:Math.atan2(dx,-dy),pitch:.07}

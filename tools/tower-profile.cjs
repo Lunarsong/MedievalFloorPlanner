@@ -4,6 +4,7 @@ const options={
  towerShape:{auto:'By roof type',octagon:'Octagon',chamfer:'Clipped square',square:'Square',round:'Round · 12 sides'},
  towerWindows:{auto:'By building',slit:'Arrow slits',lancet:'Tall lancets',great:'Great lights'},
  buttresses:{auto:'By building',plain:'Plain corners',stepped:'Stepped',pinnacle:'Stepped with pinnacles'},
+ turretGlass:{auto:'By palette',plain:'Plain panes',azure:'Azure & amber',ruby:'Ruby & amber'},
  cluster:{none:'Single tower',pair:'Twin turrets',trio:'Stepped trio'},
  apex:{centre:'Centred',west:'Sweep west',east:'Sweep east'},
  gallery:{none:'None',S:'South gallery',E:'East gallery',N:'North gallery',W:'West gallery'},

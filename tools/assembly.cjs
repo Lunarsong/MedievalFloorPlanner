@@ -3,8 +3,8 @@
 const {repeats}=require('./campus-uv.cjs')
 const {kit}=require('./college.cjs')
 function assembly(recipe,pool={}){
- let glazing
- const plan=[],surfaces={},components=[],decks=[],wells=[],rooms=[],lamps=[],K=kit(recipe,()=>glazing)
+ let glazing,turretGlass
+ const plan=[],surfaces={},components=[],decks=[],wells=[],rooms=[],lamps=[],K=kit(recipe,field=>field==='turretGlass'?turretGlass:glazing)
  const deck=(at,half,floor,oct=false,polygon)=>decks.push({at,half,floor,oct,...polygon&&{polygon}})
  let prefix
  function put(layer,name,x,y,z,a,make,offset=0){
@@ -14,9 +14,13 @@ function assembly(recipe,pool={}){
    prefix+'/'+layer+'/'+kind+'/'+x+','+y+','+z+','+a
   glazing=recipe.overrides?.[id]?.glazing
   if(glazing)name+='@glass'+glazing
+  if(kind==='Lookout'){
+   turretGlass=recipe.overrides?.[id]?.turretGlass||recipe.turretGlass
+   name+='@inlay'+turretGlass
+  }
   // Keep the scale and slope of the planar UVs. Shift the origin of
   // each course along the wall and carry it through successive storeys.
-  if(/^(Bay|Mural|Keep|Gallery|Gate|Ashlar|Lancet|Transept|Rose)($|@)/.test(name)){
+  if(/^(Bay|Mural|Keep|Gallery|Gate|Ashlar|Lancet|Transept|Rose|Lookout)($|@)/.test(name)){
    const unit=repeats.Freestone,du=offset%unit,dv=z%unit
    name+='@uv'+du.toFixed(3)+','+dv
    if(!pool[name]){
@@ -32,7 +36,7 @@ function assembly(recipe,pool={}){
   }
   // A rigid transform moves the panel, but its paving stays on a single
   // grid across the stair cut, the polygon infills and the painted wing.
-  if(['Landing','WingFlags','Spandrel','Terrace','Loggia','Apron','StairLanding'].includes(kind)){
+  if(['Landing','WingFlags','Spandrel','Terrace','Loggia','OrielDeck','Apron','StairLanding'].includes(kind)){
    const unit=repeats.Flags,c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180)
    name+='@uv'+[x%unit,y%unit,a].map(v=>v.toFixed(5)).join(',')
    if(!pool[name]){

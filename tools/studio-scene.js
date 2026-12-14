@@ -385,6 +385,13 @@ export async function studio(stage,onPick){
    light.position.copy(world(chart.map([light.position.x,-light.position.z,light.position.y])))
    building.add(light)
   }
+  for(const q of data.levels[0].core?.lookouts||[]){
+   const h=data.recipe.floors-1
+   const light=new T.PointLight(data.recipe.stone==='ashlar'?0xffc885:0xbbe9ff,3,4.7,2)
+   light.position.copy(world(chart.map([data.origin[0]+q.center[0],data.origin[1]+q.center[1],h*5+2.82])))
+   light.userData.room=h
+   building.add(light)
+  }
   if(data.lamps)for(const h of new Set(data.lamps.map(l=>Math.floor(l[2]/5)))){
    const light=new T.PointLight(0xffbf87,6,10,2)
    light.position.copy(world(chart.map([...data.origin,h*5+2.7])));light.userData.room=h

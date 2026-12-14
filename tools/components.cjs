@@ -8,6 +8,7 @@ const knobs={
 }
 const edges={auto:'Follow ridge',lead:'Folded lead',copper:'Patinated copper',oak:'Oak',hewn:'Great timber',gilt:'Gilded seams'}
 const choices={
+ turretGlass:require('./tower-profile.cjs').options.turretGlass,
  palette:{natural:'Oak & slate',tudor:'Tudor lime',blue:'Painted lapis',clay:'Painted clay',heather:'Heather dusk',copper:'Sea glass'},
  windowShape:{square:'Square',arch:'Arched fanlight',round:'Rose window',lancet:'Stone lancet'},
  masonry:{plain:'Timber',dressed:'Dressed stone'},
@@ -29,7 +30,7 @@ const defaults={hipTrim:'auto',valleyTrim:'auto',edgeTrim:'auto',bands:'auto',co
 const bayId=(part,f,x,y,side)=>[part,f,x,y,side].join('/')
 function fields(part){
  const shape={
-  Bay:['glazing'],Mural:['glazing'],Keep:['glazing'],Gate:['glazing'],Lancet:['glazing'],Rose:['glazing'],
+  Bay:['glazing'],Lookout:['glazing','turretGlass'],Mural:['glazing'],Keep:['glazing'],Gate:['glazing'],Lancet:['glazing'],Rose:['glazing'],
   UpperPost:['postWidth'],Clerestory:['glazing','studWidth'],UpperPanel:['studWidth'],
   Post:['postWidth','postBend','timberVariation'],Brace:['studWidth','postBend','braceBend','beamBend','timberVariation'],
   Wall:['studWidth','postBend','beamBend','timberVariation'],Knee:['studWidth','postBend','beamBend','timberVariation'],

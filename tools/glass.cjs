@@ -8,4 +8,39 @@ function paneFace(g,points,mode,edge=false){
  g.face(points,mat,color)
  g.face(points.slice().reverse(),mat,color)
 }
-module.exports={paneFace}
+// Cut the coloured pieces and lead lines from a single plane. Keep
+// clear corners for a view out, with no second sheet behind the glass.
+function leaded(g,points,mode,pattern,split){
+ const [l,y,lo]=points[0],[r,,hi]=points[2]
+ const columns=split?2:1,w=(r-l)/columns
+ const jewel=pattern==='ruby'?['a81b39','e94836','842741']:['0e439e','14b5c9','2c598e']
+ const pane=(p,mat,tint)=>{
+  const face=p.map(([x,z])=>[x,y,z])
+  g.face(face,mat,tint)
+  g.face(face.reverse(),mat,tint)
+ }
+ paneFace(g,points.slice(2),mode)
+ for(let k=0;k<columns;k++){
+  const x=l+(k+.5)*w,h=hi-lo
+  const cell=(a,b,accent)=>{
+   const mid=lo+h*(b+a)*.5
+   const rim=(rx,rz)=>[[x,mid-rz],[x+rx,mid],[x,mid+rz],[x-rx,mid]]
+   const A=w*.5,B=h*(b-a)*.5
+   const outer=rim(A,B),edge=rim(A-.019,B-.031)
+   const eye=rim(A*.425,B*.46),heart=rim(A*.425-.014,B*.46-.026)
+   for(let i=0;i<4;i++){
+    const j=(i+1)%4
+    const band=(p,q,mat,tint)=>pane([p[i],p[j],q[j],q[i]],mat,tint)
+    const corner=[x+(i<2?A:-A),mid+(i===1||i===2?B:-B)]
+    paneFace(g,[outer[i],corner,outer[j]].map(([u,z])=>[u,y,z]),mode)
+    band(outer,edge,'Metal','49382d')
+    band(edge,eye,'JewelGlass',jewel[(i+accent)%3])
+    band(eye,heart,'Metal','8a6231')
+   }
+   pane([heart[0],heart[1],heart[2]],'JewelGlass','f5a02c')
+   pane([heart[2],heart[3],heart[0]],'JewelGlass','ffe185')
+  }
+  cell(0,.5,k);cell(.5,1,1-k)
+ }
+}
+module.exports={paneFace,leaded}

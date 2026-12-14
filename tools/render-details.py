@@ -18,7 +18,7 @@ bpy.ops.object.camera_add()
 sc.camera=c=bpy.context.object
 locations=json.loads((base/'tools/detail-views.json').read_text())
 for key in os.environ['DETAILS'].split(','):
-    if key in ('Abutment','InsideGable','Newel','PostFoot','Swing','LibraryWing','LibraryReturn','LibraryOriel','GalleryLight','GalleryRail','GalleryHearth','StairCourt','HighVault','StarVault'):
+    if key in ('Abutment','InsideGable','Newel','PostFoot','Swing','LibraryWing','LibraryReturn','LibraryOriel','GalleryLight','GalleryRail','GalleryHearth','StairCourt','HighVault','StarVault','TurretRoom','TurretArch'):
         bpy.ops.object.light_add(type='AREA',location=locations[key][0])
         lamp=bpy.context.object
         lamp.data.energy={'HighVault':1300,'StarVault':311,'StairCourt':168,'GalleryLight':18,'GalleryHearth':14,'GalleryRail':36,'LibraryWing':490,'InsideGable':218}.get(key,95)
@@ -29,4 +29,4 @@ for key in os.environ['DETAILS'].split(','):
     c.data.lens=lens;c.data.clip_start=.025
     sc.render.filepath=str(base/os.getenv('FOLDER','tmp')/(key+'.png'))
     bpy.ops.render.render(write_still=True)
-    if key in ('Abutment','InsideGable','Newel','PostFoot','Swing','LibraryWing','LibraryReturn','LibraryOriel','GalleryLight','GalleryRail','GalleryHearth','StairCourt','HighVault','StarVault'):bpy.data.objects.remove(lamp,do_unlink=True)
+    if key in ('Abutment','InsideGable','Newel','PostFoot','Swing','LibraryWing','LibraryReturn','LibraryOriel','GalleryLight','GalleryRail','GalleryHearth','StairCourt','HighVault','StarVault','TurretRoom','TurretArch'):bpy.data.objects.remove(lamp,do_unlink=True)

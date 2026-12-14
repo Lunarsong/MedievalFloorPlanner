@@ -81,7 +81,7 @@ function kit(recipe,localGlass=()=>null){
    }
    // Open arrises and a two-centred pointed head. Both the opening and
    // the wedge-shaped outer stones follow the same crown curve.
-   function lancet(x,y,b,w,h,r,sill,rise,glazed=false,grand=false,d=grand?.78:.44){
+   function lancet(x,y,b,w,h,r,sill,rise,glazed=false,grand=false,d=grand?.78:.44,traced=false,mitre=0){
     const t=grand?.39:glazed?.126:.245
     const foot=b+sill,top=b+h,spring=top-(grand?.88:.58)-rise
     const rect=(l,a,u,c)=>wall([[l,a],[u,a],[u,c],[l,c]],y,d)
@@ -106,13 +106,18 @@ function kit(recipe,localGlass=()=>null){
      if(!real&&glazed)prism([curve(i,t*.69),curve(i+1,t*.69),q,p],y-.216,.054,gold,iron)
      if(glazed){const p=curve(n-i);glass.push([p[0],y+.143,p[1]])}
     }
-    const ornate=w>2.65&&r>=.6&&h>=4&&spring>foot+.53&&w/2-r-t>.205
+    const ornate=traced||w>2.65&&r>=.6&&h>=4&&spring>foot+.53&&w/2-r-t>.205
     if(ornate)gothic.hood({loft,face,box,drum},x,y,spring,curve,n,t,trim,grand)
     if(glazed){
      glass.push([x-r,y+.143,spring])
      // A dark and a warm bay share the same tracery and opening.
      const warm=!real&&(grand||glazed==='warm'||glazed===true&&r>.5)
-     require('./glass.cjs').paneFace(g,glass,localGlass()||(recipe.glazing&&recipe.glazing!=='auto'?recipe.glazing:warm?'amber':'clear'),warm&&!grand)
+     const mode=localGlass()||(recipe.glazing&&recipe.glazing!=='auto'?recipe.glazing:warm?'amber':'clear')
+     const style=mitre&&localGlass('turretGlass')
+     const pattern=style==='auto'?(real||mode!=='amber'?'plain':recipe.palette==='garnet'?'ruby':'azure'):style
+     const {leaded,paneFace}=require('./glass.cjs')
+     if(pattern&&pattern!=='plain'&&['clear','amber'].includes(mode))leaded(g,glass,mode,pattern,ornate||r>.3)
+     else paneFace(g,glass,mode,warm&&!grand)
      const line=(a,p,u,v,t)=>bar([a,y+.14,p],[u,y+.14,v],t,t*1.62,shade,iron)
      if(ornate)gothic.tracery({loft,face,box},x,y,foot,spring,r,rise,grand,trim)
      else line(x,foot,x,spring+rise,.081)
@@ -150,7 +155,12 @@ function kit(recipe,localGlass=()=>null){
        }
       }
      }
-     box(x,y+d*.43,foot-.127,2*(r+t+.1),d+.56,.144,'eddaae')
+     if(mitre){
+      // The neighbouring bay owns the other half of this angled return.
+      const rim=z=>[[-1,-.244],[1,-.244],[1,d+.219],[-1,d+.219]].map(([s,l])=>
+       [x+s*Math.min(r+t+.1,w/2-l*mitre-.003),y+l,z])
+      loft(rim(foot-.127),rim(foot+.017),stone,'eddaae')
+     }else box(x,y+d*.43,foot-.127,2*(r+t+.1),d+.56,.144,'eddaae')
     }
    }
    function hoop(o,r,w,u,v,col=gold,mat=iron,n=36){

@@ -59,7 +59,8 @@ function facets(core){
  })
 }
 function shoulder(out,core,level,f,faces,above){
- const {R,at}=core,{K,put,deck}=out
+ // The fitter can request the openings alone, before assembly.
+ const {R,at}=core,{K,put,deck}=out||{}
  const patch=(name,x,y,a,make)=>put(f,name,x,y,5*f,a,()=>K.shape(make))
  const project=p=>{
   const m=Math.max(...faces.map(({v,d})=>dot(p,v)/d))
@@ -81,6 +82,7 @@ function shoulder(out,core,level,f,faces,above){
     const a=point(breaks[k-1]),b=point(breaks[k]),l=project(a),r=project(b)
     const face=faces.find(({v,d})=>Math.min(dot(l,v),dot(r,v))>d-epsilon)
     face.open.push([dot(l,face.u),dot(r,face.u)])
+    if(!out)continue
     const poly=[a,b]
     if(!near(b,r))poly.push(r)
     if(!near(a,l))poly.push(l)
@@ -97,6 +99,7 @@ function shoulder(out,core,level,f,faces,above){
      deck([0,0],[R,R],f,false,poly)
     }
    }
+   if(!out)continue
    for(const s of [-1,1]){
     if(Math.abs(j+1+2*s)<R&&occupied(j+1+2*s))continue
     const p=point(j+1+s),q=project(p)

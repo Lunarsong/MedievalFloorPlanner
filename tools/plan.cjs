@@ -385,6 +385,7 @@ function solve(input){
   if(group.length>1){e.joint=e.portal;e.skip=e!==group[0]}
   if(!e.f)for(const door of doors)if(door.portal===e.portal)door.center=e.portal
  }
+ if(recipe.stone)require('./lookout.cjs').fit(recipe,levels,wall)
  return {recipe,cells,edges,levels,roofs,faces,wall,stairs,flights,doors,lights,line,last,chimneys:[...reserved.values()],towers}
 }
 function compile(input,pool){

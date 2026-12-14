@@ -74,7 +74,7 @@ function openingPlan(){
  if(['Swing','RoundLight'].includes(detail))return report
  if(['VesperHeel','VesperTurret'].includes(detail))return vesper
  if(['BellTower','Lantern','LibraryWing','LibraryReturn','LibraryOriel'].includes(detail))return belfry
- if(['Starspire','SouthGallery','StarVault','CarvedGate'].includes(detail))return starspire
+ if(['Starspire','SouthGallery','StarVault','CarvedGate','TurretRoom','TurretArch','TurretCrown'].includes(detail))return starspire
  if(['GalleryLight','GalleryRail','GalleryHearth'].includes(detail))return starfall
  if(detail==='HighVault')return concertHall
  if(detail==='Beacon')return beacon
@@ -252,7 +252,7 @@ function pieceControls(){
   for(const k of item?.fields||[]){
   if(item.kind==='Verge'&&((k==='gableWonk'&&$('trussStyles').hidden)||(!tiers&&['girderWidth','beamBend'].includes(k))))continue
    const row=document.createElement('div'),id='local-'+k,attr=knobs[k]
-   const title=attr?attr[0]:({cover:'Roof finish',trim:'Ridge',hipTrim:'Diagonal hips',valleyTrim:'Valleys',edgeTrim:'Eaves & gables',bands:'Straps',windowShape:'Window shape',carving:'Carving',masonry:'Masonry',porch:'Entrance cover',dressing:'Window trim',palette:'Material palette',shutters:'Shutters',glazing:'Glazing'})[k]
+   const title=attr?attr[0]:({cover:'Roof finish',trim:'Ridge',hipTrim:'Diagonal hips',valleyTrim:'Valleys',edgeTrim:'Eaves & gables',bands:'Straps',windowShape:'Window shape',carving:'Carving',masonry:'Masonry',porch:'Entrance cover',dressing:'Window trim',palette:'Material palette',shutters:'Shutters',turretGlass:'Turret glass',glazing:'Glazing'})[k]
    row.innerHTML='<div class="line"><label for="'+id+'">'+title+'<output></output></label><button title="Use house setting" aria-label="Reset '+title+'"></button></div>'
    const input=document.createElement(attr?'input':'select')
    input.id=id
@@ -280,7 +280,7 @@ function pieceControls(){
   const v=r.overrides[chosenId]?.[k]
   button.textContent=v===undefined?'House':'Reset'
   button.disabled=v===undefined
-  input.value=v??r[k]??0
+  input.value=v??r[k]??(k==='turretGlass'?'auto':0)
   if(['masonry','dressing','beamBend'].includes(k)&&item.kind==='Window')input.disabled=(r.overrides[chosenId]?.windowShape??r.windowShape)==='lancet'
   if(k==='shutters')input.disabled=(r.overrides[chosenId]?.windowShape??r.windowShape)!=='square'
   if(knobs[k])row.querySelector('output').textContent=input.value+unitOf(k)
@@ -540,10 +540,12 @@ $('nextLight').onclick=()=>{display.window++;presentation()}
 function startWalk(location='entry'){
  const count=data?.stacks.reduce((n,s)=>n+s.fire.length,0)||0
  const span=/^(under|over):(\d+)$/.exec(location)
- const allowed=(location==='gallery'&&data?.levels[0].core?.gallery)||(location==='vault'&&data?.components.some(c=>c.kind==='Vault'))||(/^turret:\d+$/.test(location)&&data?.wells?.[0]?.turret&&+location.slice(7)<r.floors)||(/^deck:\d+$/.test(location)&&+location.slice(5)<r.floors+Number(r.loft))||['entry','room'].includes(location)||(span?data?.recipe.bridges[span[2]]:Number.isInteger(+location)&&+location>=0&&+location<count)
+ const lookout=/^lookout:(\d+)$/.exec(location)
+ const allowed=(lookout&&data?.levels[0].core?.lookouts?.[lookout[1]])||(location==='gallery'&&data?.levels[0].core?.gallery)||(location==='vault'&&data?.components.some(c=>c.kind==='Vault'))||(/^turret:\d+$/.test(location)&&data?.wells?.[0]?.turret&&+location.slice(7)<r.floors)||(/^deck:\d+$/.test(location)&&+location.slice(5)<r.floors+Number(r.loft))||['entry','room'].includes(location)||(span?data?.recipe.bridges[span[2]]:Number.isInteger(+location)&&+location>=0&&+location<count)
  if(!data||!allowed)throw Error('Choose an available walk location.')
  Object.assign(display,{location:String(location),mode:'walk',doors:true,seams:false,roof:true,flues:false})
  $('location').value=display.location
+ if(lookout)$('lookoutRoom').value=lookout[1]
  presentation();view?.resetWalk(display.location)
  return view?.position()
 }
@@ -692,6 +694,7 @@ function refresh(frame=false){
   const labels=data.stacks.flatMap((st,j)=>st.fire.map(h=>'Hearth '+(j+1)+' · '+floorNames[h.floor]))
   $('location').replaceChildren(new Option('Entrance','entry'),new Option('Across the room','room'),...labels.map((s,i)=>new Option(s,String(i))))
   if(r.stone)for(let i=0;i<=data.last;i++)$('location').add(new Option(floorNames[i]+' floor','deck:'+i))
+  for(const q of data.levels[0].core?.lookouts||[])$('location').add(new Option(q.side+' turret room','lookout:'+q.rank))
   if(data.levels[0].core?.gallery)$('location').add(new Option('Upper gallery','gallery'))
   if(data.components.some(c=>c.kind==='Vault'))$('location').add(new Option('Beneath the vault','vault'))
   if(data.wells?.[0]?.turret)for(let f=0;f<r.floors;f++)$('location').add(new Option('Stair turret · '+floorNames[f],'turret:'+f))
@@ -742,9 +745,11 @@ function draw(){
  const n=r.rows.length,size=n*32
  const outline=data?.decks?.filter(d=>!d.floor&&d.polygon&&d.at.join()===data.origin?.join())||[]
  const edges=outline.map(({at:[x,y],polygon})=>polygon.map(([u,v])=>[(x+u)*16,-(y+v)*16]))
+ const rooms=data?.levels?.[0].core?.lookouts||[]
+ const turrets=rooms.map(q=>q.polygon.map(([u,v])=>[(data.origin[0]+u)*16,-(data.origin[1]+v)*16]))
  const gallery=data?.levels?.[0].core?.gallery
  if(gallery)edges.push(gallery.polygon.map(([u,v])=>[(data.origin[0]+u)*16,-(data.origin[1]+v)*16]))
- const coords=edges.flat(),axis=k=>coords.map(p=>p[k])
+ const coords=edges.concat(turrets).flat(),axis=k=>coords.map(p=>p[k])
  const left=Math.min(0,...axis(0)),top=Math.min(0,...axis(1))
  board.setAttribute('viewBox',[left,top,Math.max(size,...axis(0))+22-left,Math.max(size,...axis(1))+22-top].join(' '))
  board.setAttribute('aria-label','Editable '+n+' by '+n+' footprint, 2 m per square')
@@ -796,6 +801,12 @@ function draw(){
   for(const edge of edges){
    const balcony=gallery&&edge===edges.at(-1)
    svg+='<polygon points="'+edge.join(' ')+'" stroke="'+(balcony?'#9a561e':'#254e41')+'" stroke-width="3" fill="'+(balcony?'#eda953':'#deeadd')+'" fill-opacity=".35"/>'
+  }
+  if(display.level===r.floors-1)for(const [i,points] of turrets.entries()){
+   const q=rooms[i],[cx,cy]=q.center,u=(x+cx)*16,v=-(y+cy)*16
+   svg+='<polygon points="'+points.join(' ')+'" stroke="#26615e" stroke-width="2.5" fill="#b0dcd0" fill-opacity=".72"><title>'+q.side+' turret room</title></polygon>'
+   svg+='<path d="M'+u+' '+v+' l'+(-q.dx*(q.p+.42)*16)+' '+(q.dy*(q.p+.42)*16)+'" stroke="#28685d" stroke-width="6" stroke-linecap="round"/>'
+   svg+='<circle cx="'+u+'" cy="'+v+'" r="9" fill="#24544c"/><text x="'+u+'" y="'+(v+4)+'" fill="#fff" font-size="12" text-anchor="middle">'+(i+1)+'</text>'
   }
   const angle=w.turret?-w.turret.roll:w.sign<0?180:0
   svg+='<g transform="translate('+x*16+' '+(-y*16)+') rotate('+angle+')"><rect x="'+w.x0*16+'" y="'+(-w.y2*16)+'" width="'+(w.x2-w.x0)*16+'" height="'+(w.y2-w.y0)*16+'" stroke="#536e62" fill="#fffaf0"/><path d="M'+w.x0*16+' '+(-w.y0*16)+' V'+(-w.y1*16)+'H'+w.x2*16+'V'+(-w.y0*16)+'" stroke="#99562d" fill="none" stroke-width="3"/></g>'
@@ -1039,6 +1050,9 @@ studio($('stage'),pick).then(scene=>{loading=false;view=scene
    $('showPick').checked=false
    view.showPick(false)
   }
+ }else{
+  const stop=new URLSearchParams(location.search).get('walk')
+  if(stop&&Array.from($('location').options).some(o=>o.value===stop))startWalk(stop)
  }
 }).catch(e=>{
  $('message').textContent='3D view unavailable. '+e.message

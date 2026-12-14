@@ -3,7 +3,7 @@ const {spawnSync}=require('node:child_process')
 const {join}=require('node:path')
 const suites=[
  'plan','components','craft','bridges','details','hearth','join','polish',
- 'framing','roof-finish','masonry-plans','towers','stairs','gothic','depth','unified','campus'
+ 'framing','roof-finish','masonry-plans','towers','stairs','gothic','lookouts','depth','unified','campus'
 ]
 for(const name of suites){
  const p=spawnSync(process.execPath,[join(__dirname,'test-'+name+'.cjs')],{stdio:'inherit'})

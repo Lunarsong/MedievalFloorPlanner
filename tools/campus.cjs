@@ -121,14 +121,27 @@ function layout(input){
  const lo=[0,1].map(k=>Math.min(...blocks.map(n=>centre(n,k)-radius(n,k)))-9)
  const hi=[0,1].map(k=>Math.max(...blocks.map(n=>centre(n,k)+radius(n,k)))+9)
  const center=lo.map((v,i)=>(v+hi[i])/2)
+ // The side chosen for a turret depends on the finished links. Check
+ // each projecting room separately so a clear corner can still be used.
+ const projections=[]
  for(const b of blocks){
   delete b.levelsSolved
   b.design=designFor(recipe,b,center)
+  if(!b.design.stone||b.design.cluster==='none')continue
+  const core=require('./plan.cjs').solve(b.design).levels[0].core
+  for(const q of core?.lookouts||[]){
+   const at=b.at.map((x,k)=>x+q.center[k])
+   const half=at.map((_,k)=>Math.max(...q.polygon.map(pt=>Math.abs(pt[k]-q.center[k])))+.35)
+   const room={id:b.id+' '+q.side+' turret',at,half}
+   for(const o of [...blocks,...projections,...paths])if(o!==b&&!o.id.split('~').includes(b.id))
+    check(!overlaps(room,o),room.id+' is too close to '+o.id+'. Move a building or reduce the cluster.')
+   projections.push(room)
+  }
  }
- return {recipe,blocks,paths,lo,hi,center}
+ return {recipe,blocks,paths,lo,hi,center,projections}
 }
 function compileCampus(input){
- const {recipe,blocks,paths,lo,hi,center}=layout(input)
+ const {recipe,blocks,paths,lo,hi,center,projections}=layout(input)
  const out=assembly(recipe)
  const {plan,surfaces,components,decks,wells,rooms,lamps,K,deck,put}=out
  const span=lo.map((v,i)=>hi[i]-v)
@@ -208,7 +221,7 @@ function compileCampus(input){
   }
  }
  if(recipe.gardens){
-  const walkways=[...blocks,...paths.filter(p=>p.type!=='bridge')]
+  const walkways=[...blocks,...projections,...paths.filter(p=>p.type!=='bridge')]
   for(let x=lo[0]+5;x<hi[0]-3;x+=8)for(let y=lo[1]+5;y<hi[1]-3;y+=9){
    if(gate&&Math.abs(x-gate.at[0])<9)continue
    if(walkways.some(o=>overlaps(o,{at:[x,y],half:[3.6,3.6]})||

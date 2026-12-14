@@ -33,7 +33,7 @@ assert(has(hall,'Vault')&&!has(hall,'Hammerbeam'))
 const wing=compile(require('../examples/buildings/Belfry.json'))
 let corners=0
 for(const doc of [d,wing])for(const [,key,x,y,z,a] of doc.plan){
- if(!/^(WingFlags|Landing|Apron|Loggia|Spandrel)@/.test(key))continue
+ if(!/^(WingFlags|Landing|Apron|Loggia|Spandrel|OrielDeck)@/.test(key))continue
  const m=doc.surfaces[key],c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180)
  for(const [j,face] of m.faces.entries()){
   if(m.materials[j]!=='Flags'||face.some(i=>Math.abs(m.verts[i][2])>1e-6))continue

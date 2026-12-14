@@ -39,6 +39,7 @@ def material(key):
         p.inputs['Emission Strength'].default_value=power
     if key.endswith('Glass'):
         opacity,rgb,intensity={
+            'JewelGlass':(.82,(.015,.019,.032,1),.26),
             'ClearGlass':(.18,(.03,.08,.12,1),.12),
             'HoneyGlass':(.28,(1,.37,.046,1),1.05),
             'AmberGlass':(.39,(1,.16,.012,1),.92)

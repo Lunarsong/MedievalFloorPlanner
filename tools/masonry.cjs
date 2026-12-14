@@ -104,7 +104,7 @@ function fit(spec,pool,output,emit){
  const {at,half}=core||bounds(spec.cells),[R]=half
  const out=assembly({...r,palette:r.stone,sweep:r.curve},pool)
  const {K,put,deck,rooms,wells,lamps,plan,surfaces}=out
- const n={id:r.name,at:[0,0],type,levels:floors,ports:new Set(r.ports),half,rooms:r.rooms}
+ const n={id:r.name,at:[0,0],type,levels:floors,ports:new Set(r.ports),half,rooms:r.rooms,lookouts:core?.lookouts}
  const grouped=new Set()
  const tower=!['plain','hall'].includes(type)
  const landing=!!core,facets=core?.N||0
@@ -161,26 +161,14 @@ function fitFacets({recipe:r,wall,levels,roofs},out,core,inside,grouped){
  const {N,R}=core
  const {put,K}=out,{type,floors,storeyHeight:H,fortified,facing:[east,north]}=r
  const custom=profile.supports(type)&&(core.turret||r.towerShape!=='auto'||r.towerWindows!=='auto'||r.buttresses!=='auto'||r.gallery!=='none'||r.portal==='carved'||r.cluster!=='none')
- const piers=new Set(),avoid=new Set()
- const satellite=r.cluster!=='none'&&profile.supports(type)
- // Reserve only upper corners for the corbelled lookouts. They must
- // clear a stair roof, an adjoining wing and any authored top-floor bay.
- if(satellite){
-  const exclude=i=>{avoid.add(i);avoid.add((i-1+N)%N)}
-  if(core.turret)exclude(core.turret.face)
-  if(core.gallery)exclude(core.gallery.face)
-  for(const face of towerFit.facets(core)){
-   if(face.h<3.6&&r.ports.includes(face.i*4/N+'-used'))exclude(face.i)
-  }
-  for(const [i,[u,v]] of core.polygon.entries()){
-   const a=(i+.5)*2*Math.PI/N
-   if(levels[0].cells.some(([x,y])=>!inside(x,y)&&Math.hypot(x*2+1-core.at[0]-u-1.4*Math.sin(a),-y*2-1-core.at[1]-v+1.4*Math.cos(a))<3.8))avoid.add(i)
-  }
-  const top=towerFit.facets(core)
-  towerFit.mapBays(core,wall.filter(e=>e.f===floors-1&&e.outer&&inside(e.x,e.y)),top,new Set())
-  for(const b of top)if(b.paint.length)exclude(b.i)
+ const piers=new Set()
+ const lookouts=core.lookouts||[]
+ if(lookouts.length){
   const pitch=roofs.find(roof=>roof.level===floors)?.style.pitch||r.pitch
-  core.satellites=gothic.cluster(out,r,core,avoid,pitch)
+  for(const q of lookouts){
+   require('./lookout.cjs').build(out,r,q,pitch)
+   piers.add(q.face);piers.add((q.face+N-1)%N)
+  }
  }
  const drum=N===12,opening=N===4?(north>0?2:0):drum?(east>0?(north>0?4:2):(north>0?8:10)):(east>0?(north>0?3:1):(north>0?5:7))
  for(const [f] of levels.entries()){
@@ -197,7 +185,7 @@ function fitFacets({recipe:r,wall,levels,roofs},out,core,inside,grouped){
   // one way in from outside even when the preferred face is spoken for.
   let entrance=-1
   if(!f&&!wall.some(e=>e.authored&&e.outer&&e.kind==='door')){
-   const free=i=>i!==core.turret?.face&&!faces[i].paint.length&&!faces[i].open.length&&!faces[i].blocked
+   const free=i=>!(floors===2&&core.satellites?.includes(i))&&i!==core.turret?.face&&!faces[i].paint.length&&!faces[i].open.length&&!faces[i].blocked
    const broad=r.portal==='carved'?[opening,(opening-1+N)%N,(opening+1)%N].find(i=>
     free(i)&&faces[i].h>2.68&&!faces[i].portal&&!r.ports.includes(i*4/N+'-used')):undefined
    if(broad!==undefined)entrance=broad
@@ -222,7 +210,9 @@ function fitFacets({recipe:r,wall,levels,roofs},out,core,inside,grouped){
    }
    if(towerFit.customFace(out,core,faces[i],f,grouped,r))continue
    const {portal,blocked}=faces[i]
-   const door=!!portal||i===entrance||stair||balcony
+   const occupied=core.satellites?.includes(i)&&f>=floors-2
+   const lookout=occupied&&f===floors-1
+   const door=!!portal||i===entrance||stair||balcony||lookout
    if(i===entrance)core.entry=i
    const station=2*faces.slice(0,i).reduce((t,b)=>t+b.h,0)+h-faces[0].h
    if(custom){
@@ -230,15 +220,15 @@ function fitFacets({recipe:r,wall,levels,roofs},out,core,inside,grouped){
     const warm=(i*3+f*7+r.phase)%5<2
     const kind=stair?'Transept':type==='drum'?'Mural':'Bay'
     const banner=type==='drum'&&fortified&&i===(north>0?0:N/2)&&!r.ports.includes((north>0?0:2)+'-used')&&!door
-    const blind=!!blocked||banner&&f>=floors-2
+    const blind=occupied&&!lookout||!!blocked||banner&&f>=floors-2
     if(banner&&f===floors-1)put(f,'Swallow',x,y,H*floors-.62,deg,K.swallow)
-    const key=[R,door,'light',h.toFixed(5),mode,blind,warm,N,balcony]
-    put(f,kind+'@'+key,x,y,f*H,deg,()=>K.shape(g=>stonework.wall(g,K,2*h,mode,door,blind,N,warm,balcony)),station)
+    const key=[R,door,'light',h.toFixed(5),mode,blind,warm,N,balcony,!!lookout]
+    put(f,kind+'@'+key,x,y,f*H,deg,()=>K.shape(g=>stonework.wall(g,K,2*h,mode,door,blind,N,warm,balcony,lookout)),station)
     if(r.portal==='carved'&&i===entrance&&!portal){
      const radius=stonework.doorway(2*h,mode)
      put(0,'Archivolt@'+[radius,h],x,y,0,deg,()=>K.shape(g=>gothic.portal(g,K,radius,4.42,1.34,h-radius)))
     }
-    if(['stepped','pinnacle'].includes(r.buttresses)&&!piers.has(i)&&!core.satellites?.includes(i))put(f,'Buttress@'+[f,floors,r.buttresses],...core.polygon[i],f*H,deg+180/N,
+    if(['stepped','pinnacle'].includes(r.buttresses)&&!piers.has(i))put(f,'Buttress@'+[f,floors,r.buttresses],...core.polygon[i],f*H,deg+180/N,
       ()=>K.shape(g=>stonework.pier(g,K,r,f,r.buttresses==='pinnacle')))
    }else if(drum){
     const blind=blocked||i%3!==0||fortified&&i===(north>0?0:6)&&f===floors-1

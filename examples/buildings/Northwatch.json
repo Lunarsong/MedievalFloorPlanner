@@ -74,6 +74,7 @@
   "towerShape": "square",
   "towerWindows": "great",
   "buttresses": "stepped",
+  "turretGlass": "auto",
   "cluster": "none",
   "apex": "centre",
   "gallery": "none",

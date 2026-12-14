@@ -1,9 +1,9 @@
 const {sweep,steps,section}=require('./timber.cjs')
 // Each bay is divided into triangular webs. A shared parameterization
 // keeps the diagonal and star ribs seated on the curved soffit.
-function vault(g,K,polygon,H,style,shared=false){
- const {trim,gold,C}=K,large=H>6,b=large?.321:.142
- const drop=large?Math.min(4.42,H*.275):1.28,crown=H-(large?.218:.284)
+function vault(g,K,polygon,H,style,shared=false,small=false){
+ const {trim,gold,C}=K,large=H>6,b=small?.083:large?.321:.142
+ const drop=small?.788:large?Math.min(4.42,H*.275):1.28,crown=H-(large?.218:.284)
  const sections=8
  const ornament=style==='star'
  const shade=C.tile==='Slates'?'ede6d9':'fff1d9'
@@ -46,7 +46,7 @@ function vault(g,K,polygon,H,style,shared=false){
   rib(t=>at(t,0),b*1.22)
   if(!shared||i)rib(t=>at(1,t),b*1.13)
   rib(t=>at(t,.5),b*.65)
-  const [x,y,z]=at(1,0),inset=1-(large?.77:.51)/Math.hypot(x,y)
+  const [x,y,z]=at(1,0),inset=1-(small?.162:large?.77:.51)/Math.hypot(x,y)
   if(!shared||i>1)g.drum(x*inset,y*inset,z-b*1.88,b*.48,b*1.71,2.84*b,trim,'Stone',8)
   if(!ornament)continue
   for(const s of [-1,1]){
@@ -58,6 +58,7 @@ function vault(g,K,polygon,H,style,shared=false){
   boss(at(.59,.5),1.24*b)
   boss(at(.33,0),1.19*b)
  }
- boss([0,0,crown],b*2.27)
+ // A deeper pendant receives all the ribs around a narrow lantern.
+ boss([0,0,crown],b*(small?2.84:2.27))
 }
 module.exports={vault}

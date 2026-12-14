@@ -18,7 +18,7 @@ function stage(r,shots,style=''){
 try{
  const house=require('../examples/plans/Vesper.json'),concert=require('../examples/buildings/ConcertHall.json')
  const {studies,variant,gableShapes}=require('./frame-studies.cjs')
- stage(require('../examples/buildings/Starspire.json'),['Starspire','SouthGallery','StarVault','CarvedGate'])
+ stage(require('../examples/buildings/Starspire.json'),['Starspire','SouthGallery','StarVault','CarvedGate','TurretRoom','TurretArch','TurretCrown'])
  stage(concert,['HighVault'])
  stage(require('../examples/buildings/Belfry.json'),['BellTower','Lantern','LibraryWing','LibraryReturn','LibraryOriel'])
  stage(require('../examples/buildings/Beacon.json'),['Beacon'])

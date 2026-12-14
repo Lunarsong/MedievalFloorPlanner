@@ -74,7 +74,7 @@ export async function prepare(){
   return surface(m)
  }))
  for(const [name,opacity,rgb,intensity] of [
-  ['ClearGlass',.18,[.03,.08,.12],.12],['HoneyGlass',.28,[1,.37,.046],1.05],['AmberGlass',.39,[1,.16,.012],.92]
+  ['JewelGlass',.82,[.015,.019,.032],.26],['ClearGlass',.18,[.03,.08,.12],.12],['HoneyGlass',.28,[1,.37,.046],1.05],['AmberGlass',.39,[1,.16,.012],.92]
  ]){
   library[name]=new T.MeshStandardMaterial({name,vertexColors:true,transparent:true,depthWrite:false,opacity,
    roughness:.23,emissive:new T.Color(...rgb),emissiveIntensity:intensity})

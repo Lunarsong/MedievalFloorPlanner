@@ -10,7 +10,16 @@ function division(w,mode,central){
  if(central&&count%2===0)count+=w/count>4.6?1:-1
  return {count,span:w/count}
 }
-function wall(g,K,w,mode,door,blocked,N,warm,balcony=false){
+// Mitre the outside ends of a course. Interior divisions stay square
+// and the unoccupied space through a doorway stays exactly the same.
+function course(g,left,right,N,w,z,h,a,b,col){
+ const slope=Math.tan(Math.PI/N)
+ const l=y=>left<=-w/2+1e-6?left+y*slope:left
+ const r=y=>right>=w/2-1e-6?right-y*slope:right
+ const line=t=>[[l(a),a,t],[r(a),a,t],[r(b),b,t],[l(b),b,t]]
+ g.loft(line(z),line(z+h),'Stone',col)
+}
+function wall(g,K,w,mode,door,blocked,N,warm,balcony=false,lookout=false){
  const {trim}=K
  const {count,span}=division(w,mode,door||blocked)
  for(let j=0;j<count;j++){
@@ -18,9 +27,21 @@ function wall(g,K,w,mode,door,blocked,N,warm,balcony=false){
   const entry=door&&center,blind=blocked&&center&&!entry
   const r=Math.min(span*.5-.51,mode==='great'?1.73:mode==='lancet'?.91:.215)
   if(entry){
-   const h=balcony?3.97:5
-   g.lancet(x,0,0,span,h,doorway(w,mode),0,balcony?1.12:1.34)
-   if(balcony)g.wall([[x-span/2,h],[x+span/2,h],[x+span/2,5],[x-span/2,5]],0,.44)
+   const h=lookout?3.74:balcony?3.97:5
+   g.lancet(x,0,0,span,h,lookout?.644:doorway(w,mode),0,lookout?.944:balcony?1.12:1.34)
+   if(lookout){
+    // A smaller order faces into the upper hall and frames the view
+    // of the hanging light. Both shafts land beyond the clear opening.
+    const {moulding,pointed}=require('./gothic.cjs')
+    const arc=pointed(x,2.216,.872,1.22,16)
+    for(const s of [-1,1])require('./gothic-work.cjs').shaft(g,x+s*.872,.576,0,2.216,.086,K)
+    for(const [offset,width,y,tint,mat] of [[0,.17,.678,trim,'Stone'],[.078,.042,.709,K.gold,'Metal']]){
+     moulding(g,Array.from({length:17},(_,i)=>arc(i,offset)),y,width,.194,tint,false,mat)
+    }
+    g.prism([[-.066,3.29],[.066,3.29],[.145,3.554],[0,3.714],[-.145,3.554]],.428,.295,'f6dfb8')
+    g.drum(x,.727,3.443,.06,.008,.134,K.gold,'Metal',8)
+   }
+   if(h<5)g.wall([[x-span/2,h],[x+span/2,h],[x+span/2,5],[x-span/2,5]],0,.44)
   }
   else{
    if(blind)g.wall([[x-span/2,0],[x+span/2,0],[x+span/2,5],[x-span/2,5]],0,.44)
@@ -34,9 +55,10 @@ function wall(g,K,w,mode,door,blocked,N,warm,balcony=false){
      g.band(u,-.082,.415,.156,.22,trim,'Stone',8)
     }
    }
-   g.box(x,.075,-.06,span,.71,.438,trim)
-   g.box(x,-.206,.372,span,.241,.104,'ecdbbf')
-   g.box(x,.45,.012,span,.145,.181,'d2b791')
+   const base=(...args)=>course(g,x-span/2,x+span/2,N,w,...args)
+   base(-.06,.438,-.28,.43,trim)
+   base(.378,.098,-.3265,-.0855,'ecdbbf')
+   base(.012,.181,.3775,.5225,'d2b791')
   }
   if(j){
    const u=x-span/2
@@ -49,11 +71,7 @@ function wall(g,K,w,mode,door,blocked,N,warm,balcony=false){
 }
 // Painted wing openings share the same mitred course as the solid faces.
 function cap(g,{trim},w,N){
- const mould=(z,h,a,b,col)=>{
-  const th=Math.tan(Math.PI/N),span=y=>w*.5-y*th
-  const line=t=>[[-span(a),a,t],[span(a),a,t],[span(b),b,t],[-span(b),b,t]]
-  g.loft(line(z),line(z+h),'Stone',col)
- }
+ const mould=(...args)=>course(g,-w/2,w/2,N,w,...args)
  mould(4.702,.283,-.252,.472,trim)
  mould(4.606,.106,-.31,-.067,'dbc7a7')
  mould(4.585,.159,.31,.57,trim)

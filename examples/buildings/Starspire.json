@@ -91,6 +91,7 @@
   "phase": 0,
   "ports": [],
   "abutments": [],
+  "turretGlass": "auto",
   "cluster": "trio",
   "portal": "carved",
   "gallery": "S",

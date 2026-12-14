@@ -107,6 +107,7 @@
   "towerShape": "auto",
   "towerWindows": "great",
   "buttresses": "pinnacle",
+  "turretGlass": "auto",
   "cluster": "pair",
   "apex": "west",
   "gallery": "none",

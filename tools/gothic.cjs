@@ -31,11 +31,16 @@ function tracery(g,x,y,foot,spring,r,rise,grand,trim){
  g.box(x,y+.037,foot,thick,depth,cusp-foot,trim)
  for(const s of [-1,1]){
   // A pair of cusped lights meet beneath a quatrefoil eye.
-  const side=[[-1,0],[-.88,.38],[-.6,.57],[-.48,.539],[-.364,.78],[0,1]]
+  const side=(cusp-split)>r*1.6?
+   [[-1,0],[-.93,.33],[-.68,.47],[-.5,.49],[-.49,.67],[-.35,.86],[0,1]]:
+   [[-1,0],[-.88,.38],[-.6,.57],[-.48,.539],[-.364,.78],[0,1]]
   const arch=side.concat(side.slice(0,-1).reverse().map(([u,h])=>[-u,h]))
-  const points=arch.map(([u,h])=>[x+s*r*.5+u*r*.5,split+(cusp-split)*h])
+  // Spring from opposite shoulders of the mullion. Starting both
+  // fillets on its axis leaves a pair of coincident faces at the fork.
+  const shoulder=thick*.904
+  const points=arch.map(([u,h])=>[x+s*(r+shoulder)*.5+u*(r-shoulder)*.5,split+(cusp-split)*h])
   moulding(g,points,y+.086,thick*.76,depth,trim)
-  moulding(g,[[x+s*r*.5,cusp],[x+s*.97*eye,crown],[x+s*r*.53,crown+.36*eye]],y+.074,thick*.73,depth,trim)
+  moulding(g,[[x+s*(r+shoulder)*.5,cusp],[x+s*.97*eye,crown],[x+s*r*.53,crown+.36*eye]],y+.074,thick*.73,depth,trim)
  }
  foil(g,x,y+.062,crown,eye,trim)
 }
