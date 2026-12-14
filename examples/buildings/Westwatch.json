@@ -74,6 +74,8 @@
   "towerShape": "chamfer",
   "towerWindows": "great",
   "buttresses": "stepped",
+  "turretLevels": "single",
+  "turretRooms": {},
   "turretGlass": "auto",
   "cluster": "none",
   "apex": "centre",

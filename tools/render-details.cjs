@@ -4,7 +4,7 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path')
 const {families}=require('./components.cjs')
 const mercer=require('../examples/plans/Mercer.json'),lantern=require('../examples/plans/Lantern.json')
 const blk=process.env.BLENDER||(process.platform==='darwin'?'/Applications/Blender.app/Contents/MacOS/Blender':'blender')
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'alderwick-views-'))
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'medieval-floor-planner-views-'))
 const chosen=process.argv.slice(2)
 function stage(r,shots,style=''){
  const keys=shots.filter(n=>!chosen.length||chosen.includes(n+style))
@@ -18,7 +18,8 @@ function stage(r,shots,style=''){
 try{
  const house=require('../examples/plans/Vesper.json'),concert=require('../examples/buildings/ConcertHall.json')
  const {studies,variant,gableShapes}=require('./frame-studies.cjs')
- stage(require('../examples/buildings/Starspire.json'),['Starspire','SouthGallery','StarVault','CarvedGate','TurretRoom','TurretArch','TurretCrown'])
+ stage(require('../examples/buildings/Starspire.json'),['Starspire','SouthGallery','StarVault','CarvedGate','TurretRoom','TurretArch','TurretCrown','NorthStep','NorthJoin','NorthWeb'])
+ stage(require('../examples/buildings/Moonwatch.json'),['Moonwatch','ReadingNook','HerbRoom','StarChart'])
  stage(concert,['HighVault'])
  stage(require('../examples/buildings/Belfry.json'),['BellTower','Lantern','LibraryWing','LibraryReturn','LibraryOriel'])
  stage(require('../examples/buildings/Beacon.json'),['Beacon'])

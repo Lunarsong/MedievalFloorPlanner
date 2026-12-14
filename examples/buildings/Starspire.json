@@ -91,6 +91,8 @@
   "phase": 0,
   "ports": [],
   "abutments": [],
+  "turretLevels": "single",
+  "turretRooms": {},
   "turretGlass": "auto",
   "cluster": "trio",
   "portal": "carved",

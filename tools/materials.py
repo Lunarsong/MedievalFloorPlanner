@@ -146,6 +146,11 @@ def build_mesh(name,part):
         bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4])
         bm.to_mesh(me)
         bm.free()
+    if part.get('smooth'):
+        normals=part['smooth']
+        for poly in me.polygons:
+            poly.use_smooth=str(poly.vertices[0]) in normals
+        me.normals_split_custom_set_from_vertices([normals.get(str(i),(0,0,0)) for i in range(len(me.vertices))])
     me.update()
     me.calc_loop_triangles()
     return me

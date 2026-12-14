@@ -74,6 +74,7 @@
   "towerShape": "octagon",
   "towerWindows": "great",
   "buttresses": "stepped",
+  "turretLevels": "stepped",
   "turretGlass": "auto",
   "cluster": "pair",
   "apex": "east",
@@ -84,6 +85,12 @@
   "stone": "midnight",
   "type": "spire",
   "rooms": {},
+  "turretRooms": {
+    "0:3": "reading",
+    "0:4": "herbs",
+    "0:5": "stars",
+    "1:4": "reading"
+  },
   "fortified": false,
   "facing": [
     1,

@@ -15,6 +15,10 @@ function run(){
  const stats=recipe.kind==='campus'||recipe.kind==='building'?{ok:true,name:recipe.name,placements:plan.length,...doc.stats}:{ok:true,name:recipe.name,squares:cells.length,floors:recipe.floors,placements:plan.length,bridges:recipe.bridges.length,stairwells:doc.flights.length+(doc.wells?.length||0),
    entranceBays:doors.map(({x,y,side})=>[x,y,side]),stair:stairs?[stairs.x,stairs.y,stairs.s]:null,
    dormers:recipe.dormers.length,stacks:doc.stacks.length,hearths:recipe.hearths.length,turrets:doc.turretRooms.length,roofs:doc.roofs.map(r=>({at:r.anchor||r.cells[0],level:r.level,...r.style})),valleys:folds.filter(f=>f.type==='valley'&&f.outer).length}
+ if(recipe.stone){
+  stats.turrets+=doc.levels[0].core?.lookouts?.length||0
+  stats.turretRooms=doc.decks?.filter(d=>d.lookout!=null).length||0
+ }
  if(out==='--check'){console.log(JSON.stringify(stats));return}
  if(!out){process.stdout.write(JSON.stringify(doc)+'\n');return}
  const ext=path.extname(out).toLowerCase()
@@ -23,7 +27,7 @@ function run(){
  fs.mkdirSync(path.dirname(out),{recursive:true})
  if(ext==='.json')fs.writeFileSync(out,JSON.stringify(doc)+'\n')
  else{
-  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'alderwick-'))
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'medieval-floor-planner-'))
   try{
    const src=path.join(tmp,'plan.json')
    fs.writeFileSync(src,JSON.stringify(doc))

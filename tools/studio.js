@@ -4,6 +4,8 @@ import {masonryPlans,masonryControls} from './studio-masonry.js'
 import {toPlan} from './masonry.cjs'
 import refectory from '../examples/buildings/Refectory.json'
 import belfry from '../examples/buildings/Belfry.json'
+import {turretStops} from './tower-profile.cjs'
+import moonwatch from '../examples/buildings/Moonwatch.json'
 import starspire from '../examples/buildings/Starspire.json'
 import sentinel from '../examples/buildings/Sentinel.json'
 import westwatch from '../examples/buildings/Westwatch.json'
@@ -44,10 +46,10 @@ for(const el of all('[data-icon]')){
  const size=el.dataset.tool?20:16
  el.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24"><path d="'+icons[el.dataset.icon]+'"/></svg>')
 }
-const clone=structuredClone,templates=[hall,lodge,inn,court,mercer,rowan,crescent,sunlark,tudor,acorn,starfall,lantern,meridian,bellfoundry,vesper,...Object.values(masonryPlans),refectory,concertHall,belfry,beacon,starspire,sentinel,westwatch,northwatch],previous=[],next=[]
+const clone=structuredClone,templates=[hall,lodge,inn,court,mercer,rowan,crescent,sunlark,tudor,acorn,starfall,lantern,meridian,bellfoundry,vesper,...Object.values(masonryPlans),refectory,concertHall,belfry,beacon,starspire,sentinel,westwatch,northwatch,moonwatch],previous=[],next=[]
 const blank=()=>({...solve({rows:['#']}).recipe,name:'New house',rows:Array(10).fill('..........')})
 const pad=(rows,n)=>Array.from({length:n},(_,i)=>(rows[i]||'').slice(0,n).padEnd(n,'.'))
-const normalise=r=>r.kind==='building'?normalise(toPlan(clone(r))):({...blank(),...families[r.family],...clone(r),rows:pad(r.rows,Math.max(10,r.rows.length,r.rows[0].length))})
+const normalise=r=>r.kind==='building'?normalise(toPlan(clone(r))):({...blank(),...families[r.family],...(r.stone?{turretLevels:'single',turretRooms:{}}:{}),...clone(r),rows:pad(r.rows,Math.max(10,r.rows.length,r.rows[0].length))})
 const floorNames=['Ground','First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth','Ninth','Tenth','Eleventh','Twelfth']
 for(let n=10;n<=24;n++)$('size').add(new Option(n+' × '+n,n))
 $('size').onchange=()=>{
@@ -57,7 +59,7 @@ $('size').onchange=()=>{
  }
  edit(()=>r.rows=pad(r.rows,n),true)
 }
-const plans={...masonryPlans,starspire,sentinel,westwatch,northwatch,belfry,beacon,refectory,concerthall:concertHall,greathall:masonryPlans.hall,vesper,bellfoundry,mercer,starfall,lantern,meridian,sunlark,acorn,tudor,rowan,crescent,inn,hall,court,lodge}
+const plans={...masonryPlans,moonwatch,starspire,sentinel,westwatch,northwatch,belfry,beacon,refectory,concerthall:concertHall,greathall:masonryPlans.hall,vesper,bellfoundry,mercer,starfall,lantern,meridian,sunlark,acorn,tudor,rowan,crescent,inn,hall,court,lodge}
 const shortcut=location.hash.slice(1)
 const detail=new URLSearchParams(location.search).get('detail')
 const linked=shortcut.startsWith('design=')&&window.opener
@@ -74,7 +76,8 @@ function openingPlan(){
  if(['Swing','RoundLight'].includes(detail))return report
  if(['VesperHeel','VesperTurret'].includes(detail))return vesper
  if(['BellTower','Lantern','LibraryWing','LibraryReturn','LibraryOriel'].includes(detail))return belfry
- if(['Starspire','SouthGallery','StarVault','CarvedGate','TurretRoom','TurretArch','TurretCrown'].includes(detail))return starspire
+ if(['Moonwatch','ReadingNook','HerbRoom','StarChart'].includes(detail))return moonwatch
+ if(['Starspire','SouthGallery','StarVault','CarvedGate','TurretRoom','TurretArch','TurretCrown','NorthStep','NorthJoin','NorthWeb'].includes(detail))return starspire
  if(['GalleryLight','GalleryRail','GalleryHearth'].includes(detail))return starfall
  if(detail==='HighVault')return concertHall
  if(detail==='Beacon')return beacon
@@ -540,12 +543,12 @@ $('nextLight').onclick=()=>{display.window++;presentation()}
 function startWalk(location='entry'){
  const count=data?.stacks.reduce((n,s)=>n+s.fire.length,0)||0
  const span=/^(under|over):(\d+)$/.exec(location)
- const lookout=/^lookout:(\d+)$/.exec(location)
- const allowed=(lookout&&data?.levels[0].core?.lookouts?.[lookout[1]])||(location==='gallery'&&data?.levels[0].core?.gallery)||(location==='vault'&&data?.components.some(c=>c.kind==='Vault'))||(/^turret:\d+$/.test(location)&&data?.wells?.[0]?.turret&&+location.slice(7)<r.floors)||(/^deck:\d+$/.test(location)&&+location.slice(5)<r.floors+Number(r.loft))||['entry','room'].includes(location)||(span?data?.recipe.bridges[span[2]]:Number.isInteger(+location)&&+location>=0&&+location<count)
+ const lookout=turretStops(data).find(stop=>'lookout:'+stop.id===location)
+ const allowed=lookout||(location==='gallery'&&data?.levels[0].core?.gallery)||(location==='vault'&&data?.components.some(c=>c.kind==='Vault'))||(/^turret:\d+$/.test(location)&&data?.wells?.[0]?.turret&&+location.slice(7)<r.floors)||(/^deck:\d+$/.test(location)&&+location.slice(5)<r.floors+Number(r.loft))||['entry','room'].includes(location)||(span?data?.recipe.bridges[span[2]]:Number.isInteger(+location)&&+location>=0&&+location<count)
  if(!data||!allowed)throw Error('Choose an available walk location.')
  Object.assign(display,{location:String(location),mode:'walk',doors:true,seams:false,roof:true,flues:false})
  $('location').value=display.location
- if(lookout)$('lookoutRoom').value=lookout[1]
+ if(lookout){$('lookoutRoom').value=lookout.id;$('lookoutUse').value=lookout.use}
  presentation();view?.resetWalk(display.location)
  return view?.position()
 }
@@ -579,6 +582,7 @@ function resizeFloors(count){edit(()=>{
  r.floors=count
  if(r.stone){
   if(r.floors>1&&r.storeyHeight>6)r.storeyHeight=5
+  for(const k of Object.keys(r.turretRooms))if(+k.split(':')[1]>=count)delete r.turretRooms[k]
   for(const k of Object.keys(r.rooms))if(+k>=count)delete r.rooms[k]
  }
  r.rows=r.rows.map(row=>[...row].map(ch=>fixedHeight(ch)>r.floors?'#':ch).join(''))
@@ -694,7 +698,7 @@ function refresh(frame=false){
   const labels=data.stacks.flatMap((st,j)=>st.fire.map(h=>'Hearth '+(j+1)+' · '+floorNames[h.floor]))
   $('location').replaceChildren(new Option('Entrance','entry'),new Option('Across the room','room'),...labels.map((s,i)=>new Option(s,String(i))))
   if(r.stone)for(let i=0;i<=data.last;i++)$('location').add(new Option(floorNames[i]+' floor','deck:'+i))
-  for(const q of data.levels[0].core?.lookouts||[])$('location').add(new Option(q.side+' turret room','lookout:'+q.rank))
+  for(const stop of turretStops(data))$('location').add(new Option('Turret '+stop.label,'lookout:'+stop.id))
   if(data.levels[0].core?.gallery)$('location').add(new Option('Upper gallery','gallery'))
   if(data.components.some(c=>c.kind==='Vault'))$('location').add(new Option('Beneath the vault','vault'))
   if(data.wells?.[0]?.turret)for(let f=0;f<r.floors;f++)$('location').add(new Option('Stair turret · '+floorNames[f],'turret:'+f))
@@ -743,7 +747,7 @@ function refresh(frame=false){
 }
 function draw(){
  const n=r.rows.length,size=n*32
- const outline=data?.decks?.filter(d=>!d.floor&&d.polygon&&d.at.join()===data.origin?.join())||[]
+ const outline=data?.decks?.filter(d=>!d.floor&&d.lookout==null&&d.polygon&&d.at.join()===data.origin?.join())||[]
  const edges=outline.map(({at:[x,y],polygon})=>polygon.map(([u,v])=>[(x+u)*16,-(y+v)*16]))
  const rooms=data?.levels?.[0].core?.lookouts||[]
  const turrets=rooms.map(q=>q.polygon.map(([u,v])=>[(data.origin[0]+u)*16,-(data.origin[1]+v)*16]))
@@ -802,7 +806,8 @@ function draw(){
    const balcony=gallery&&edge===edges.at(-1)
    svg+='<polygon points="'+edge.join(' ')+'" stroke="'+(balcony?'#9a561e':'#254e41')+'" stroke-width="3" fill="'+(balcony?'#eda953':'#deeadd')+'" fill-opacity=".35"/>'
   }
-  if(display.level===r.floors-1)for(const [i,points] of turrets.entries()){
+  for(const [i,points] of turrets.entries()){
+   if(display.level<rooms[i].start||display.level>=r.floors)continue
    const q=rooms[i],[cx,cy]=q.center,u=(x+cx)*16,v=-(y+cy)*16
    svg+='<polygon points="'+points.join(' ')+'" stroke="#26615e" stroke-width="2.5" fill="#b0dcd0" fill-opacity=".72"><title>'+q.side+' turret room</title></polygon>'
    svg+='<path d="M'+u+' '+v+' l'+(-q.dx*(q.p+.42)*16)+' '+(q.dy*(q.p+.42)*16)+'" stroke="#28685d" stroke-width="6" stroke-linecap="round"/>'
@@ -1033,7 +1038,7 @@ $('export').onclick=async()=>{
  catch(err){note(err.message)}
  finally{$('export').disabled=!data}
 }
-window.Alderwick=Object.freeze({
+window.MedievalFloorPlanner=window.Alderwick=Object.freeze({
  compile,inspectDormer,select:pick,patch,selection:()=>chosenId||null,walk:startWalk,position:()=>view?.position(),read:()=>clone(r),
  apply:input=>{const p=compile(input);load(p.recipe);return clone(r)}
 })

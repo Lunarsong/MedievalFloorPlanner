@@ -11,7 +11,7 @@ const check=(ok,msg)=>{if(!ok)throw Error(msg)}
 const centre=(o,k)=>o.at[k]+(o.delta?.[k]||0)
 const radius=(o,k)=>(o.extent||o.half)[k]
 const overlaps=(a,b,margin=0)=>[0,1].every(k=>Math.abs(centre(a,k)-centre(b,k))<radius(a,k)+radius(b,k)+margin)
-// Authoring data is always a Plan Studio recipe. Only link openings,
+// Authoring data is always a building recipe. Only link openings,
 // abutments and the side facing the court come from the layout.
 function designFor(site,b,center){
 
@@ -71,7 +71,7 @@ function layout(input){
   const seed=n.plan||toPlan({name:n.id,type:n.type,floors:n.levels,palette,rooms:n.rooms??{},sweep,...n.style})
   if(n.rooms===null)throw Error('Choose valid rooms for '+n.id+'.')
   const site=plot(seed)
-  if(n.style)check(Object.keys(n.style).every(k=>['name','facing','phase','cover','trim','trimWidth','carving','shade','glazing','overrides','palette','sweep','fortified',...Object.keys(require('./tower-profile.cjs').options)].includes(k)),'Invalid building style.')
+  if(n.style)check(Object.keys(n.style).every(k=>['name','facing','phase','cover','trim','trimWidth','carving','shade','glazing','overrides','palette','sweep','fortified','turretRooms',...Object.keys(require('./tower-profile.cjs').options)].includes(k)),'Invalid building style.')
   n.levels=seed.floors||1
   check(between(n.levels,1,12),n.id+' needs a valid storey count.')
   const b={...n,...site,ports:new Set(),abutments:new Set()}

@@ -1,4 +1,4 @@
-// Sample the same camera stations as Plan Studio. Look through clear panes
+// Sample the same camera stations as the building editor. Look through clear panes
 // and test the nearest opaque hit against the next surface in front of us.
 const assert=require('node:assert/strict')
 const {Box3,Ray,Vector3}=require('three')
@@ -25,7 +25,13 @@ function inspect(doc,id){
    if(m.materials[i].includes('Glass'))continue
    tris.push({a:verts[a],b:verts[b],c:verts[c],tag:key+' / '+m.materials[i]+' '+i})
   }
-  objects.push({box,tris})
+  // Smaller bounds keep a single distant ornament from forcing an
+  // intersection against the thousands of faces in an entire vault.
+  for(let i=0;i<tris.length;i+=96){
+   const batch=tris.slice(i,i+96)
+   const box=new Box3().setFromPoints(batch.flatMap(t=>[t.a,t.b,t.c]))
+   objects.push({box,tris:batch})
+  }
  }
  let hits=0
  // Offset the sample lattice away from centre lines and shared edges.
@@ -50,13 +56,41 @@ function inspect(doc,id){
  assert(hits>100,id+' has too few visible surfaces')
  return hits
 }
-let total=0
+// Sweep the actual passage in the floor plane as well. A wall cap can
+// coincide with a slab without interfering with waist-height navigation.
+function thresholds(doc){
+ const core=doc.levels[0].core
+ const hit=new Vector3(),ray=new Ray(new Vector3(),new Vector3(0,0,-1))
+ const floors=new Map()
+ for(const [,key,x,y,z,a] of doc.plan){
+  const m=doc.surfaces[key],offset=new Vector3(x,y,z)
+  for(const [j,face] of m.faces.entries()){
+   const h=z+m.verts[face[0]][2],f=Math.round(h/5)
+   if(Math.abs(h-5*f)>.001||!face.every(i=>Math.abs(z+m.verts[i][2]-5*f)<.001))continue
+   if(!floors.has(f))floors.set(f,[])
+   const points=face.map(i=>new Vector3(...m.verts[i]).applyAxisAngle(up,a*Math.PI/180).add(offset))
+   floors.get(f).push({points,mat:m.materials[j]})
+  }
+ }
+ for(const {floor:f,lookout} of doc.decks)if(lookout!=null){
+  const {center:[x,y],dx,dy,p}=core.lookouts[lookout]
+  for(const u of [-.339,.022,.342])for(let v=p-.43;v<p+.85;v+=.071){
+   ray.origin.set(core.at[0]+x-v*dx+u*dy,core.at[1]+y-v*dy-u*dx,f*5+.1)
+   const hits=floors.get(f).filter(({points})=>ray.intersectTriangle(...points,true,hit))
+   assert.deepEqual(hits.map(t=>t.mat),['Flags'],doc.recipe.name+' threshold '+[lookout,f,u,v])
+  }
+ }
+}
+thresholds(compile({...require('../examples/buildings/Moonwatch.json'),turretLevels:'full'}))
+let total=0,viewsChecked=0
 for(const [file,views] of [
  ['buildings/Belfry',['LibraryWing','LibraryReturn','LibraryOriel']],
  ['plans/Starfall',['GalleryLight','GalleryRail','GalleryHearth']],
- ['buildings/Starspire',['SouthGallery','CarvedGate','StarVault','TurretRoom','TurretArch']]
+ ['buildings/Moonwatch',['ReadingNook','HerbRoom','StarChart']],
+ ['buildings/Starspire',['SouthGallery','CarvedGate','StarVault','TurretRoom','TurretArch','NorthStep','NorthJoin','NorthWeb']]
 ]){
  const doc=compile(require('../examples/'+file+'.json'))
- for(const id of views)total+=inspect(doc,id)
+ if(doc.levels[0].core?.lookouts?.length)thresholds(doc)
+ for(const id of views){total+=inspect(doc,id);viewsChecked++}
 }
-console.log(total,'visible surface samples checked in eleven close-ups')
+console.log(total,'visible surface samples checked in',viewsChecked,'close-ups')

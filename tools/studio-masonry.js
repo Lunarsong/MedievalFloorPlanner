@@ -1,5 +1,5 @@
 import {names,types,toPlan} from './masonry.cjs'
-import {defaults,options as settings,supports} from './tower-profile.cjs'
+import {defaults,options as settings,supports,turretUses,turretStops} from './tower-profile.cjs'
 import {uses} from './campus-rooms.cjs'
 
 export const masonryPlans=Object.fromEntries(types.map(type=>[type,toPlan({type})]))
@@ -17,6 +17,17 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
  }
  $('seeGallery').onclick=()=>walk('gallery')
  $('seeVault').onclick=()=>walk('vault')
+ options('lookoutUse',turretUses)
+ const selected=()=>turretStops(current().data).find(s=>s.id===$('lookoutRoom').value)
+ $('lookoutRoom').onchange=()=>$('lookoutUse').value=selected()?.use||'empty'
+ $('lookoutUse').onchange=e=>{
+  const room=selected(),use=e.target.value
+  if(room)edit(()=>{
+   const choices=current().r.turretRooms
+   if(use==='empty')delete choices[room.key]
+   else choices[room.key]=use
+  })
+ }
  $('walkLookout').onclick=()=>walk('lookout:'+$('lookoutRoom').value)
  $('walkTurret').onclick=()=>walk('turret:'+display.level)
  $('inRoom').onclick=()=>walk('deck:'+display.level)
@@ -49,11 +60,11 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   }
   edit(()=>{
    if(!stone){
-    for(const k of ['type','stone','rooms','fortified','phase','facing',...Object.keys(settings)])delete r[k]
+    for(const k of ['type','stone','rooms','turretRooms','fortified','phase','facing',...Object.keys(settings)])delete r[k]
     if(!r.ports.length){delete r.ports;delete r.abutments}
     return
    }
-   if(!r.stone)Object.assign(r,defaults,{type:'plain',rooms:{},fortified:false,phase:0,facing:[1,-1],ports:r.ports||[],abutments:r.abutments||[],windowShape:'lancet',shutters:'none'})
+   if(!r.stone)Object.assign(r,defaults,{type:'plain',rooms:{},turretRooms:{},fortified:false,phase:0,facing:[1,-1],ports:r.ports||[],abutments:r.abutments||[],windowShape:'lancet',shutters:'none'})
    r.stone=stone
    r.palette=({midnight:'blue',garnet:'clay',ashlar:'natural',frost:'copper'})[stone]
   })
@@ -82,12 +93,14 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   const lookouts=data?.levels[0].core?.lookouts||[]
   $('turretGlass').parentNode.hidden=!lookouts.length
   $('lookoutViews').hidden=!lookouts.length
-  const which=Number($('lookoutRoom').value)
-  options('lookoutRoom',lookouts.map(q=>(q.rank+1)+' · '+q.side))
-  if(lookouts[which])$('lookoutRoom').value=which
+  $('turretLevels').parentNode.hidden=r.cluster==='none'
+  const which=$('lookoutRoom').value,stops=turretStops(data)
+  options('lookoutRoom',Object.fromEntries(stops.map(s=>[s.id,s.label])))
+  if(stops.some(s=>s.id===which))$('lookoutRoom').value=which
+  $('lookoutRoom').onchange()
   if(tower&&r.cluster&&r.cluster!=='none'){
    const count=lookouts.length,requested=r.cluster==='pair'?2:3
-   messages.push(count+' of '+requested+' turret rooms connected on the top floor.'+(count<requested?' Leave more faces clear of wings, stairs and crossings.':''))
+   messages.push(count+' of '+requested+' turrets · '+stops.length+' connected rooms.'+(lookouts.some(q=>q.start>q.target)?' Some rooms stop above occupied walls.':'')+(count<requested?' Leave more faces clear of wings, stairs and crossings.':''))
   }
   if(tower&&r.gallery&&r.gallery!=='none')messages.push(has('Loggia')?'Gallery on the highest floor.':'A gallery needs a fitted tower.')
   if(r.portal==='carved'&&!$('portal').parentNode.hidden&&!has('Archivolt'))messages.push('Leave an automatic, unlinked entrance for the carved arch.')

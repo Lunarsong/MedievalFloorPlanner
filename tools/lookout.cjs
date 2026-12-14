@@ -76,6 +76,34 @@ function fit(r,levels,wall){
    break
   }
  }
+ // Work down from the roof. A corbel occupies the wall below its
+ // lowest doorway. A grounded turret has a plinth instead.
+ const lower=new Map()
+ const layer=k=>{
+  if(!lower.has(k)){
+   const list=facets(core)
+   shoulder(null,core,levels[k],k,list)
+   mapBays(core,wall.filter(e=>e.f===k&&e.outer&&inside([e.x,e.y])),list,new Set())
+   lower.set(k,list)
+  }
+  return lower.get(k)
+ }
+ const authored=wall.some(e=>!e.f&&e.outer&&e.kind==='door'&&e.authored)
+ for(const q of chosen){
+  const count={single:1,double:2,stepped:3-q.rank,full:r.floors}[r.turretLevels]
+  q.start=f
+  q.target=Math.max(0,r.floors-count)
+  while(q.start>q.target){
+   const k=q.start-2
+   if(k>=0){
+    const face=layer(k)[q.face]
+    if(!clear(face)||face.portal)break
+    if(!k&&!authored&&!layer(0).some(b=>clear(b)&&b.i!==q.face&&
+     !chosen.some(other=>other.face===b.i&&other.start<=1)))break
+   }
+   q.start--
+  }
+ }
  core.satellites=chosen.map(q=>q.face)
 }
 
@@ -122,7 +150,7 @@ function chamber(g,K,p){
   const [u,v]=inside[j]
   if(j!==3&&j!==4){
    gothic.shaft(g,u,v,0,3.21,.068,K)
-   g.drum(u,v,3.18,.105,.179,.21,trim,'Stone',8)
+   g.drum(u,v,3.18,.105,.149,.16,trim,'Stone',8)
   }
  }
  // Each tier has its own ledge. The rear edge stays inside the wall.
@@ -138,7 +166,7 @@ function chamber(g,K,p){
 }
 function ceiling(g,K,r,p){
  const {trim,gold,C}=K
- if(r.vault!=='none')require('./rib-vault.cjs').vault(g,K,octagon(p-.182),4.54,r.vault,false,true)
+ if(r.vault!=='none')require('./rib-vault.cjs').vault(g,K,octagon(p),4.54,r.vault,false,true)
  else{
   g.band(0,0,4.109,p/cos(rot),.156,'c78955','Chestnut',8,rot)
   for(const pt of octagon(p-.281))g.bar([0,0,4.073],[...pt,4.073],.122,.146,'8f5539','Chestnut')
@@ -154,12 +182,31 @@ function ceiling(g,K,r,p){
  else g.jewel(0,0,2.843,.273)
 }
 function build(out,r,q,pitch){
+ const {K,put}=out,{p,rank,angle,center,start}=q
+ if(start)put(start-1,'Corbel@'+p,...center,5*start,angle,()=>K.shape(g=>bracket(g,K,p)))
+ for(let f=start;f<r.floors;f++)storey(out,r,q,f)
+ put('Roof','Satellite@'+[rank,p,r.curve,pitch],...center,5*r.floors,angle,()=>K.shape(g=>gothic.lantern(g,K,r,p,rank,pitch)))
+}
+function storey(out,r,q,f){
  const {K,put,deck,lamps}=out,{p,rank,angle,center,polygon}=q
- const f=r.floors-1,z=5*f,span=2*p*tan(rot)
+ const z=5*f,span=2*p*tan(rot),top=f===r.floors-1
+ const use=r.turretRooms[rank+':'+f]||'empty'
  deck([0,0],[p,p],f,false,polygon)
- out.decks.at(-1).lookout=rank
+ Object.assign(out.decks.at(-1),{lookout:rank,use,side:q.side})
  put(f,'OrielDeck@'+p,...center,z,angle,()=>K.shape(g=>chamber(g,K,p)))
- put(f-1,'Corbel@'+p,...center,z,angle,()=>K.shape(g=>bracket(g,K,p)))
+ if(!f)put(0,'TurretFoot@'+p,...center,0,angle,()=>K.shape(g=>{
+  // A splayed foot around seven sides leaves the level threshold clear.
+  for(let i=0;i<8;i++)if(i!==4){
+   const j=(i+7)%8
+   const ledge=(z,d)=>{
+    const a=octagon(p+d),b=octagon(p-.13)
+    return [a[j],a[i],b[i],b[j]].map(t=>[...t,z])
+   }
+   g.loft(ledge(-.36,.22),ledge(.03,.22),'Stone',K.trim)
+   g.loft(ledge(.03,.23),ledge(.177,.108),'Stone',K.C.stone)
+  }
+ }))
+ if(use!=='empty')put(f,'TurretFit@'+[p,use],...center,z,angle,()=>K.shape(g=>require('./turret-rooms.cjs').fit(g,K,p,use)))
  for(let i=0;i<8;i++){
   if(i===4)continue
   const a=(angle+45*i)*PI/180
@@ -176,8 +223,25 @@ function build(out,r,q,pitch){
    }
   }),i*span)
  }
- put('Roof','LookoutCeiling@'+[p,r.vault],...center,z,angle,()=>K.shape(g=>ceiling(g,K,r,p)))
- put('Roof','Satellite@'+[rank,p,r.curve,pitch],...center,z+5,angle,()=>K.shape(g=>gothic.lantern(g,K,r,p,rank,pitch)))
+ // Hide a ceiling together with the room above in cutaway mode.
+ const above=top?'Roof':f+1
+ put(above,'LookoutCeiling@'+[p,r.vault],...center,z,angle,()=>K.shape(g=>ceiling(g,K,r,p)))
+ if(!top)put(above,'TurretString@'+p,...center,z,angle,()=>K.shape(g=>{
+  const run=(h,t,a,b,c=K.trim,m='Stone')=>g.drum(0,0,h,(p+a)/cos(rot),(p+b)/cos(rot),t-h,c,m,8,rot)
+  run(4.271,4.33,.055,.12)
+  run(4.33,4.4,.123,.123,K.gold,'Metal')
+  run(4.4,4.594,.095,.17)
+  run(4.594,4.69,.18,.18,'e2caa3')
+  run(4.69,4.997,.128,.041,K.C.edge)
+  for(let i=0;i<8;i++){
+   const a=i*PI/4
+   for(let j=-1;j<=1;j++){
+    const d=p+.127,x=d*sin(a)+.38*j*cos(a),y=-d*cos(a)+.38*j*sin(a)
+    g.drum(x,y,4.761,.008,.067,.071,K.gold,'Metal',4,a)
+    g.drum(x,y,4.832,.067,.008,.071,K.gold,'Metal',4,a)
+   }
+  }
+ }))
  lamps.push([...center,z+2.827,r.stone==='ashlar'?'warm':'blue',13])
 }
 module.exports={fit,build}

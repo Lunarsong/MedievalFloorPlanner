@@ -33,8 +33,16 @@ function wall(g,K,w,mode,door,blocked,N,warm,balcony=false,lookout=false){
     // A smaller order faces into the upper hall and frames the view
     // of the hanging light. Both shafts land beyond the clear opening.
     const {moulding,pointed}=require('./gothic.cjs')
-    const arc=pointed(x,2.216,.872,1.22,16)
-    for(const s of [-1,1])require('./gothic-work.cjs').shaft(g,x+s*.872,.576,0,2.216,.086,K)
+    const spring=h-.58-.944,arc=pointed(x,spring-.032,.872,1.22,16)
+    for(const s of [-1,1]){
+     const u=x+s*.872
+     require('./gothic-work.cjs').shaft(g,u,.59,0,spring-.072,.086,K)
+     // An octagonal neck, splayed abacus and fillet carry both
+     // orders of the arch, including the projecting gold bead.
+     g.drum(u,.59,spring-.092,.155,.192,.069,trim,'Stone',8,Math.PI/8)
+     g.box(u,.59,spring-.035,.388,.388,.059,'eed7aa')
+     g.box(u,.59,spring+.024,.352,.352,.032,trim)
+    }
     for(const [offset,width,y,tint,mat] of [[0,.17,.678,trim,'Stone'],[.078,.042,.709,K.gold,'Metal']]){
      moulding(g,Array.from({length:17},(_,i)=>arc(i,offset)),y,width,.194,tint,false,mat)
     }

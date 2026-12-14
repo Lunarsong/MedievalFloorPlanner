@@ -37,7 +37,9 @@ function kit(recipe,localGlass=()=>null){
    const band=(x,y,z,r,h,col=trim,mat=stone,n=12)=>drum(x,y,z,r,r,h,col,mat,n)
    // Map real brick courses continuously around the room, including reveals.
    function wall(poly,y,d,col=C.stone,mat=rock){
-    const q=v=>poly.map(([x,h])=>[x,v,h]),a=q(y),b=q(y+d)
+    // Bed horizontal joints inside the slab. The previous wall head
+    // must never occupy the same plane as a walkable threshold.
+    const q=v=>poly.map(([x,h])=>[x,v,h===5?h-.018:h]),a=q(y),b=q(y+d)
     const flat=p=>face(p,mat,col,p.map(([x,_,z])=>[x/3.6,z/3.6]))
     flat(a);flat(b.slice().reverse())
     for(let i=0;i<a.length;i++){

@@ -7,6 +7,9 @@ function vault(g,w,wing,first,K){
  const rib=(a,b,thickness,col=trim,mat='Stone')=>g.bar(a,b,thickness,thickness,col,mat)
  for(const s of [-1,1])for(const e of [-1,1]){
   const xy=(u,v,z)=>[s*r*u,e*d*v,z]
+  // Unroll both barrels from the crown and keep the same station on
+  // either side of the centre line. Groins remain hard edges.
+  const arc=[0,0]
   // Triangular patches, descending from each crown line to one corner.
   for(let i=0;i<6;i++){
    const t=i/6,u=(i+1)/6,z=height(t),h=height(u)
@@ -15,7 +18,14 @@ function vault(g,w,wing,first,K){
     const end=(a,b)=>side?xy(a,1,b):xy(1,a,b)
     const verts=i===5?[p,end(t,z),q]:[p,end(t,z),end(u,h),q]
     if((s*e>0)!==!!side)verts.reverse()
-    g.face(verts,'Limewash',C.tile==='Slates'?'e5d6bd':'ffe6bd')
+    const span=side?r:d,step=Math.hypot(span/6,h-z)
+    const uv=verts.map(([x,y,v])=>{
+     const distance=arc[side]+(v===h?step:0)
+     return side?[s*distance/3,y/3]:[x/3,e*distance/3]
+    })
+    const normals=verts.map(([x,y])=>side?[-3.718*x/(r*r),0,-1]:[0,-3.718*y/(d*d),-1])
+    g.face(verts,'Limewash',C.tile==='Slates'?'e5d6bd':'ffe6bd',uv,normals)
+    arc[side]+=step
    }
    const low=(p,z)=>[p[0],p[1],p[2]-z]
    rib(low(p,.046),low(q,.046),.158)

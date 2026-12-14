@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Alderwick · Plan studio</title>
+<title>Medieval Floor Planner</title>
 <style>
 :root{color-scheme:light;--ink:#203c35;--slate:#5e716d;--rust:#944f28;--paper:#faf8f0;--green:#244d41;--rule:#d9dacc;--gold:#e8b567;--sea:#38705d;--light:#ebece2}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:14px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
@@ -182,8 +182,11 @@ header .home{color:inherit;text-decoration:none}header .home:hover{color:#f4c784
 #masonryPlan .row,#masonryStyle .row{justify-content:space-between;margin:12px 0}
 #storeyHeight,#towerFloors{background:#fffdf7;padding:6px 9px;border:1px solid #cccebf;border-radius:6px;width:6em}
 #returnDesign{width:100%;margin:8px 0}#masonryPlan select,#masonryStyle select{max-width:62%}
+header .home{white-space:nowrap}
+@media(min-width:821px) and (max-width:1010px){header .home b{font-size:20px;gap:6px}header{gap:12px;padding:0 14px}header nav a,header nav span{padding:0 8px}}
+@media(max-width:700px){header .home b{font-size:0;gap:0}header .home svg{width:32px}}
 </style>
-<header><a class="home" aria-label="Alderwick architectural studies" href="Review.html"><b class="brand"><svg width="36" height="27" viewBox="0 0 44 32"><path fill="#edbe77" d="M1 10l16 4L8 0l15 6 6 7 7 4-7 1-13 7-8-2L0 30l10-12z"/></svg>Alderwick</b></a><nav><span>Plan studio</span><a href="Academy.html">Layout</a></nav><div class="actions"><button id="json" data-icon="code">Recipe</button><button id="export" class="accent" data-icon="save" disabled>Export GLB</button></div></header>
+<header><a class="home" aria-label="Medieval Floor Planner studies" href="Review.html"><b class="brand"><!--MARK-->Medieval Floor Planner</b></a><nav><span>Building</span><a href="Academy.html">Layout</a></nav><div class="actions"><button id="json" data-icon="code">Recipe</button><button id="export" class="accent" data-icon="save" disabled>Export GLB</button></div></header>
 <main>
 <aside>
 <div class="row"><div class="seg" id="editPage"><button id="editPlan" class="on" aria-pressed="true">Floor plan</button><button id="editStyle" aria-pressed="false">Style</button><button id="editPiece" title="Select a component in 3D" aria-pressed="false">Piece</button></div><div class="actions"><button class="icon" id="undo" title="Undo (⌘Z)" aria-label="Undo" data-icon="undo"></button><button class="icon" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo" data-icon="redo"></button></div></div>
@@ -286,6 +289,7 @@ header .home{color:inherit;text-decoration:none}header .home:hover{color:#f4c784
 <div class="row"><label for="stairTurret">Stair position</label><select id="stairTurret"></select></div>
 <div class="row"><label for="gallery">Upper gallery</label><select id="gallery"></select></div>
 <div class="row"><label for="cluster">Tower cluster</label><select id="cluster"></select></div>
+<div class="row"><label for="turretLevels">Turret height</label><select id="turretLevels"></select></div>
 <div class="row"><label for="turretGlass">Turret glass</label><select id="turretGlass"></select></div>
 <div class="row"><label for="apex">Roof peak</label><select id="apex"></select></div>
 </div>
@@ -293,7 +297,10 @@ header .home{color:inherit;text-decoration:none}header .home:hover{color:#f4c784
 <div class="row"><label for="vault">Vaulting</label><select id="vault"></select></div>
 <p id="gothicFit" class="help" hidden></p>
 <div class="row" id="gothicViews" hidden><button id="seeGallery">Walk the gallery</button><button id="seeVault">Look up at vault</button></div>
-<div id="lookoutViews" class="row" hidden><label for="lookoutRoom">Turret room</label><select id="lookoutRoom"></select><button id="walkLookout">Enter</button></div>
+<div id="lookoutViews" hidden>
+<div class="row"><label for="lookoutRoom">Turret room</label><select id="lookoutRoom"></select><button id="walkLookout">Enter</button></div>
+<div class="row"><label for="lookoutUse">Furnishings</label><select id="lookoutUse"></select></div>
+</div>
 <p id="masonrySize" class="help"></p>
 <div class="row"><label for="towerFloors">Storeys</label><input id="towerFloors" type="number" min="1" max="12"><label><input id="stoneLoft" type="checkbox"> Loft</label></div>
 <p class="help" id="portInfo"></p>

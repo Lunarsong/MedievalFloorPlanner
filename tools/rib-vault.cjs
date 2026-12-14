@@ -4,7 +4,15 @@ const {sweep,steps,section}=require('./timber.cjs')
 function vault(g,K,polygon,H,style,shared=false,small=false){
  const {trim,gold,C}=K,large=H>6,b=small?.083:large?.321:.142
  const drop=small?.788:large?Math.min(4.42,H*.275):1.28,crown=H-(large?.218:.284)
- const sections=8
+ const sections=16
+ // Locate the vault on the room side of the masonry. Keep the end
+ // planes of adjoining nave bays fixed so they share a transverse arch.
+ const minRadius=Math.min(...polygon.map(([x,y],i)=>{
+  const [u,v]=polygon[(i+1)%polygon.length]
+  return (x*v-y*u)/Math.hypot(x-u,y-v)
+ }))
+ const inset=1-(small?.396:large?.52:.562)/minRadius
+ const rim=polygon.map(([x,y])=>[x*inset,large?y:y*inset])
  const ornament=style==='star'
  const shade=C.tile==='Slates'?'ede6d9':'fff1d9'
  const line=(fn,w,depth,tint=trim,mat='Stone',n=sections)=>{
@@ -21,9 +29,9 @@ function vault(g,K,polygon,H,style,shared=false,small=false){
   })
   sweep(g,rings,tint,mat)
  }
- function rib(path,w){
-  line(path,w,.24*w)
-  line(path,.32*w,.79*w,ornament?gold:'e1c49b',ornament?'Metal':'Stone')
+ function rib(path,w,n=sections){
+  line(path,w,.24*w,trim,'Stone',n)
+  line(path,.32*w,.79*w,ornament?gold:'e1c49b',ornament?'Metal':'Stone',n)
  }
  function boss([x,y,z],r){
   g.drum(x,y,z-r*.83,r*.68,r,r*.57,trim,'Stone',8)
@@ -31,23 +39,63 @@ function vault(g,K,polygon,H,style,shared=false,small=false){
   g.drum(x,y,z-1.04*r,.43*r,.694*r,.25*r,gold,'Metal',8)
  }
  for(let i=0;i<polygon.length;i++){
-  const a=polygon[i],v=polygon[(i+1)%polygon.length]
-  const xy=q=>a.map((x,j)=>x+(v[j]-x)*q)
-  // Raise the webs quickly above the window heads. A long face with
-  // several lights has a broader area of nearly level stone at the top.
-  const power=Math.max(3,Math.ceil(Math.hypot(a[0]-v[0],a[1]-v[1])/(large?3:1.17)))
-  const at=(t,q)=>[...xy(q).map(x=>x*t),crown-t*t*(.094+drop*Math.abs(2*q-1)**power)]
-  for(let j=0;j<sections;j++)for(let k=0;k<sections;k++){
-   const p=j/sections,t=(j+1)/sections,q=k/sections,u=(k+1)/sections
-   const pts=[at(p,q),at(t,u),at(t,q)]
-   if(j)pts.splice(1,0,at(p,u))
-   g.face(pts,'Limewash',shade)
+  const j=(i+1)%rim.length,a=rim[i],v=rim[j]
+  const xy=q=>a.map((x,k)=>x+(v[k]-x)*q)
+  const half=Math.hypot(v[0]-a[0],v[1]-a[1])/2
+  const axis=[(v[0]-a[0])/(2*half),(v[1]-a[1])/(2*half)]
+  const radial=a[0]*axis[1]-a[1]*axis[0]
+  // Cylindrical webs intersect along the diagonal ribs. A station k
+  // runs from one springing to the next. Unroll the curved distance
+  // exactly once across a web, never restart the UVs per triangle.
+  const power=large?2.7:small?2.3:3.2
+  const rise=drop+.094
+  const height=k=>crown-rise*Math.abs(k)**power
+  const at=(t,q)=>[...xy(q).map(x=>x*t),height(t*(2*q-1))]
+  const normal=k=>{
+   const slope=-Math.sign(k)*power*rise*Math.abs(k)**(power-1)/half
+   return [axis[0]*slope,axis[1]*slope,-1]
+  }
+  const station=(k,u)=>{
+   const q=(1+k)*.5,t=Math.abs(k)
+   const row=(p,d)=>({p,n:normal(k),uv:[u/3,d/3]})
+   return {end:row(at(1,q),radial),inner:row(at(t,k>0?1:0),t*radial),
+    wall:[...polygon[i].map((x,l)=>x+(polygon[j][l]-x)*q),height(k)]}
+  }
+  const count=sections*2
+  // Give adjoining webs a common texture origin at the boss, even
+  // when their springing spans differ (for example a rectangular nave).
+  let arc=0
+  for(let k=1;k<=sections;k++)arc-=Math.hypot(half/sections,height(k/sections)-height((k-1)/sections))
+  let prev=station(-1,arc)
+  for(let k=1;k<=count;k++){
+   const u=k/sections-1
+   arc+=Math.hypot(half/sections,height(u)-height(u-1/sections))
+   const next=station(u,arc)
+   const strip=[prev.end]
+   if(k>1)strip.push(prev.inner)
+   if(k<count)strip.push(next.inner)
+   strip.push(next.end)
+   g.face(strip.map(r=>r.p),'Limewash',shade,strip.map(r=>r.uv),strip.map(r=>r.n))
+   // A splayed stone return beds the projecting wall arch in the
+   // inner face, including the shallow wall behind a turret entrance.
+   if(!large||i%2){
+    const lower=r=>[r.wall[0],r.wall[1],r.wall[2]-b*.47]
+    g.face([prev.end.p,next.end.p,lower(next),lower(prev)],'Stone',trim)
+   }
+   prev=next
   }
   rib(t=>at(t,0),b*1.22)
-  if(!shared||i)rib(t=>at(1,t),b*1.13)
+  if(!shared||i)rib(t=>at(1,t),b*1.36,count)
   rib(t=>at(t,.5),b*.65)
-  const [x,y,z]=at(1,0),inset=1-(small?.162:large?.77:.51)/Math.hypot(x,y)
-  if(!shared||i>1)g.drum(x*inset,y*inset,z-b*1.88,b*.48,b*1.71,2.84*b,trim,'Stone',8)
+  const [x,y,z]=at(1,0)
+  if(!shared||i>1){
+   // Chamfered springer below the three converging ribs.
+   const r=1.47*b
+   g.drum(x,y,z-2.54*b,.41*r,r,1.56*b,trim,'Stone',8)
+   g.band(x,y,z-1.04*b,r*1.02,.29*b,gold,'Metal',8)
+   g.drum(x,y,z-.75*b,r,r*1.17,.51*b,trim,'Stone',8)
+   g.band(x,y,z-.24*b,r*1.19,.62*b,'ebd7b3','Stone',8)
+  }
   if(!ornament)continue
   for(const s of [-1,1]){
    const secondary=t=>at(.59+.41*t,.5+s*.5*t)

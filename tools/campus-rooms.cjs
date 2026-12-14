@@ -217,7 +217,8 @@ function furnish(n,s,f,put,K,lamps){
   const X=x+dir*u,Y=y+dir*v
   // Keep a path from the central aisle to each new arch. A diagonal
   // passage can otherwise land behind a bookcase, desk or bed.
-  if(f===n.levels-1&&key!=='Carpet'&&n.lookouts?.some(({center:[a,b],dx,dy,p})=>{
+  if(key!=='Carpet'&&n.lookouts?.some(({center:[a,b],dx,dy,p,start})=>{
+   if(f<start)return false
    const along=(a-X)*dx+(b-Y)*dy-p
    return along<4.1&&Math.abs((a-X)*dy-(b-Y)*dx)<(key==='Bed'?2.19:1.69)
   }))return

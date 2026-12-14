@@ -270,6 +270,7 @@ export async function studio(stage,onPick){
   if(mode!=='inside')return
   e.preventDefault();back=T.MathUtils.clamp(back+e.deltaY*.002,-.39,1.44);paint()
  },{passive:false})
+ const turretLights=[]
  let dirty=false,building,lines,box,center,size,span=0,mode='orbit',level=0
  function paint(){
   if(dirty||(!building&&!grid.visible))return
@@ -278,6 +279,12 @@ export async function studio(stage,onPick){
    dirty=false
    sight();cam.near=eyeMode()?.022:T.MathUtils.clamp(orbit.getDistance()*.013,.03,.48)
    cam.updateProjectionMatrix()
+   // One light per turret follows the active floor even on tall stacks.
+   for(const lamp of turretLights){
+    const stack=lamp.userData.stack
+    const f=eyeMode()?Math.floor(cam.position.y/5):stack.display
+    lamp.position.y=5*T.MathUtils.clamp(f,stack.first,stack.last)+2.82
+   }
    clearTimeout(flameTimer)
    if(mode==='walk'&&effects.tick(performance.now()*.001,cam)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)flameTimer=setTimeout(paint,55)
    renderer.render(scene,mode==='plan'?ortho:cam)
@@ -385,11 +392,14 @@ export async function studio(stage,onPick){
    light.position.copy(world(chart.map([light.position.x,-light.position.z,light.position.y])))
    building.add(light)
   }
+  turretLights.length=0
   for(const q of data.levels[0].core?.lookouts||[]){
    const h=data.recipe.floors-1
    const light=new T.PointLight(data.recipe.stone==='ashlar'?0xffc885:0xbbe9ff,3,4.7,2)
    light.position.copy(world(chart.map([data.origin[0]+q.center[0],data.origin[1]+q.center[1],h*5+2.82])))
-   light.userData.room=h
+   light.userData.room=q.start
+   light.userData.stack={first:q.start,last:h,display:h}
+   turretLights.push(light)
    building.add(light)
   }
   if(data.lamps)for(const h of new Set(data.lamps.map(l=>Math.floor(l[2]/5)))){
@@ -454,7 +464,8 @@ export async function studio(stage,onPick){
    if(k==='Street')layer.visible=street
    if(k?.startsWith('Floor'))layer.visible=roof||Number(k.slice(5))<=level
    if(layer.isPointLight){
-    const room=layer.userData.room
+    const {room,stack}=layer.userData
+    if(stack)stack.display=roof?stack.last:level
     layer.visible=room==null||roof||room<=level
     layer.intensity=room!=null?(night?23:3):(night?15:5)
    }

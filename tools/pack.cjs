@@ -14,8 +14,8 @@ const data='const DATA='+JSON.stringify({images,materials})+';'
 for(const [src,dest] of [['studio','Plan'],['academy','Academy']]){
  const {outputFiles}=esbuild.buildSync({entryPoints:['tools/'+src+'.js'],write:false,minify:true,nodePaths:[root],bundle:true})
  const js='/* '+read(root+'/three/LICENSE')+' */\n'+data+outputFiles[0].text
- let html=read('tools/'+src+'.html')
- if(!fs.existsSync('Review.html'))html=html.replace('href="Review.html"','href="Plan.html"').replace('Alderwick architectural studies','Alderwick Plan Studio')
+ let html=read('tools/'+src+'.html').replace('<!--MARK-->',read('tools/mark.svg').trim())
+ if(!fs.existsSync('Review.html'))html=html.replace('href="Review.html"','href="Plan.html"').replace('Medieval Floor Planner studies','Medieval Floor Planner')
  fs.writeFileSync(dest+'.html',html.replace('/*BUNDLE*/',()=>js.replaceAll('</script>','<\\/script>')))
  console.log('Built',dest+'.html')
 }

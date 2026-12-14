@@ -1,4 +1,4 @@
-# Alderwick Plan Studio
+# Medieval Floor Planner
 
 Design a building on a two-metre grid, walk through the result and export the geometry. The companion layout editor places those same plans in a larger site. Both editors run offline.
 
@@ -15,9 +15,9 @@ npm run build
 
 Open **Plan.html** in a desktop browser with WebGL 2. Keep **Academy.html** beside it for round trips between buildings and layouts. If using the ready-to-run ZIP, extract it and open Start.html directly.
 
-1. Choose **Starspire** in Plan Studio. Under **Stonework**, set the tower outline, stairs, gallery, cluster, peak, entrance and vault. Choose **Twin turrets** or **Stepped trio** under **Tower cluster**. The top floor shows numbered rooms on the plan. Pick a **Turret room**, press **Enter** and walk forward through the arch into the tower. Use the location menu to jump between rooms.
+1. Choose **Moonwatch** in the building editor. Under **Stonework**, set **Tower cluster** and **Turret height**. Pick a numbered **Turret room**, choose its **Furnishings** and press **Enter**. Walk forward into the hall or turn around to see the desk. Use the location menu to jump between rooms.
 2. Choose **Concert Hall** to compare a sequence of vaulted bays with the exposed timber roof. Choose **Belfry** for an octagonal stair hall with a painted library wing.
-3. In **Academy.html**, select a building on the plan and choose **Design in Plan Studio**. Return the edited design to the layout. Keep both tabs open for this operation.
+3. In **Academy.html**, select a building on the plan and choose **Edit building**. Return the edited design to the layout. Keep both tabs open for this operation.
 4. Save a JSON recipe for future edits. Export GLB for a renderer. The browser includes parallax relief in its preview. See [surface sources and height maps](textures/README.md) for material credits and renderer settings.
 
 Use **Walk** to follow floors and stairs or **Fly** to inspect joints. Drag to look, use WASD to move and press Escape to return to orbit. In Fly mode, Q and E change altitude.
@@ -28,6 +28,10 @@ Append a suffix to the address of Plan.html to open a specific view.
 
 | Suffix | View |
 | --- | --- |
+| `#moonwatch` | Three turrets with six furnished rooms |
+| `?walk=lookout:0:1#moonwatch` | First floor of the southwest turret |
+| `?detail=ReadingNook`, `?detail=HerbRoom` or `?detail=StarChart` | Inspect individual fittings |
+| `?detail=NorthStep`, `?detail=NorthJoin` or `?detail=NorthWeb` | Starspire’s threshold, capital and vault springing |
 | `#starspire` | Editable tower study |
 | `?walk=lookout:2#starspire` | Start on foot in Starspire’s north turret, facing the entrance to the tower |
 | `?detail=TurretRoom`, `?detail=TurretArch` or `?detail=TurretCrown` | Stained glass and vault, connecting arch or exterior bell lanterns |
@@ -44,7 +48,9 @@ Append a suffix to the address of Plan.html to open a specific view.
 
 - A fitted tower needs at least two 5 m storeys, automatic stairs and a clear upper core of at least 6 × 6 cells. Larger keeps and observatories require more space. A plan outside the fit rules uses the grid walls and stair rules. The editor reports which features fit.
 - The projecting gallery occupies one clear cardinal face on the top floor. It must clear wings, stair turrets and crossing points.
-- [Satellite turrets](tools/lookout.cjs) add one octagonal room apiece on the top floor. They share an open arch and level threshold with the main tower. The bells and spires above are decorative. The fitter uses only clear faces, so an occupied wall, a painted opening or a nearby wing can reduce the count. Keep enough clearance in Layout for the projecting rooms.
+- [Satellite turrets](tools/lookout.cjs) can occupy the top floor, top two floors, stepped stacks of three, two and one, or every floor down to ground. The fitter reserves access through the main hall on each floor and stops above occupied walls. Painted openings, links, wings and stairs may reduce the available rooms. The bells and spires are decorative.
+- [Furnishings](tools/turret-rooms.cjs) are saved by turret number and floor in `turretRooms`, both counted from zero. For example, `{"0:1":"reading"}` adds a reading desk on the first floor of turret 1. The numbered slot follows its turret when the roof peak changes sides. Unavailable slots keep their settings until restored or their floor is deleted.
+- [Vault webs](tools/rib-vault.cjs) use the curved distance between springings for the plaster texture. Wall ribs follow the inside of the masonry. The same geometry and normals feed the live preview and Blender.
 - Choose **Turret glass** for all the rooms or select an individual window under **Piece**. Azure and ruby patterns combine leadwork and coloured glass with amber centres. Open windows have no glass or leadwork.
 - Rib and star vaults fit a tower's upper room or a clear single-storey rectangular great hall at least 18 × 20 m and 10 m high. The regular roof can still be hidden for inspection.
 - Timber plans support up to six storeys. Masonry supports up to twelve. A single tall hall can rise to 16.6 m. Check the examples in [plans](examples/plans), [buildings](examples/buildings) and [layouts](examples/campuses).
@@ -66,7 +72,7 @@ The command-line GLB and Blender exports use Blender 5. Set `BLENDER` to the exe
 ```sh
 blender -b --factory-startup --python-exit-code 1 --python tools/modules.py
 npm run build
-node tools/render-details.cjs Starspire StarVault TurretRoom TurretArch TurretCrown GalleryLight
+node tools/render-details.cjs Moonwatch ReadingNook StarVault NorthStep NorthJoin NorthWeb
 ```
 
 Generated pages, renders, exports and local dependencies stay outside Git. The repository contains the editable recipes, generators, part data, texture inputs and tests.

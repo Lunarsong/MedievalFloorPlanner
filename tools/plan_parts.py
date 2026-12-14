@@ -1,4 +1,4 @@
-"""Alderwick modular kit. Metres, Z up, +X along a facade, -Y faces the street."""
+"""Medieval Floor Planner modular kit. Metres, Z up, +X along a facade, -Y faces the street."""
 from math import sin, cos, pi, radians, sqrt, dist, atan2, hypot
 from random import Random
 

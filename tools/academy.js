@@ -133,7 +133,7 @@ $('design').onclick=()=>{
  const b=layout(recipe).blocks.find(o=>o.id===selected)
  const tab=window.open('Plan.html#design='+encodeURIComponent(JSON.stringify(b.design)),'_blank')
  if(tab)studios.set(tab,{id:b.id,original:JSON.stringify(node())})
- else hint('Allow this page to open Plan Studio in a new tab.')
+ else hint('Allow this page to open the building editor in a new tab.')
 }
 addEventListener('message',event=>{
  const ref=studios.get(event.source)
@@ -187,7 +187,7 @@ function paint(r=recipe){
   const site=plots.get(id)
   const [w,h]=site?.half||size(type),rect=irregular.has(id)||['plan','keep','hall','gate'].includes(type),active=id===selected
   svg+='<g data-node="'+id+'" transform="translate('+x+' '+(-y)+')"><title>'+label(id)+'</title>'
-  const decks=doc.decks.filter(d=>d.id===id&&!d.floor&&d.polygon&&d.at[0]===blocks.get(id)[0]&&d.at[1]===blocks.get(id)[1])
+  const decks=doc.decks.filter(d=>d.id===id&&!d.floor&&d.lookout==null&&d.polygon&&d.at[0]===blocks.get(id)[0]&&d.at[1]===blocks.get(id)[1])
   const poly=d=>'<polygon points="'+d.polygon.map(([u,v])=>[u,-v]).join(' ')+'"'
   const shape=decks.length?poly(decks[0]):rect?'<rect x="'+(-w)+'" y="'+(-h)+'" width="'+w*2+'" height="'+h*2+'" rx="1"':'<circle r="'+w+'"'
   if(site&&(decks.length<2||doc.decks.some(d=>d.id===id&&!d.floor&&!d.polygon))&&site.extent.some((v,i)=>v!==site.half[i])){
@@ -195,7 +195,7 @@ function paint(r=recipe){
    svg+='<rect x="'+(dx-a)+'" y="'+(-dy-b)+'" width="'+a*2+'" height="'+b*2+'" rx="1" fill="#ceded2" stroke="#668478" stroke-width=".54"/>'
   }
   for(const d of doc.decks.filter(d=>d.id===id&&d.floor&&d.polygon&&d.gallery))svg+=poly(d)+' fill="#f4c491" stroke="#935b21" stroke-width=".84"/>'
-  for(const d of doc.decks.filter(d=>d.id===id&&d.lookout!=null))svg+=poly(d)+' fill="#b3ddd3" stroke="#28685d" stroke-width=".68"/>'
+  for(const d of doc.decks.filter(d=>d.id===id&&d.lookout!=null&&d.floor===levels-1))svg+=poly(d)+' fill="#b3ddd3" stroke="#28685d" stroke-width=".68"/>'
   for(const d of decks.slice(1))svg+=poly(d)+' fill="#d2decc" stroke="#275849" stroke-width=".85"/>'
   svg+=shape+' class="tile" fill="'+(active?'#f2c477':rect?'#c2d8d3':'#e0e8d9')+'" stroke="'+(active?'#a85825':'#275849')+'" stroke-width="1.12"/><text fill="#23473b" y=".25">'+(type==='hall'?'Hall':type==='gate'?'G':levels)+'</text></g>'
  }
@@ -507,7 +507,7 @@ async function start(){
  }
  show(compileCampus(input),null,true)
  $('load').remove();$('export').disabled=false
- window.AlderwickCampus={
+ window.MedievalFloorLayout=window.AlderwickCampus={
   read:()=>copy(recipe),design:id=>copy(layout(recipe).blocks.find(b=>b.id===id)?.design),compile:compileCampus,apply:r=>change(r,null,true,null,true),
   visit,position:()=>copy(person),select:id=>{
    if(!recipe.nodes.some(n=>n.id===id)&&!(Number.isInteger(id)&&recipe.links[id]))throw Error('Unknown building or connection.')

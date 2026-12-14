@@ -107,6 +107,8 @@
   "towerShape": "auto",
   "towerWindows": "great",
   "buttresses": "pinnacle",
+  "turretLevels": "single",
+  "turretRooms": {},
   "turretGlass": "auto",
   "cluster": "pair",
   "apex": "west",

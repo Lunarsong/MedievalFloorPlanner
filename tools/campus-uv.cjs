@@ -31,7 +31,7 @@ function courses(uv,p,unit){
 function metric(m,canopy=false){
  for(let j=0;j<m.faces.length;j++){
   const unit=repeats[m.materials[j]]
-  if(!unit)continue
+  if(!unit||m.smooth?.[m.faces[j][0]])continue
   // Preserve an explicit unrolled roof strip. Reprojecting each kink
   // independently would restart the shingle course halfway up the roof.
   if(m.materials[j].endsWith('Tile')||['RoyalSlate','Slates'].includes(m.materials[j])){

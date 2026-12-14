@@ -17,7 +17,7 @@ const tests=[
  {...require('../examples/plans/Acorn.json'),bend:17,bendAxis:'X'}
 ]
 async function check(){
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),'alderwick-bends-'))
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'medieval-floor-planner-bends-'))
  try{
   for(const [i,recipe] of tests.entries()){
    const uri='Bend'+i+'.glb',file=path.join(dir,uri)

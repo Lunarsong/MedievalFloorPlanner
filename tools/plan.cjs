@@ -73,7 +73,7 @@ function solve(input){
  const recipe={family:'village',version:1,name:'My house',rows:null,storeyHeight:3,floors:1,pitch:48,curve:20,bow:0,bias:0,wonk:0,jetty:0,jetties:[],bridges:[],bend:0,bendAxis:'X',relative:false,front:'S',loft:false,bays:[],stair:'auto',dormers:[],gables:[],hearths:[],turrets:[],roofStyles:[],
   doorStyles:[],shutters:'open',lining:'plaster',skirting:true,ceiling:'boards',palette:'natural',storybook:false,
   ...components.defaults,overrides:{},postWidth:23,studWidth:15,joistWidth:11,girderWidth:24}
- if(input.stone)Object.assign(recipe,require('./tower-profile.cjs').defaults,{stone:'ashlar',type:'plain',rooms:{},fortified:false,facing:[1,-1],phase:0,ports:[],abutments:[]})
+ if(input.stone)Object.assign(recipe,require('./tower-profile.cjs').defaults,{stone:'ashlar',type:'plain',rooms:{},turretRooms:{},fortified:false,facing:[1,-1],phase:0,ports:[],abutments:[]})
  else if(input.ports||input.abutments)Object.assign(recipe,{ports:[],abutments:[]})
  for(const k of Object.keys(input))expect(Object.hasOwn(recipe,k),'Unknown field '+k)
  expect(input.family===undefined||typeof input.family==='string'&&Object.hasOwn(components.families,input.family),'Choose village or starfall for the family.')

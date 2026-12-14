@@ -30,6 +30,43 @@ const crown=d=>d.surfaces[d.plan.find(p=>p[1].startsWith('Cap@'))[1]].verts
 assert.notDeepEqual(crown(d),crown(bare))
 const hall=compile(require('../examples/buildings/ConcertHall.json'))
 assert(has(hall,'Vault')&&!has(hall,'Hammerbeam'))
+// A plaster web must have continuous UVs and smooth normals at its
+// internal stations. Adjacent webs legitimately meet at a sharp rib.
+for(const doc of [hall,d]){
+ let seams=0
+ for(const m of Object.values(doc.surfaces)){
+  if(!m.smooth)continue
+  const corners=new Map()
+  for(const [j,face] of m.faces.entries())for(const [k,i] of face.entries()){
+   const n=m.smooth[i]
+   if(!n)continue
+   assert(n[2]<0)
+   near(Math.hypot(...n),1)
+   const key=[...m.verts[i],...n].map(v=>Math.round(v*1e6)).join(',')
+   const uv=m.uvs[j][k],prev=corners.get(key)
+   if(prev&&prev.i!==i){
+    near(prev.uv[0],uv[0])
+    near(prev.uv[1],uv[1])
+    seams++
+   }
+   corners.set(key,{uv,i})
+  }
+ }
+ assert(seams>100)
+}
+for(const bendAxis of ['X','Y']){
+ const bent=compile({...hall.recipe,ports:[],abutments:[],bendAxis,bend:20})
+ const webs=Object.values(bent.surfaces).filter(m=>m.smooth)
+ assert(webs.length)
+ for(const web of webs)for(const [j,face] of web.faces.entries()){
+  if(web.materials[j]!=='Limewash')continue
+  for(const i of face){
+   const n=web.smooth[i]
+   assert(n&&n[2]<0)
+   near(Math.hypot(...n),1)
+  }
+ }
+}
 const wing=compile(require('../examples/buildings/Belfry.json'))
 let corners=0
 for(const doc of [d,wing])for(const [,key,x,y,z,a] of doc.plan){

@@ -54,7 +54,14 @@
         "stairTurret": "N",
         "vault": "star",
         "cluster": "pair",
-        "apex": "east"
+        "apex": "east",
+        "turretLevels": "stepped",
+        "turretRooms": {
+          "0:3": "reading",
+          "0:4": "herbs",
+          "0:5": "stars",
+          "1:4": "reading"
+        }
       }
     },
     {

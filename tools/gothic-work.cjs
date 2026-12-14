@@ -11,8 +11,8 @@ function plane(g,x,y,a){
 }
 function shaft(g,x,y,base,h,r,K){
  const {gold,trim}=K
- g.drum(x,y,base,r*1.03,r*.87,h,trim,stone,10)
- for(const [z,a,b,t] of [[0,1.67,1.67,.21],[.21,1.68,1.09,.138],[h-.34,1.02,1.69,.18],[h-.16,1.76,1.76,.16]]){
+ g.drum(x,y,base+.207,r*1.03,r*.87,h-.47,trim,stone,10)
+ for(const [z,a,b,t] of [[0,1.67,1.67,.21],[.21,1.68,1.09,.138],[h-.34,1.02,1.69,.175],[h-.165,1.76,1.76,.165]]){
   g.drum(x,y,base+z,a*r,b*r,t,pale,stone,8,PI/8)
  }
  for(const z of [.342,h-.38])g.band(x,y,base+z,1.26*r,.055,gold,metal,10)

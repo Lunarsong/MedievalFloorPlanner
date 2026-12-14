@@ -88,10 +88,12 @@ function swept(key,part){
  group.name=key;group.userData={part:key,triangles:part.faces.length}
  const batches={}
  for(let j=0;j<part.faces.length;j++){
-   const material=part.materials[j],data=batches[material]??={v:[],c:[],uv:[]}
+   const material=part.materials[j],data=batches[material]??={v:[],c:[],uv:[],smooth:[]}
    const c=new T.Color('#'+part.tints[j])
    part.faces[j].forEach((vi,i)=>{
     const [x,y,z]=part.verts[vi],[u,v]=part.uvs[j][i]
+    const n=part.smooth?.[vi]
+    if(n)data.smooth.push([data.v.length/3,n[0],n[2],-n[1]])
     data.v.push(x,z,-y);data.c.push(c.r,c.g,c.b);data.uv.push(u,1-v)
    })
  }
@@ -101,7 +103,9 @@ function swept(key,part){
    geo.setAttribute('color',new T.Float32BufferAttribute(data.c,3))
    geo.setAttribute('uv',new T.Float32BufferAttribute(data.uv,2))
    geo.setIndex(Array.from({length:data.v.length/3},(_,i)=>i))
-   geo.computeVertexNormals();geo.computeTangents()
+   geo.computeVertexNormals()
+   for(const corner of data.smooth)geo.attributes.normal.setXYZ(...corner)
+   geo.computeTangents()
    const o=new T.Mesh(geo,library[kind])
    o.name=key+'_'+kind
    o.castShadow=o.receiveShadow=!kind.endsWith('Glass');o.userData.dynamic=true

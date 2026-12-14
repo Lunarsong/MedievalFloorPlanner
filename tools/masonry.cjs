@@ -22,7 +22,7 @@ function resolve(input){
  check(types.includes(type),'Choose a masonry footprint.')
  const r={...profile.defaults,version:1,kind:'building',name:names[type],type,floors:fixed(type)||4,storeyHeight:type==='hall'?16.6:5,
   palette:'midnight',sweep:64,cover:'auto',trim:'auto',trimWidth:42,carving:'plain',shade:100,glazing:'auto',fortified:false,
-  rooms:{},overrides:{},facing:[1,-1],phase:0,ports:[],abutments:[]}
+  rooms:{},turretRooms:{},overrides:{},facing:[1,-1],phase:0,ports:[],abutments:[]}
  for(const k of Object.keys(input))check(Object.hasOwn(r,k),'Unknown building field '+k)
  Object.assign(r,input)
  check(r.version===1&&r.kind==='building'&&typeof r.name==='string'&&r.name.trim()&&r.name.length<=56,'Choose a name up to 56 characters and version 1.')
@@ -44,7 +44,7 @@ function toPlan(input){
  const [w,d]=size(type),n=Math.max(10,w+4,d+4),x=(n-w)/2,y=(n-d)/2
  const rows=Array.from({length:n},(_,i)=>i<y||i>=y+d?'.'.repeat(n):'.'.repeat(x)+'#'.repeat(w)+'.'.repeat(x))
  const stone=m.palette,real=stone==='ashlar'
- return {version:1,name,rows,type,stone,floors,storeyHeight,rooms,fortified,phase,facing,ports,abutments,
+ return {version:1,name,rows,type,stone,floors,storeyHeight,rooms,turretRooms:m.turretRooms,fortified,phase,facing,ports,abutments,
   ...Object.fromEntries(Object.keys(profile.options).map(k=>[k,m[k]])),
   cover,trim,trimWidth,carving,shade,overrides,palette:({midnight:'blue',garnet:'clay',frost:'copper',ashlar:'natural'})[stone],
   glazing:m.glazing==='auto'?(real?'clear':'amber'):m.glazing,shutters:'none',windowShape:'lancet',masonry:'dressed',
@@ -58,6 +58,10 @@ function validatePlan(r){
  check(typeof r.fortified==='boolean'&&between(r.phase,0,4)&&Array.isArray(r.facing)&&r.facing.length===2&&r.facing.every(x=>x===1||x===-1),'Invalid masonry details.')
  check(r.rooms&&typeof r.rooms==='object'&&!Array.isArray(r.rooms)&&Object.entries(r.rooms).every(([f,use])=>
   String(+f)===f&&between(+f,0,r.floors-1)&&Object.hasOwn(uses,use)),'Choose a valid room and floor.')
+ check(r.turretRooms&&typeof r.turretRooms==='object'&&!Array.isArray(r.turretRooms)&&
+  Object.entries(r.turretRooms).every(([key,use])=>/^[012]:([0-9]|1[01])$/.test(key)&&
+   Number(key.split(':')[1])<r.floors&&typeof use==='string'&&Object.hasOwn(profile.turretUses,use)),
+  'Choose a valid turret, floor and furnishing.')
  check(r.storeyHeight<=6||r.floors===1&&!r.loft,'Use a single storey without a loft for halls over 6 m.')
 }
 function bounds(cells){
@@ -185,7 +189,7 @@ function fitFacets({recipe:r,wall,levels,roofs},out,core,inside,grouped){
   // one way in from outside even when the preferred face is spoken for.
   let entrance=-1
   if(!f&&!wall.some(e=>e.authored&&e.outer&&e.kind==='door')){
-   const free=i=>!(floors===2&&core.satellites?.includes(i))&&i!==core.turret?.face&&!faces[i].paint.length&&!faces[i].open.length&&!faces[i].blocked
+   const free=i=>!lookouts.some(q=>q.face===i&&q.start<=1)&&i!==core.turret?.face&&!faces[i].paint.length&&!faces[i].open.length&&!faces[i].blocked
    const broad=r.portal==='carved'?[opening,(opening-1+N)%N,(opening+1)%N].find(i=>
     free(i)&&faces[i].h>2.68&&!faces[i].portal&&!r.ports.includes(i*4/N+'-used')):undefined
    if(broad!==undefined)entrance=broad
@@ -210,8 +214,9 @@ function fitFacets({recipe:r,wall,levels,roofs},out,core,inside,grouped){
    }
    if(towerFit.customFace(out,core,faces[i],f,grouped,r))continue
    const {portal,blocked}=faces[i]
-   const occupied=core.satellites?.includes(i)&&f>=floors-2
-   const lookout=occupied&&f===floors-1
+   const room=lookouts.find(q=>q.face===i)
+   const occupied=!!room&&f>=room.start-1
+   const lookout=occupied&&f>=room.start
    const door=!!portal||i===entrance||stair||balcony||lookout
    if(i===entrance)core.entry=i
    const station=2*faces.slice(0,i).reduce((t,b)=>t+b.h,0)+h-faces[0].h

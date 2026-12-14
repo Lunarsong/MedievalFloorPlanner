@@ -23,7 +23,13 @@
         "cluster": "pair",
         "gallery": "W",
         "portal": "carved",
-        "vault": "rib"
+        "vault": "rib",
+        "turretLevels": "stepped",
+        "turretRooms": {
+          "0:0": "reading",
+          "0:1": "herbs",
+          "0:2": "stars"
+        }
       }
     },
     {

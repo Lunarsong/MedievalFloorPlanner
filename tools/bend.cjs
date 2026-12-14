@@ -48,8 +48,18 @@ function bake(mesh,axis,shift,x,y,rot,wallplate){
  const off=shift(p0)
  const emit=(poly,i)=>{
   const start=out.verts.length
-  for(const [X,Y,Z,,,k] of poly){
+  for(const [X,Y,Z,,,k,nx,ny,nz] of poly){
    const d=shift(k)-off
+   if(nx!==undefined){
+    // Transform interpolated normals by the inverse transpose of the
+    // local shear. Average across the two strips meeting at a station.
+    const slope=(shift(k+.25)-shift(k-.25))*2
+    const m=(nx*a+ny*b)*slope
+    const normal=[nx-u*m,ny-v*m,nz]
+    const len=Math.hypot(...normal)
+    out.smooth??={}
+    out.smooth[out.verts.length]=normal.map(t=>t/len)
+   }
    out.verts.push([X+a*d,Y+b*d,Z])
   }
   for(let j=1;j+1<poly.length;j++){
@@ -73,7 +83,9 @@ function bake(mesh,axis,shift,x,y,rot,wallplate){
   const indices=wallplate?[...mesh.faces[i],mesh.faces[i+1][2]]:mesh.faces[i]
   let p=indices.map((j,k)=>{
    const q=mesh.verts[j],uv=k===3?mesh.uvs[i+1][2]:mesh.uvs[i][k]
-   return [...q,...uv,p0+u*q[0]+v*q[1]]
+   const point=[...q,...uv,p0+u*q[0]+v*q[1]]
+   if(mesh.smooth?.[j])point.push(...mesh.smooth[j])
+   return point
   })
   const stations=p.map(q=>q[5]),end=Math.max(...stations)-eps
   for(let k=Math.floor(2*(Math.min(...stations)+eps))+1;k/2<end;k++){

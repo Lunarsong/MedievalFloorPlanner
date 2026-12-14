@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Alderwick · Campus</title>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Layout · Medieval Floor Planner</title>
 <style>
 :root{color-scheme:light;--paper:#fbf9f1;--ink:#203a34;--gold:#edbd73;--rule:#d7dacd;--dim:#596e66;--rust:#984922;--deep:#244f43}
 *{box-sizing:border-box}
@@ -49,9 +49,12 @@ dialog::backdrop{background:#0f282599}textarea{width:100%;height:53vh;font:13px 
 @media(max-width:820px){main{display:flex;flex-direction:column-reverse}aside{flex:1;min-height:0}#stage{height:52dvh}header{height:50px}header b{font-size:0;gap:0}nav a,nav span{font-size:12px;line-height:45px}nav a:last-child{display:none}header button{padding:5px}#title{font-size:18px;top:55px}#title small{display:none}.bar button{font-size:11px;padding:4px 6px;min-height:26px}#map{height:280px}#actions{bottom:41px}#help{font-size:10px;bottom:6px}#views{right:2%;top:7px}}
 header .home{color:inherit;text-decoration:none}header .home:hover{color:#f4c784}
 #dest{background:#244f43;color:#fffaf0;border:none;max-width:135px}#views{flex-wrap:wrap;max-width:96%}#rooms{margin:9px 0}#rooms select{flex:auto;min-width:0}#help{pointer-events:none}
+header .home{white-space:nowrap}
+@media(min-width:821px) and (max-width:1010px){header .home b{font-size:20px;gap:6px}header{gap:12px;padding:0 14px}header nav a,header nav span{padding:0 8px}}
+@media(max-width:700px){header .home b{font-size:0;gap:0}header .home svg{width:32px}}
 </style>
-<header><a class="home" aria-label="Alderwick architectural studies" href="Review.html"><b><svg width="34" height="27" viewBox="0 0 44 32"><path fill="#edbe77" d="M1 10l16 4L8 0l15 6 6 7 7 4-7 1-13 7-8-2L0 30l10-12z"/></svg>Alderwick</b></a>
-<nav><a href="Plan.html">Plan studio</a><span>Layout</span></nav>
+<header><a class="home" aria-label="Medieval Floor Planner studies" href="Review.html"><b><!--MARK-->Medieval Floor Planner</b></a>
+<nav><a href="Plan.html">Building</a><span>Layout</span></nav>
 <button id="recipe">〈〉 Recipe</button><button id="export" class="gold" disabled>↓ Export GLB</button></header>
 <main>
 <aside>
@@ -64,7 +67,7 @@ header .home{color:inherit;text-decoration:none}header .home:hover{color:#f4c784
 <section>
 <div class="row"><h3 id="tag">Building</h3><button id="remove">Remove</button></div>
 <h2 id="selected"></h2>
-<button id="design" style="width:100%;margin:8px 0;background:#275346;color:white">Design in Plan Studio ↗</button>
+<button id="design" style="width:100%;margin:8px 0;background:#275346;color:white">Edit building ↗</button>
 <div class="row" id="connection"><select aria-label="Module" id="kind"></select><label id="height"><span>Storeys</span><input id="level" type="number" min="1" max="12"></label></div>
 <div class="row" id="rooms"><select id="storey" aria-label="Room level"></select><small id="roomName"></small></div>
 <div class="row"><small id="metric"></small><button id="focus">Visit ↗</button></div>

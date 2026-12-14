@@ -74,6 +74,8 @@
   "towerShape": "round",
   "towerWindows": "great",
   "buttresses": "plain",
+  "turretLevels": "single",
+  "turretRooms": {},
   "turretGlass": "auto",
   "cluster": "none",
   "apex": "centre",

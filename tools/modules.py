@@ -1,4 +1,4 @@
-"""Rebuild the Plan Studio mesh cache with Blender."""
+"""Rebuild the Medieval Floor Planner mesh cache with Blender."""
 import bpy, sys, json
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))

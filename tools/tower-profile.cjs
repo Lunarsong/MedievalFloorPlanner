@@ -4,6 +4,7 @@ const options={
  towerShape:{auto:'By roof type',octagon:'Octagon',chamfer:'Clipped square',square:'Square',round:'Round · 12 sides'},
  towerWindows:{auto:'By building',slit:'Arrow slits',lancet:'Tall lancets',great:'Great lights'},
  buttresses:{auto:'By building',plain:'Plain corners',stepped:'Stepped',pinnacle:'Stepped with pinnacles'},
+ turretLevels:{single:'Top floor',double:'Top two floors',stepped:'Stepped · 3, 2, 1',full:'Down to ground'},
  turretGlass:{auto:'By palette',plain:'Plain panes',azure:'Azure & amber',ruby:'Ruby & amber'},
  cluster:{none:'Single tower',pair:'Twin turrets',trio:'Stepped trio'},
  apex:{centre:'Centred',west:'Sweep west',east:'Sweep east'},
@@ -63,4 +64,13 @@ function gallerySide(r,core){
   [dy*a+dx*(core.R+b),-dx*a+dy*(core.R+b)])
  return {side,face,half,depth,polygon,dx,dy}
 }
-module.exports={defaults,options,supports,outline,towerSide,gallerySide}
+const turretUses={empty:'Empty',reading:'Reading nook',stars:'Star chart',herbs:'Apothecary'}
+// The old rank-only walk links continue to mean the top floor.
+function turretStops(data){
+ return (data?.decks||[]).filter(d=>d.lookout!=null).map(({lookout:rank,side,floor,use})=>{
+  const key=rank+':'+floor
+  return {id:floor===data.recipe.floors-1?String(rank):key,key,rank,floor,use,
+   label:(rank+1)+' · '+side+' · '+(floor?'Floor '+floor:'Ground')}
+ }).sort((a,b)=>b.floor-a.floor||a.rank-b.rank)
+}
+module.exports={turretStops,turretUses,defaults,options,supports,outline,towerSide,gallerySide}
