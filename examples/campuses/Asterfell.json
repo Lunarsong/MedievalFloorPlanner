@@ -1,0 +1,583 @@
+{
+  "version": 1,
+  "kind": "campus",
+  "name": "Asterfell Academy",
+  "palette": "midnight",
+  "sweep": 93,
+  "gardens": true,
+  "nodes": [
+    {
+      "id": "Zenith",
+      "type": "orrery",
+      "at": [
+        0,
+        58
+      ],
+      "levels": 10
+    },
+    {
+      "id": "Refectory",
+      "type": "hall",
+      "at": [
+        0,
+        26
+      ],
+      "levels": 1,
+      "style": {
+        "vault": "star"
+      }
+    },
+    {
+      "id": "Dawngate",
+      "type": "gate",
+      "at": [
+        0,
+        -44
+      ],
+      "levels": 2,
+      "style": {
+        "portal": "carved"
+      }
+    },
+    {
+      "id": "Archives",
+      "type": "spire",
+      "at": [
+        -24,
+        58
+      ],
+      "levels": 6,
+      "style": {
+        "towerShape": "octagon",
+        "towerWindows": "great",
+        "buttresses": "stepped",
+        "stairTurret": "N",
+        "vault": "star",
+        "cluster": "pair",
+        "apex": "east"
+      }
+    },
+    {
+      "id": "Sundial",
+      "type": "spire",
+      "at": [
+        24,
+        58
+      ],
+      "levels": 5,
+      "style": {
+        "towerShape": "auto",
+        "towerWindows": "great",
+        "buttresses": "plain",
+        "stairTurret": "inside",
+        "gallery": "N",
+        "apex": "east",
+        "portal": "carved"
+      }
+    },
+    {
+      "id": "Astrology",
+      "type": "dome",
+      "at": [
+        -54,
+        58
+      ],
+      "levels": 5,
+      "style": {
+        "towerShape": "round",
+        "towerWindows": "great",
+        "buttresses": "plain",
+        "stairTurret": "inside"
+      }
+    },
+    {
+      "id": "Weather",
+      "type": "spire",
+      "at": [
+        54,
+        58
+      ],
+      "levels": 7,
+      "style": {
+        "towerShape": "chamfer",
+        "towerWindows": "lancet",
+        "buttresses": "stepped",
+        "stairTurret": "inside",
+        "cluster": "pair",
+        "apex": "west",
+        "gallery": "E",
+        "vault": "rib"
+      }
+    },
+    {
+      "id": "WestChoir",
+      "type": "dome",
+      "at": [
+        -24,
+        26
+      ],
+      "levels": 5,
+      "style": {
+        "towerShape": "octagon",
+        "towerWindows": "great",
+        "buttresses": "plain",
+        "stairTurret": "inside"
+      }
+    },
+    {
+      "id": "EastChoir",
+      "type": "spire",
+      "at": [
+        24,
+        26
+      ],
+      "levels": 4,
+      "style": {
+        "towerShape": "round",
+        "towerWindows": "great",
+        "buttresses": "plain",
+        "stairTurret": "inside"
+      }
+    },
+    {
+      "id": "Belfry",
+      "type": "spire",
+      "at": [
+        -54,
+        26
+      ],
+      "levels": 8,
+      "plan": {
+        "version": 1,
+        "name": "Belfry",
+        "rows": [
+          "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          ".222.######.....",
+          ".3333######.....",
+          ".3333######.....",
+          ".3333######.....",
+          ".3333######.....",
+          ".....######.....",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................"
+        ],
+        "type": "spire",
+        "stone": "midnight",
+        "palette": "blue",
+        "floors": 8,
+        "storeyHeight": 5,
+        "curve": 93,
+        "pitch": 49,
+        "relative": true,
+        "bow": 39,
+        "storybook": true,
+        "trim": "capped",
+        "cover": "royal",
+        "masonry": "dressed",
+        "glazing": "amber",
+        "windowShape": "lancet",
+        "shutters": "none",
+        "facing": [
+          1,
+          -1
+        ],
+        "phase": 2,
+        "rooms": {
+          "1": "library",
+          "2": "study"
+        },
+        "gables": [
+          [
+            1,
+            7,
+            "W"
+          ]
+        ],
+        "dormers": [
+          [
+            3,
+            9,
+            "S"
+          ]
+        ],
+        "carving": "compass",
+        "bays": [
+          [
+            1,
+            1,
+            8,
+            "W",
+            "oriel"
+          ],
+          [
+            1,
+            6,
+            10,
+            "S",
+            "window"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "Nightglass",
+      "type": "dome",
+      "at": [
+        54,
+        26
+      ],
+      "levels": 5
+    },
+    {
+      "id": "Grove",
+      "type": "spire",
+      "at": [
+        -24,
+        -8
+      ],
+      "levels": 4
+    },
+    {
+      "id": "Lyceum",
+      "type": "crown",
+      "at": [
+        24,
+        -8
+      ],
+      "levels": 3,
+      "style": {
+        "towerShape": "square",
+        "towerWindows": "great",
+        "buttresses": "stepped",
+        "stairTurret": "inside"
+      }
+    },
+    {
+      "id": "Library",
+      "type": "dome",
+      "at": [
+        -54,
+        -8
+      ],
+      "levels": 3,
+      "style": {
+        "towerShape": "octagon",
+        "towerWindows": "great",
+        "buttresses": "stepped",
+        "stairTurret": "W"
+      }
+    },
+    {
+      "id": "Alchemy",
+      "type": "spire",
+      "at": [
+        54,
+        -8
+      ],
+      "levels": 5,
+      "plan": {
+        "version": 1,
+        "name": "Alchemy",
+        "rows": [
+          "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          ".....######.111.",
+          ".....######2222.",
+          ".....######2222.",
+          ".....######2222.",
+          ".....######2222.",
+          ".....######.....",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................"
+        ],
+        "type": "spire",
+        "stone": "midnight",
+        "palette": "blue",
+        "floors": 5,
+        "storeyHeight": 5,
+        "curve": 93,
+        "pitch": 49,
+        "relative": true,
+        "bow": 39,
+        "storybook": true,
+        "trim": "capped",
+        "cover": "royal",
+        "masonry": "dressed",
+        "glazing": "amber",
+        "windowShape": "lancet",
+        "shutters": "none",
+        "facing": [
+          -1,
+          1
+        ],
+        "phase": 2,
+        "rooms": {
+          "1": "library",
+          "2": "study"
+        },
+        "gables": [
+          [
+            14,
+            7,
+            "E"
+          ]
+        ],
+        "dormers": [
+          [
+            12,
+            9,
+            "S"
+          ]
+        ],
+        "carving": "compass",
+        "bays": [
+          [
+            1,
+            14,
+            8,
+            "E",
+            "oriel"
+          ],
+          [
+            1,
+            6,
+            10,
+            "S",
+            "window"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "Oak",
+      "type": "drum",
+      "at": [
+        -24,
+        -44
+      ],
+      "levels": 2
+    },
+    {
+      "id": "Elm",
+      "type": "drum",
+      "at": [
+        24,
+        -44
+      ],
+      "levels": 3
+    },
+    {
+      "id": "Warden",
+      "type": "crown",
+      "at": [
+        -54,
+        -44
+      ],
+      "levels": 2,
+      "style": {
+        "towerShape": "square",
+        "towerWindows": "lancet",
+        "buttresses": "stepped",
+        "stairTurret": "inside",
+        "gallery": "S",
+        "vault": "rib"
+      }
+    },
+    {
+      "id": "Sentinel",
+      "type": "spire",
+      "at": [
+        54,
+        -44
+      ],
+      "levels": 4,
+      "style": {
+        "towerShape": "chamfer",
+        "towerWindows": "great",
+        "buttresses": "pinnacle",
+        "stairTurret": "E",
+        "cluster": "trio",
+        "vault": "star",
+        "portal": "carved",
+        "apex": "east"
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": "Astrology",
+      "to": "Archives",
+      "type": "wing",
+      "levels": 4
+    },
+    {
+      "from": "Archives",
+      "to": "Zenith",
+      "type": "bridge",
+      "levels": 5
+    },
+    {
+      "from": "Zenith",
+      "to": "Sundial",
+      "type": "bridge",
+      "levels": 4
+    },
+    {
+      "from": "Sundial",
+      "to": "Weather",
+      "type": "wing",
+      "levels": 5
+    },
+    {
+      "from": "Astrology",
+      "to": "Belfry",
+      "type": "wing",
+      "levels": 3
+    },
+    {
+      "from": "Archives",
+      "to": "WestChoir",
+      "type": "bridge",
+      "levels": 3
+    },
+    {
+      "from": "Zenith",
+      "to": "Refectory",
+      "type": "arcade",
+      "levels": 1
+    },
+    {
+      "from": "Sundial",
+      "to": "EastChoir",
+      "type": "wing",
+      "levels": 3
+    },
+    {
+      "from": "Weather",
+      "to": "Nightglass",
+      "type": "bridge",
+      "levels": 4
+    },
+    {
+      "from": "Belfry",
+      "to": "WestChoir",
+      "type": "wing",
+      "levels": 3
+    },
+    {
+      "from": "WestChoir",
+      "to": "Refectory",
+      "type": "arcade",
+      "levels": 1
+    },
+    {
+      "from": "Refectory",
+      "to": "EastChoir",
+      "type": "arcade",
+      "levels": 1
+    },
+    {
+      "from": "EastChoir",
+      "to": "Nightglass",
+      "type": "bridge",
+      "levels": 3
+    },
+    {
+      "from": "Belfry",
+      "to": "Library",
+      "type": "bridge",
+      "levels": 2
+    },
+    {
+      "from": "WestChoir",
+      "to": "Grove",
+      "type": "wing",
+      "levels": 2
+    },
+    {
+      "from": "EastChoir",
+      "to": "Lyceum",
+      "type": "wing",
+      "levels": 2
+    },
+    {
+      "from": "Nightglass",
+      "to": "Alchemy",
+      "type": "wing",
+      "levels": 4
+    },
+    {
+      "from": "Library",
+      "to": "Grove",
+      "type": "arcade",
+      "levels": 1
+    },
+    {
+      "from": "Lyceum",
+      "to": "Alchemy",
+      "type": "bridge",
+      "levels": 2
+    },
+    {
+      "from": "Library",
+      "to": "Warden",
+      "type": "wing",
+      "levels": 2
+    },
+    {
+      "from": "Grove",
+      "to": "Oak",
+      "type": "arcade",
+      "levels": 1
+    },
+    {
+      "from": "Lyceum",
+      "to": "Elm",
+      "type": "arcade",
+      "levels": 1
+    },
+    {
+      "from": "Alchemy",
+      "to": "Sentinel",
+      "type": "wing",
+      "levels": 2
+    },
+    {
+      "from": "Warden",
+      "to": "Oak",
+      "type": "wall",
+      "levels": 1
+    },
+    {
+      "from": "Oak",
+      "to": "Dawngate",
+      "type": "wall",
+      "levels": 1
+    },
+    {
+      "from": "Dawngate",
+      "to": "Elm",
+      "type": "wall",
+      "levels": 1
+    },
+    {
+      "from": "Elm",
+      "to": "Sentinel",
+      "type": "wall",
+      "levels": 1
+    }
+  ]
+}

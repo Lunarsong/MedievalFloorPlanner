@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alderwick · Plan studio</title>
+<style>
+:root{color-scheme:light;--ink:#203c35;--slate:#5e716d;--rust:#944f28;--paper:#faf8f0;--green:#244d41;--rule:#d9dacc;--gold:#e8b567;--sea:#38705d;--light:#ebece2}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:14px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
+header,nav,.row,.actions,label,.seg,button,a,.choices{display:flex;align-items:center;gap:9px}
+header{color:#fff9ed;background:#1c362f;padding:0 24px;gap:25px;height:65px;flex:none}
+b.brand{font:25px Georgia,serif;display:flex;gap:12px;align-items:center}header nav{height:100%;gap:2px}
+nav a,nav span{line-height:62px;color:#ccd8ce;padding:0 15px;white-space:nowrap;font-weight:500;font-size:14px;text-decoration:none}
+nav span{color:#f4c784;box-shadow:0 3px #e6b273}nav a:hover{color:white}
+.actions{margin-left:auto}button,select,textarea,input{font:inherit;color:inherit}
+button,select,a{cursor:pointer;touch-action:manipulation}
+button,select,.seg{border-radius:6px;border:1px solid #cccebf;background:#fffdf7}
+button{justify-content:center;font-size:13px;font-weight:530;padding:8px 12px;white-space:nowrap}
+button:hover,select:hover{border-color:#65937e;background:#eef1e7}
+button:disabled{opacity:.36;cursor:default}button svg{stroke:currentColor;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.65;flex:none}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #da9747;outline-offset:2px}
+header button{background:transparent;border-color:#ffffff44;color:inherit;padding:9px 15px}header button:hover{background:#355249;border-color:#fff9ed80}
+.accent{background:var(--gold);color:#20362f;border-color:var(--gold);font-weight:640}.accent:hover{background:#f8ca82}
+main{display:grid;grid-template-columns:clamp(344px,29vw,404px) 1fr;min-height:0;flex:1}
+aside{overflow:auto;border-right:1px solid #959f92;padding:19px 22px 18px;scrollbar-width:thin;z-index:1}
+.row{justify-content:space-between}.row+.row{margin-top:12px}
+h1,h2{font:normal 26px/1.2 Georgia,serif;margin:0}h1{font-size:clamp(23px,2.2vw,36px)}
+h3,.tag{font:bold 10px/1.3 system-ui;letter-spacing:1.45px;text-transform:uppercase;color:var(--rust);margin:0 0 7px}
+small,.help{color:var(--slate);font-size:12px}p{margin:0}
+select{padding:8px 9px;font-size:13px;color:var(--ink);min-width:0;max-width:100%}
+#preset{flex:1}#level{padding:5px 6px;background:transparent}
+.seg{gap:2px;padding:3px;background:#ecece3}
+.seg button{border:none;background:none;flex:1;border-radius:4px;padding:7px 9px;gap:5px}
+.seg button:hover{background:#faf9ee}.seg .on,.seg .on:hover,button.on{color:#fffaf0;background:var(--green)}
+#tools{margin-top:13px}#tools button{padding:6px 3px;flex-direction:column;gap:4px;font-size:12px}
+#guidance{margin:9px 0 0;min-height:34px;font-size:12px}
+#board{width:min(100%,max(260px,39vh));display:block;margin:0 auto;touch-action:none;cursor:crosshair;user-select:none}
+#tools+div{margin-top:8px}.choices{gap:5px;flex-wrap:wrap}.choices button{font-size:12px;padding:5px 10px}
+#stairsPanel{gap:7px}#directions{flex:1}#directions button{padding:5px 3px}
+#indicator{font:11px ui-monospace,monospace;letter-spacing:.2px}
+.icon{padding:6px;background:transparent;border:0}
+#gridInfo{margin-top:7px}#boardTools{padding-bottom:10px;border-bottom:1px solid var(--rule)}
+#storeys{padding:13px 0 8px}#storeys label{font-size:13px;font-weight:600}
+#height button{padding:5px 15px}
+#roofParams{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+#roofParams label{font-size:12px;font-weight:560;flex-wrap:wrap;gap:6px}output{margin-left:auto;font:12px ui-monospace,monospace;color:var(--rust)}input{accent-color:var(--green);margin:0}
+input[type=range]{width:100%;cursor:pointer}
+#stage{isolation:isolate;position:relative;overflow:hidden;background:radial-gradient(ellipse at 49% 27%,#e6e5da,#c6ccc0 70%,#b0bcaf)}
+#stage.dusk{background:radial-gradient(ellipse at 45% 48%,#58666e,#273e49 90%)}
+#stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%;outline:none;z-index:-1}
+#title{position:absolute;left:26px;top:23px;max-width:50%;pointer-events:none;overflow-wrap:anywhere}
+#counts{margin:6px 0;font-size:12px;font-variant-numeric:tabular-nums}
+#stage.dusk #title,#stage.dusk #hint{color:var(--paper)}#stage.dusk .tag{color:#edc98e}
+#views{position:absolute;right:21px;top:23px;border:none}
+#views,#toggles{padding:4px;background:#fffdf3e8;box-shadow:0 1px 2px #273f341c,0 4px 20px #273f3410;border-radius:7px}
+#toggles{position:absolute;display:flex;align-items:center;gap:3px;bottom:46px;left:50%;transform:translateX(-50%)}
+#toggles button{border-color:transparent;font-size:12px;padding:8px;gap:5px;background:none}
+#toggles button:hover{background:#e2e6dc}
+#toggles button.on{background:#e0e9dd;color:#224f40}
+#hint{color:#384e46;position:absolute;bottom:15px;left:10px;right:10px;text-align:center;font-size:12px;pointer-events:none}
+#message{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);padding:18px;width:min(90%,385px);background:var(--paper);box-shadow:0 6px 30px #112c2e24;border-radius:8px;border-left:4px solid var(--rust)}
+#stage.interior #title,#stage.interior #hint{color:#fff8e3;text-shadow:0 1px 4px #130c06,0 0 8px #130c06}
+#stage.interior #title .tag{color:#ffcf85}
+#stage.interior{background:linear-gradient(#9ebfce,#e7ecdd 62%,#c8c7a5)}
+#stage.interior.dusk{background:linear-gradient(#293452,#be8473)}
+#stage.invalid canvas{opacity:.26}#message strong{display:block;font:22px Georgia;margin-bottom:6px}
+#foot{font:11px ui-monospace,monospace;color:#526860;text-align:left;margin-top:16px}
+#notice{position:absolute;top:95px;right:24px;padding:10px 15px;font-size:13px;color:#fffbef;background:#254c40;border-radius:5px}
+dialog{width:min(584px,94vw);padding:24px;background:var(--paper);color:var(--ink);border:none;border-radius:11px}
+dialog::backdrop{background:#0e201ece;backdrop-filter:blur(3px)}
+dialog p{margin:10px 0;font-size:13px}
+textarea{width:100%;border:1px solid #b5c2b2;background:#fffef9;border-radius:5px;font:13px/1.5 ui-monospace,monospace;padding:12px;resize:vertical;height:min(43vh,420px)}
+dialog .row{flex-wrap:wrap}#result{color:#993b25;min-height:21px}
+[hidden]{display:none!important}
+@media(max-width:1100px){#title{top:18px;left:18px;max-width:85%}#views{top:98px;right:14px}#views button{padding:6px 8px;font-size:12px}#toggles button{font-size:11px;padding:7px}}
+@media(max-width:830px){header{padding:0 12px;gap:12px;height:54px}b.brand{font-size:20px;gap:6px}b.brand svg{width:26px}nav span{display:none}nav a{font-size:12px;line-height:48px;padding:0}header button{font-size:12px;padding:7px 9px;gap:4px}main{display:flex;flex-direction:column-reverse}#stage{height:44%;flex-shrink:0}aside{border:0;padding:12px 18px 20px}#title{top:10px;left:12px}h1{font-size:19px}#title .tag,#hint,#counts{display:none}#views{top:6px;right:8px}#views button{font-size:11px;padding:5px}#toggles{bottom:9px;padding:2px}#toggles button{padding:5px 6px;font-size:11px}#toggles svg{display:none}h2{font-size:22px}#board{max-width:340px}#notice{top:47px;font-size:11px}#message{padding:12px}#message strong{font-size:17px}}
+@media(max-width:555px){header button svg,header nav{display:none}#title{top:12px;max-width:42%;white-space:nowrap;overflow:hidden}h1{font-size:16px;overflow:hidden;text-overflow:ellipsis}header{gap:4px}header .actions{gap:6px}header button{padding:7px 8px}#views .icon{display:none}#viewOrbit,#viewPlan,#viewCut{padding:5px 7px}#tools button{flex-direction:row}}
+@media(max-width:1150px){#toggles svg{display:none}}
+@media(max-width:465px){#toggles{gap:0}#toggles button{padding:6px 5px;font-size:10.5px}}
+#brush{margin-top:8px;font-size:12px}
+#brush button{padding:4px 10px}
+#height button{padding:5px 11px}
+#roofParams{gap:13px 18px}
+#loftLabel{gap:5px}
+#front{padding:2px 4px;margin-left:auto;font-size:12px}
+#roofs{margin:9px 0}#roofs button{padding:5px 11px}
+#lights{position:absolute;left:50%;bottom:99px;transform:translateX(-50%);gap:6px;display:flex;background:#fffdf3ee;border-radius:7px;padding:4px;align-items:center}
+#lights[hidden]{display:none}
+#lights span{white-space:nowrap;font-size:12px}
+#lights button{padding:5px 10px}
+#level{max-width:51%}#tools button{min-width:0}
+#board{width:min(100%,max(244px,34vh))}
+#roofParams label{align-content:space-between}
+@media(max-width:830px){#lights{bottom:46px}#board{width:min(100%,320px)}#tools button{flex-direction:column}}
+@media(max-width:570px){#lights{gap:4px}#lights button{font-size:11px}#views button{padding:5px 6px}#title{max-width:34%}}
+#scope{font-size:12px;margin:1px 0 10px;gap:8px}#scope select,#scope button{padding:4px 6px;font-size:12px}
+#zone{flex:1}#walkPanel{position:absolute;bottom:96px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;background:#fffdf3ee;border-radius:7px;padding:5px}
+#walkPanel select{min-width:116px;max-width:200px;background:#fffdf7}#walkPanel button{padding:6px 10px;touch-action:none}
+#stage.interior #hint{font-weight:500}#toggles{max-width:97%}#bayPanel{margin-top:7px}
+#views button,#toggles button{padding:7px}#board{width:min(100%,max(232px,31vh))}
+@media(max-width:900px){#toggles button,#views button{font-size:11px;padding:5px}#toggles{gap:0}}
+@media(max-width:830px){#walkPanel{bottom:45px}#board{width:min(100%,308px)}}
+@media(max-width:600px){#title{display:none}#views{left:50%;transform:translateX(-50%);right:auto}#walkPanel button{padding:5px 7px}#walkPanel select{max-width:130px;font-size:11px}#toggles button{font-size:10.5px;padding:5px 4px}}
+#tools button{font-size:11.5px}
+#jetPanel{background:#ebeae0;padding:9px 10px;border-radius:5px;margin-top:8px}
+#jetPanel label,#profile label,#bendPanel label{font-size:12px;gap:5px}
+#jetPanel input{margin-top:8px}#jetPanel button{padding:4px 7px;font-size:11px}
+#jetFace{font-weight:600}#profile,#bendPanel{border-top:1px solid var(--rule);margin-top:12px;padding-top:10px;display:flex;gap:14px;align-items:center}
+#profile p,#bendPanel small{display:block;margin-top:4px;line-height:1.4;font-size:11px;color:var(--slate)}
+#profile svg,#bendPanel svg{width:96px;flex-shrink:0;border-radius:5px;background:#eeede2}
+#bendPanel>div{flex:1}#bendAxis{padding:2px 4px;font-size:12px}#bendPanel input{margin-top:7px}
+#jetPanel input,#bendPanel input{width:100%}
+#relative{width:auto}#front{margin-left:0}
+@media(max-width:400px){#tools button{font-size:10px;padding:5px 0}#profile svg,#bendPanel svg{width:76px}}
+#editPage{display:flex;margin:0;flex:1}
+#editPage button{padding:6px 8px}
+#details h3{margin:16px 0 9px}
+#details .row{margin:9px 0;font-size:13px}
+#details select{padding:5px 7px}
+#details label{font-size:13px;gap:7px}
+#details .help{margin-top:6px}
+#palettes,#widths{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}
+#palettes button{flex-direction:column;align-items:stretch;gap:4px;text-align:left;padding:6px;font-size:12px}
+#palettes i{height:19px;display:block;background:linear-gradient(to right,var(--tile) 41%,var(--plaster) 41% 70%,var(--oak) 70% 90%,var(--metal) 90%);border-radius:3px}
+#palettes button.on{border-color:var(--green)}
+#widths label{flex-wrap:wrap;gap:5px;font-size:12px}
+#widths{row-gap:12px}
+#doorShapes button{flex-direction:column;gap:3px;font-size:12px}
+#doorShapes svg{width:38px;height:33px;stroke-width:1.4}
+#details fieldset{margin:16px 0 0;padding:0;border:0;border-top:1px solid var(--rule);min-width:0}
+#details .on svg{stroke:#ffcf88}
+#details .help,#details small{line-height:1.4;font-size:11.5px}
+#doorTarget{max-width:65%}
+#stage:not(.interior) #title{border-radius:5px;background:linear-gradient(110deg,#faf8f0d6,#faf8f07a);padding:9px 13px;backdrop-filter:blur(9px)}
+#stage.dusk:not(.interior) #title{background:#1c362f99}
+#stage #title #counts{margin:4px 0 0}
+@media(min-width:831px) and (max-width:1250px){#stage #title{max-width:40%;top:70px}#title #counts{display:none}}
+#editPage button{padding-inline:4px}
+#stage.picking canvas{cursor:crosshair}
+#inspector{margin-top:22px}
+#inspector .row{margin:12px 0}
+#pieceName{font:12px ui-monospace,monospace;color:var(--rust);overflow-wrap:anywhere}
+#pieceType,#pieceId{flex:1}#pieceFocus{padding:5px 8px;font-size:12px}#pieceName{min-width:0}
+#pieceFields>div{padding:11px 0;border-bottom:1px solid var(--rule)}
+#pieceFields label{font-size:13px;font-weight:600;flex:1;justify-content:space-between}
+#pieceFields button{border:0;background:transparent;color:var(--rust);padding:4px;font-size:11px}
+#pieceFields button:disabled{opacity:1;color:var(--slate);font-weight:400}
+#pieceFields .line{display:flex;align-items:center;gap:8px}
+#pieceFields select{width:100%;margin-top:6px}
+#bends{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#bends label,#sillControl label{flex-wrap:wrap;gap:4px;font-size:12px}
+#sillControl{margin:10px 0}
+@media(max-width:375px){#editPage button{font-size:11px}}
+#bridgePanel{padding:10px 0;border-bottom:1px solid var(--rule)}
+#bridgePanel .row{gap:6px;margin-top:6px}
+#bridgePanel select,#bridgePanel button{font-size:12px;padding:6px 5px}
+#bridgePanel select,#crossing button{flex:1}
+#bridgePanel #bridgeFloor{flex:.82}
+#bridgePanel #bridgeAxis{flex:1.18}
+#liftControl label{display:grid;grid-template-columns:1fr auto;margin:12px 0}
+#liftControl input{grid-column:1/-1}
+#tools button{padding-inline:1px}
+#gridInfo{gap:6px;margin-bottom:6px}
+#gridInfo>*{font-size:12px;padding:6px 7px}
+#gridInfo button{gap:4px}
+#height button,#brush button{padding:5px 8px;min-width:25px}
+#brush button:first-child{min-width:42px}
+#height,#brush .seg{gap:0}
+#stage.painting canvas{cursor:crosshair;opacity:1}
+#stage.painting #message{pointer-events:none;top:auto;bottom:83px;left:50%;padding:10px 15px;font-size:12px}
+#stage.painting #message strong{font-size:16px}
+#brushTag{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);border-radius:5px;background:#19483deb;color:#fff9e6;font-size:12px;padding:7px 12px;pointer-events:none;white-space:nowrap}
+#stage.invalid #brushTag{display:none}
+#title{max-width:calc(100% - 500px)}
+#title h1{font-size:clamp(20px,2vw,32px)}
+#stage.interior #counts{display:none}
+#stage.interior #title{opacity:.86}
+#hint{background:#fffdf3bf;border-radius:4px;padding:4px 7px;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:96%;bottom:9px}
+#stage.interior #hint,#stage.dusk #hint{background:#192a31bf}
+aside>div:first-child{position:sticky;top:0;z-index:4;background:var(--paper);box-shadow:0 -12px 0 var(--paper),0 4px 0 var(--paper)}
+@media(min-width:831px) and (max-width:1199px){#title{top:12px;left:18px;max-width:90%}#views{top:84px;right:14px}#title h1{font-size:20px}#title .tag{display:none}}
+@media(max-width:830px){#title{display:none}#views{left:50%;transform:translateX(-50%);width:max-content;max-width:99%}#brushTag{bottom:45px}#gridInfo>*{font-size:11px}#height button,#brush button{padding:5px 6px}}
+@media(max-width:385px){#gridInfo button svg,#views .icon{display:none}#gridInfo{gap:3px}#gridInfo>*{padding:6px 3px}#brush span{font-size:12px}#height button,#brush button{min-width:22px}}
+header .home{color:inherit;text-decoration:none}header .home:hover{color:#f4c784}
+#masonryPlan .row,#masonryStyle .row{justify-content:space-between;margin:12px 0}
+#storeyHeight,#towerFloors{background:#fffdf7;padding:6px 9px;border:1px solid #cccebf;border-radius:6px;width:6em}
+#returnDesign{width:100%;margin:8px 0}#masonryPlan select,#masonryStyle select{max-width:62%}
+</style>
+<header><a class="home" aria-label="Alderwick architectural studies" href="Review.html"><b class="brand"><svg width="36" height="27" viewBox="0 0 44 32"><path fill="#edbe77" d="M1 10l16 4L8 0l15 6 6 7 7 4-7 1-13 7-8-2L0 30l10-12z"/></svg>Alderwick</b></a><nav><span>Plan studio</span><a href="Academy.html">Layout</a></nav><div class="actions"><button id="json" data-icon="code">Recipe</button><button id="export" class="accent" data-icon="save" disabled>Export GLB</button></div></header>
+<main>
+<aside>
+<div class="row"><div class="seg" id="editPage"><button id="editPlan" class="on" aria-pressed="true">Floor plan</button><button id="editStyle" aria-pressed="false">Style</button><button id="editPiece" title="Select a component in 3D" aria-pressed="false">Piece</button></div><div class="actions"><button class="icon" id="undo" title="Undo (⌘Z)" aria-label="Undo" data-icon="undo"></button><button class="icon" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo" data-icon="redo"></button></div></div>
+<div class="row"><select id="preset" aria-label="Load a starting plan"></select><button id="clear" data-icon="plus">New</button></div>
+<div id="gableTools" class="row" hidden><strong id="gableSummary"></strong><button id="editGable">Edit gable</button></div>
+<button id="placeDesign" style="width:100%;margin-bottom:6px">Place in a new layout ↗</button>
+<button class="accent" id="returnDesign" hidden>Apply to layout</button>
+<section id="inspector" hidden>
+<h3>Individual component</h3>
+<p class="help">Click a piece in 3D, or use the lists below. Option / Alt-click works from any tab. Drag to orbit.</p>
+<div class="row"><select id="pieceType" aria-label="Component type"></select><select id="pieceId" aria-label="Component address"></select></div>
+<div class="row"><p id="pieceName"></p><button id="pieceFocus" data-icon="focus">Focus</button></div><label class="help"><input type="checkbox" id="showPick" checked>Highlight selection</label><p class="help" id="pieceHelp"></p>
+<div class="row" id="trussStyles" hidden><span>Shaping</span><div class="seg"><button id="trussReset">House</button><button id="trussSweep">Swept</button><button id="trussCrook">Crooked</button></div></div>
+<div id="pieceFields"></div>
+<div class="row"><button id="resetPiece">Reset piece</button><button id="resetAll">Reset all</button></div>
+</section>
+<section id="details" hidden>
+<div id="masonryStyle">
+<h3>Wall construction</h3>
+<div class="row"><label for="stoneStyle">Structure</label><select id="stoneStyle"><option value="">Timber frame</option><option value="midnight">Midnight slate</option><option value="garnet">Garnet clay</option><option value="ashlar">Weathered ashlar</option><option value="frost">Glacier blue</option></select></div>
+<label hidden><input type="checkbox" id="towerFort"> Gate drums or tower banners</label>
+</div>
+<h3>Architectural family</h3>
+<div class="seg"><button data-family="village">Village</button><button data-family="starfall">Starfall</button></div>
+<p class="help">Apply roof, timber and finish defaults to this plan. Local piece settings stay in place.</p>
+<div id="liftControl"></div>
+<div class="row"><label for="carving">Ridge ends</label><select id="carving"></select></div>
+<div class="row"><label for="masonry">Surrounds &amp; plinths</label><select id="masonry"></select></div>
+<h3>Material palette</h3>
+<div id="palettes">
+<button data-palette="natural"><i style="--tile:#556679;--plaster:#f2d6a4;--oak:#76442d;--metal:#ae8555"></i>Oak &amp; slate</button>
+<button data-palette="tudor"><i style="--tile:#454f5e;--plaster:#f1e9d8;--oak:#422b24;--metal:#98703a"></i>Tudor lime</button>
+<button data-palette="blue"><i style="--tile:#3464a4;--plaster:#ffe4ab;--oak:#824430;--metal:#f3bc57"></i>Painted lapis</button>
+<button data-palette="clay"><i style="--tile:#b45138;--plaster:#ffe4ab;--oak:#824430;--metal:#f3bc57"></i>Painted clay</button>
+<button data-palette="heather"><i style="--tile:#653c96;--plaster:#ffead6;--oak:#684357;--metal:#f6c282"></i>Heather dusk</button>
+<button data-palette="copper"><i style="--tile:#43837d;--plaster:#e3f8f2;--oak:#6a4433;--metal:#dda25e"></i>Sea glass</button>
+</div>
+<div class="row"><label for="cover">Roof finish</label><select id="cover"></select></div>
+<div class="row"><label for="trim">Main ridge</label><select id="trim"></select></div>
+<div class="row"><label for="hipTrim">Diagonal hips</label><select id="hipTrim"></select></div>
+<div class="row"><label for="valleyTrim">Valley gutters</label><select id="valleyTrim"></select></div>
+<div class="row"><label for="edgeTrim">Eaves &amp; gables</label><select id="edgeTrim"></select></div>
+<div class="row"><label for="bands">Straps</label><select id="bands"></select></div>
+<p class="help">Hips run down outside corners. Valleys carry water between roof slopes.</p>
+<label><input type="checkbox" id="pom" checked> Parallax relief · close views</label>
+<details><summary>Cap shaping &amp; dormer rise</summary><div id="trimControl"></div></details>
+<div class="row"><label><input type="checkbox" id="storybook">Storybook roof &amp; gables</label></div>
+<p class="help">Lifts the eaves and adds profiled tile edges, ridge finials and sun emblems on tall gables.</p>
+<fieldset><h3>Entrances &amp; windows</h3>
+<div class="row"><label for="doorTarget">Entrance</label><select id="doorTarget"></select></div>
+<div id="doorShapes" class="seg">
+<button data-shape="arch"><svg viewBox="0 0 40 36"><path d="M8 33V13a12 10 0 0 1 24 0v20zM13 32V6m7 26V3m7 29V6M8 16h15M8 27h15"/><circle cx="27" cy="21" r="1.8"/></svg>Arched</button>
+<button data-shape="square"><svg viewBox="0 0 40 36"><path d="M8 33V3h24v30zM13 32V3m7 29V3m7 29V3M8 9h15M8 27h15"/><circle cx="27" cy="18" r="1.8"/></svg>Square</button>
+<button data-shape="round"><svg viewBox="0 0 40 36"><path d="M14 33a16 16 0 1 1 12 0zM10 30V6m6 26V3m8 29V3m6 27V6M6 11h18M6 25h18"/><circle cx="20" cy="18" r="2.6"/></svg>Round</button>
+</div>
+<p id="doorNote" class="help"></p>
+<div class="row"><label for="porch">Entrance cover</label><select id="porch"></select></div>
+<div class="row"><label for="windowShape">Window shape</label><select id="windowShape"></select></div>
+<p class="help">Shutters fit square windows. Use Piece to mix shapes or change one porch.</p>
+<div class="row"><label for="shutters">Shutters</label><select id="shutters"><option value="open">Full width · open</option><option value="closed">Full width · closed</option><option value="folded">Folded back</option><option value="none">None</option></select></div>
+</fieldset>
+<div class="row"><label for="glazing">Glazing</label><select id="glazing"></select></div>
+<div class="row"><label for="dressing">Window trim</label><select id="dressing"></select></div>
+<div id="sillControl"></div>
+<fieldset><h3>Timber widths</h3><div id="widths"></div></fieldset>
+<fieldset><h3>Timber curves</h3><div id="bends"></div>
+<p class="help">Positive values bow uprights to the right, scoop the braces and lower beam centres. Hand shaping flares the ends. Use Piece to change one member.</p></fieldset>
+<fieldset><div class="row"><h3 style="margin:2px 0">Interior</h3><button id="viewRoom" data-icon="door">View room</button></div>
+<div class="row"><label for="lining">Lower walls</label><select id="lining"><option value="plaster">Plaster</option><option value="panels">Oak panels</option><option value="exposed">Exposed stone</option></select></div>
+<div class="row"><label for="ceiling">Ceilings</label><select id="ceiling"><option value="boards">Timber</option><option value="lime">Lime plaster</option></select></div>
+<label><input type="checkbox" id="skirting">Skirting boards</label>
+<p class="help">View room starts a walk indoors. Drag to look around or use WASD to move.</p></fieldset>
+</section>
+<div id="planSettings">
+<section id="boardTools">
+<div class="seg" id="tools"><button data-tool="build" data-icon="build">Build</button><button data-tool="erase" data-icon="erase">Erase</button><button data-tool="bays" data-icon="door">Bays</button><button data-tool="roof" data-icon="roof">Roofs</button><button data-tool="stair" data-icon="stairs">Stairs</button><button data-tool="jet" data-icon="jet">Jetty</button><button data-tool="bridge" data-icon="bridge">Bridge</button></div>
+<div id="bridgePanel" hidden>
+<div class="row"><select id="bridgeTarget" aria-label="Selected bridge"></select><button id="removeBridge">Remove</button></div>
+<div class="row"><select id="bridgeAxis" aria-label="Span direction"><option value="X">East–west</option><option value="Y">North–south</option></select>
+<select id="bridgeStyle" aria-label="Bridge underside"><option value="timber">Timber</option><option value="stone">Stone arch</option><option value="plain">Plain</option></select>
+<select id="bridgeFloor" aria-label="Lowest bridge floor"><option value="1">1st floor</option><option value="2">2nd floor</option><option value="3">3rd floor</option><option value="4">4th floor</option><option value="5">5th floor</option></select></div>
+<div class="row" id="crossing"><button id="walkUnder">Walk below</button><button id="walkOver">Walk across</button></div>
+</div>
+<div id="brush" class="row"><span>Paint height</span><div class="seg"><button data-rise="#">Full</button><button data-rise="1">1</button><button data-rise="2">2</button><button data-rise="3">3</button><button data-rise="4">4</button><button data-rise="5">5</button><button data-rise="6">6</button></div><select id="tallRise" aria-label="Paint height" hidden></select></div>
+<div id="roofs" class="choices" hidden><button data-cap="gable">Gable end</button><button data-cap="dormer">Dormer</button><button data-cap="turret">Turret</button></div>
+<div id="bayPanel"  class="choices" hidden></div>
+<div id="stairsPanel" class="row" hidden><div id="directions" class="seg"></div><button id="auto">Auto stairs</button></div>
+<div id="jetPanel" hidden><div class="row"><label><span id="jetFace">Select a face</span><output id="jDepth"></output></label><button id="jReset">Reset face</button></div><input type="range" min="0" max="80" id="jSlider" aria-label="Selected wall projection"></div>
+<p class="help" id="guidance"></p>
+<div class="row" id="gridInfo"><select id="level" aria-label="Editing floor"></select><select id="size" title="Grid size · 2 m per square" aria-label="Grid size"></select><button type="button" id="paint3d" data-icon="grid" title="Paint the active floor in the viewport (P)">Paint in 3D</button></div>
+<svg id="board" role="group" aria-label="Editable 10 by 10 footprint" viewBox="0 0 342 342"></svg>
+<div class="row"><small id="area"></small><small id="cursor">North ↑</small></div>
+</section>
+<section id="masonryPlan" hidden>
+<div class="row"><label for="footprint">Stonework</label><select id="footprint"></select></div>
+<div id="towerRules" hidden>
+<div class="row"><label for="towerShape">Tower outline</label><select id="towerShape"></select></div>
+<div class="row"><label for="towerWindows">Gothic windows</label><select id="towerWindows"></select></div>
+<div class="row"><label for="buttresses">Buttresses</label><select id="buttresses"></select></div>
+<div class="row"><label for="stairTurret">Stair position</label><select id="stairTurret"></select></div>
+<div class="row"><label for="gallery">Upper gallery</label><select id="gallery"></select></div>
+<div class="row"><label for="cluster">Tower cluster</label><select id="cluster"></select></div>
+<div class="row"><label for="apex">Roof peak</label><select id="apex"></select></div>
+</div>
+<div class="row"><label for="portal">Entrance</label><select id="portal"></select></div>
+<div class="row"><label for="vault">Vaulting</label><select id="vault"></select></div>
+<p id="gothicFit" class="help" hidden></p>
+<div class="row" id="gothicViews" hidden><button id="seeGallery">Walk the gallery</button><button id="seeVault">Look up at vault</button></div>
+<p id="masonrySize" class="help"></p>
+<div class="row"><label for="towerFloors">Storeys</label><input id="towerFloors" type="number" min="1" max="12"><label><input id="stoneLoft" type="checkbox"> Loft</label></div>
+<p class="help" id="portInfo"></p>
+<div class="row" id="roomRow"><select id="roomFloor" aria-label="Room floor"></select><select id="roomUse" aria-label="Furnishings"></select></div>
+<div class="row"><button id="inRoom">Walk this floor</button><button id="whole">Whole building</button></div>
+<button id="walkTurret" hidden>Walk the stair turret</button>
+</section>
+<div id="storeys" class="row"><label>Storeys</label><label id="loftLabel"><input type="checkbox" id="loft">Loft</label><div id="height" class="seg"><button data-f="1">1</button><button data-f="2">2</button><button data-f="3">3</button><button data-f="4">4</button><button data-f="5">5</button><button data-f="6">6</button></div></div>
+<div class="row"><label for="storeyHeight">Floor to floor (m)</label><input id="storeyHeight" type="number" min="3" max="6" step="0.1" style="width:6em" title="Taller storeys add panels, upper windows and extra stair treads."></div>
+<div id="scope" class="row"><label for="zone">Roof settings</label><select id="zone"><option value="">House defaults</option></select><button id="inherit" title="Use the whole house settings" hidden>Reset</button></div>
+<div id="roofParams"><label>Roof pitch <output id="angle"></output><input aria-label="Roof pitch" type="range" id="pitch" min="28" max="60"></label><label title="Ease the slope near the wall and lift the overhang. See the section below.">Eave sweep <output id="sweep"></output><input aria-label="Eave sweep" type="range" id="curve" min="0" max="100"></label>
+<label title="Lower the middle of a ridge while holding its ends. Curve bias moves the low point.">Ridge drop <output id="drop"></output><input aria-label="Ridge drop" type="range" id="bow" min="0" max="100"></label>
+<label>Curve bias <output id="weight"></output><input aria-label="Curve bias" type="range" id="bias" min="-50" max="50"></label>
+<label title="Repeatable variation along the ridge and roof edges. Plan bend changes the rooms.">Roof wonkiness <output id="crook"></output><input aria-label="Wonkiness" type="range" id="wonk" min="0" max="100"></label>
+<label>Front jetty <select id="front" title="Projecting upper wall" aria-label="Jetty side"><option>S</option><option>E</option><option>N</option><option>W</option></select><output id="over"></output><input aria-label="Jetty" type="range" id="jetty" min="0" max="80"></label></div>
+<div id="profile"><svg viewBox="0 0 110 64" id="sectionLine" aria-label="Roof cross section compared with a straight slope"></svg>
+<div><label><input type="checkbox" id="relative">Scale sweep and drop to pitch</label><p id="shapeNote"></p></div></div>
+<div id="bendPanel"><svg viewBox="0 0 110 64" id="bendLine" aria-label="Plan bend"></svg><div>
+<label>Plan bend <select id="bendAxis" aria-label="Bend along"><option value="X">E–W</option><option value="Y">N–S</option></select><output id="bendVal"></output></label>
+<input type="range" id="bend" min="-20" max="20" aria-label="Plan bend"><small>Curves rooms, roof and street together.</small></div></div>
+</div>
+<p id="foot"></p>
+</aside>
+<div id="stage"><div id="brushTag" hidden></div><canvas aria-label="Assembled 3D house"></canvas>
+<div id="title"><div class="tag">Live assembly</div><h1 id="name"></h1><p id="counts"></p></div>
+<div class="seg" id="views"><button id="viewOrbit" data-view="orbit">Orbit</button><button id="viewPlan" data-view="plan">Top down</button><button id="viewCut" data-view="cut">Cutaway</button><button id="viewInside" data-view="inside">Dormers</button><button id="viewWalk" data-view="walk">Walk</button><button id="viewFly" data-view="fly" title="Drag to look. WASD fly, Q down, E up, Shift fast">Fly</button><button class="icon" id="home" data-icon="focus" aria-label="Frame building" title="Frame building"></button></div>
+<div id="walkPanel" hidden><select id="location" aria-label="Walk to"></select><button data-step="a" aria-label="Strafe left">←</button><button data-step="w" aria-label="Forward">↑</button><button data-step="s" aria-label="Back">↓</button><button data-step="d" aria-label="Strafe right">→</button></div>
+<div id="lights" hidden><button id="prevLight" aria-label="Previous dormer">‹</button><span id="which"></span><button id="nextLight" aria-label="Next dormer">›</button><button id="sash">Open window</button></div>
+<div id="toggles"><button id="showRoof" data-icon="roof">Roof</button><button id="street" data-icon="grid">Paving</button><button id="doors" data-icon="door" title="Open exterior doors">Open doors</button><button id="seams" data-icon="fold">Roof lines</button><button id="flues" title="Trace each flue from its fireplace to the chimney crown">Flues</button><button id="night" data-icon="moon">Dusk</button></div>
+<div id="hint">Drag to orbit &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp; Right-drag to pan</div>
+<div id="message" role="status">Preparing timber and slate…</div><div id="notice" hidden role="status"></div>
+</div>
+</main>
+<dialog id="recipe"><div class="row"><h2>House recipe</h2><button class="icon" id="close" data-icon="close" aria-label="Close"></button></div>
+<p>Edit the same JSON used by the generator. Each # is full height. Digits set the storeys of a 2 m square. Count from zero at the top left. Each bay records [floor, x, y, side, kind].</p>
+<textarea id="source" spellcheck="false" aria-label="Plan JSON"></textarea>
+<p id="result" role="status"></p><div class="row"><div class="actions" style="margin:0"><button id="load">Open file</button><button id="save" data-icon="save">Save JSON</button></div><button class="accent" id="apply">Apply recipe</button></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+</dialog>
+<script>/*BUNDLE*/</script></html>

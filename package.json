@@ -1,0 +1,17 @@
+{
+  "name": "alderwick-studio",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node tools/pack.cjs",
+    "test": "node tools/check.cjs",
+    "check:browser": "node tools/test-gothic-editor.cjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "gltf-validator": "^2.0.0-dev.3.10",
+    "jpeg-js": "^0.4.4",
+    "playwright": "^1.62.1",
+    "three": "^0.180.0"
+  }
+}

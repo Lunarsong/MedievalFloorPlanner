@@ -1,0 +1,13 @@
+{
+  "version":1,"name":"Meridian Crossing","family":"starfall",
+  "rows":["..#####...","..#####...","..........","..........","..........","..........","..........","..........","...#####..","...#####.."],
+  "floors":3,"pitch":57,"curve":64,"bow":43,"roofLift":94,
+  "bridges":[{"at":[4,2],"axis":"Y","length":6,"width":2,"floor":2,"style":"timber"}],
+  "dormers":[[5,4,"E"],[4,5,"W"]],
+  "gables":[[6,0,"E"],[7,8,"E"],[2,1,"W"],[3,8,"W"]],
+  "turrets":[[6,0,"N"],[7,9,"S"]],
+  "front":"E","porch":"hood","dressing":"plain","postWidth":28,"studWidth":15,
+  "bays":[[0,6,0,"E","door"],[0,7,9,"E","door"],[0,6,1,"E","window"],[0,7,8,"E","window"],
+          [2,5,2,"E","brace"],[2,5,3,"E","window"],[2,5,4,"E","window"],[2,5,5,"E","window"],[2,5,6,"E","window"],[2,5,7,"E","brace"]],
+  "overrides":{"Window/2/5/3/E":{"windowShape":"round"},"Window/2/5/6/E":{"windowShape":"round"}}
+}

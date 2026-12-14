@@ -1,0 +1,12 @@
+{
+  "version":1,"name":"Briar Hall · Tudor",
+  "rows":["..........","..........","..#####...","..#####...","..#####...","..#####...","..#####...","..#####...","..........",".........."],
+  "floors":2,"pitch":50,"relative":true,"curve":21,"bow":12,"wonk":19,
+  "front":"S","jetty":44,"jetties":[[6,5,"E",34]],
+  "gables":[[4,7,"S"],[4,2,"N"]],
+  "hearths":[[0,4,2,"N"],[1,4,2,"N"]],
+  "palette":"tudor","postWidth":27,"studWidth":9,"joistWidth":8,"girderWidth":34,
+  "lining":"plaster","ceiling":"lime","shutters":"none",
+  "doorStyles":[[4,7,"S","square"]],
+  "bays":[[0,4,7,"S","door"],[0,2,7,"S","brace"],[0,6,7,"S","brace"],[0,3,2,"N","wall"],[0,5,2,"N","wall"],[0,2,3,"W","window"],[0,2,4,"W","window"],[0,2,5,"W","window"],[1,4,7,"S","oriel"],[1,2,7,"S","brace"],[1,6,7,"S","brace"],[1,3,7,"S","wall"],[1,5,7,"S","wall"]]
+}

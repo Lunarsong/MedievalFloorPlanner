@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "kind": "campus",
+  "name": "Greyhaven Castle",
+  "palette": "ashlar",
+  "sweep": 7,
+  "gardens": true,
+  "fortified": true,
+  "nodes": [
+    {
+      "id": "Northwatch",
+      "type": "drum",
+      "at": [
+        -26,
+        26
+      ],
+      "levels": 4,
+      "style": {
+        "towerShape": "round",
+        "towerWindows": "great",
+        "buttresses": "stepped",
+        "stairTurret": "inside",
+        "cluster": "pair",
+        "gallery": "W",
+        "portal": "carved",
+        "vault": "rib"
+      }
+    },
+    {
+      "id": "Keep",
+      "type": "keep",
+      "at": [
+        0,
+        26
+      ],
+      "levels": 5,
+      "style": {
+        "portal": "carved"
+      }
+    },
+    {
+      "id": "Beacon",
+      "type": "crown",
+      "at": [
+        30,
+        26
+      ],
+      "levels": 4,
+      "plan": {
+        "version": 1,
+        "name": "Beacon",
+        "rows": [
+          "................",
+          "................",
+          "................",
+          "................",
+          "................",
+          ".....######.11..",
+          ".....######222..",
+          ".....######222..",
+          ".....######222..",
+          ".....######222..",
+          ".....######.....",
+          "................",
+          "................",
+          "................",
+          "................",
+          "................"
+        ],
+        "type": "crown",
+        "stone": "ashlar",
+        "palette": "natural",
+        "floors": 4,
+        "storeyHeight": 5,
+        "curve": 7,
+        "pitch": 44,
+        "relative": true,
+        "bow": 6,
+        "storybook": false,
+        "trim": "capped",
+        "cover": "slate",
+        "masonry": "dressed",
+        "glazing": "clear",
+        "windowShape": "lancet",
+        "shutters": "none",
+        "facing": [
+          -1,
+          -1
+        ],
+        "phase": 2,
+        "rooms": {
+          "1": "library",
+          "2": "study"
+        },
+        "gables": [
+          [
+            13,
+            7,
+            "E"
+          ]
+        ],
+        "dormers": [
+          [
+            12,
+            9,
+            "S"
+          ]
+        ],
+        "carving": "plain",
+        "bays": [
+          [
+            1,
+            13,
+            8,
+            "E",
+            "oriel"
+          ],
+          [
+            1,
+            6,
+            10,
+            "S",
+            "window"
+          ]
+        ],
+        "towerShape": "auto",
+        "towerWindows": "great",
+        "buttresses": "stepped",
+        "stairTurret": "N",
+        "cluster": "pair",
+        "portal": "carved",
+        "vault": "rib"
+      }
+    },
+    {
+      "id": "Gate",
+      "type": "gate",
+      "at": [
+        0,
+        -20
+      ],
+      "levels": 2,
+      "style": {
+        "portal": "carved"
+      }
+    },
+    {
+      "id": "West",
+      "type": "drum",
+      "at": [
+        -26,
+        -20
+      ],
+      "levels": 2,
+      "style": {
+        "name": "Westwatch",
+        "towerShape": "octagon",
+        "towerWindows": "slit",
+        "buttresses": "stepped",
+        "stairTurret": "W",
+        "cluster": "pair",
+        "vault": "star",
+        "portal": "carved"
+      }
+    },
+    {
+      "id": "East",
+      "type": "drum",
+      "at": [
+        30,
+        -20
+      ],
+      "levels": 3,
+      "style": {
+        "towerShape": "square",
+        "towerWindows": "lancet",
+        "buttresses": "stepped",
+        "stairTurret": "inside",
+        "gallery": "S",
+        "vault": "rib"
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": "Northwatch",
+      "to": "Keep",
+      "type": "wing",
+      "levels": 3
+    },
+    {
+      "from": "Keep",
+      "to": "Beacon",
+      "type": "wall",
+      "levels": 1
+    },
+    {
+      "from": "Northwatch",
+      "to": "West",
+      "type": "wall",
+      "levels": 1
+    },
+    {
+      "from": "Beacon",
+      "to": "East",
+      "type": "wall",
+      "levels": 1
+    },
+    {
+      "from": "West",
+      "to": "Gate",
+      "type": "wall",
+      "levels": 1
+    },
+    {
+      "from": "Gate",
+      "to": "East",
+      "type": "wall",
+      "levels": 1
+    }
+  ]
+}

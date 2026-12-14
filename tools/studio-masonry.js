@@ -1,0 +1,117 @@
+import {names,types,toPlan} from './masonry.cjs'
+import {defaults,options as settings,supports} from './tower-profile.cjs'
+import {uses} from './campus-rooms.cjs'
+
+export const masonryPlans=Object.fromEntries(types.map(type=>[type,toPlan({type})]))
+const $=id=>document.getElementById(id)
+const options=(id,object)=>$(id).replaceChildren(...Object.entries(object).map(([id,label])=>new Option(label,id)))
+export function masonryControls(current,display,edit,present,walk,resize,note){
+ options('footprint',{plain:'Straight bays',...names})
+ for(const [key,choices] of Object.entries(settings)){
+  options(key,choices)
+  $(key).onchange=e=>edit(()=>current().r[key]=e.target.value,true)
+ }
+ $('roomFloor').onchange=e=>{
+  $('level').value=e.target.value
+  $('level').dispatchEvent(new Event('change'))
+ }
+ $('seeGallery').onclick=()=>walk('gallery')
+ $('seeVault').onclick=()=>walk('vault')
+ $('walkTurret').onclick=()=>walk('turret:'+display.level)
+ $('inRoom').onclick=()=>walk('deck:'+display.level)
+ $('whole').onclick=()=>{display.roof=true;display.mode='orbit';present(true)}
+ $('roomUse').onchange=e=>edit(()=>{
+  const {r}=current()
+  if(e.target.value)r.rooms[display.level]=e.target.value
+  else delete r.rooms[display.level]
+ })
+ $('footprint').onchange=e=>edit(()=>current().r.type=e.target.value,true)
+ $('towerFloors').onchange=e=>{
+  const count=+e.target.value,r=current().r
+  if(!Number.isInteger(count)||count<1||count>12||r.ports.some(p=>+p.split('-')[1]>=count)){
+   e.target.value=r.floors
+   return note('Use 1–12 storeys and keep all linked floors.')
+  }
+  resize(count)
+ }
+ $('stoneLoft').onchange=e=>edit(()=>{
+  const r=current().r
+  r.loft=e.target.checked
+  if(r.loft&&r.storeyHeight>6)r.storeyHeight=5
+ })
+ $('towerFort').onchange=e=>edit(()=>current().r.fortified=e.target.checked)
+ $('stoneStyle').onchange=e=>{
+  const {r}=current(),stone=e.target.value
+  if(!stone&&(r.floors>6||r.storeyHeight>6)){
+   e.target.value=r.stone
+   return note('Timber framing fits up to six storeys, each up to 6 m.')
+  }
+  edit(()=>{
+   if(!stone){
+    for(const k of ['type','stone','rooms','fortified','phase','facing',...Object.keys(settings)])delete r[k]
+    if(!r.ports.length){delete r.ports;delete r.abutments}
+    return
+   }
+   if(!r.stone)Object.assign(r,defaults,{type:'plain',rooms:{},fortified:false,phase:0,facing:[1,-1],ports:r.ports||[],abutments:r.abutments||[],windowShape:'lancet',shutters:'none'})
+   r.stone=stone
+   r.palette=({midnight:'blue',garnet:'clay',ashlar:'natural',frost:'copper'})[stone]
+  })
+ }
+ return data=>{
+  const {r}=current(),f=display.level
+  $('stoneStyle').value=r.stone||''
+  $('storeyHeight').max=r.stone&&r.floors===1&&!r.loft?16.6:6
+  $('storeys').hidden=!!r.stone
+  $('towerFort').parentNode.hidden=!['gate','drum'].includes(r.type)
+  if(!r.stone)return
+  $('towerFort').checked=r.fortified
+  $('footprint').value=r.type
+  $('towerRules').hidden=!supports(r.type)
+  for(const key of Object.keys(settings))$(key).value=r[key]??defaults[key]
+  for(const key of ['stairTurret','gallery'])for(const opt of $(key).options){
+   const side=['S','E','N','W'].indexOf(opt.value)
+   opt.disabled=side>=0&&(r.ports.some(p=>p.startsWith(side+'-'))||opt.value===r[key==='gallery'?'stairTurret':'gallery'])
+  }
+  const tower=supports(r.type)
+  $('apex').parentNode.hidden=!['spire','dome'].includes(r.type)
+  $('portal').parentNode.hidden=!tower&&!['gate','keep'].includes(r.type)
+  $('vault').parentNode.hidden=!tower&&r.type!=='hall'
+  const has=kind=>data?.components.some(c=>c.kind===kind)
+  const messages=[]
+  if(tower&&r.cluster&&r.cluster!=='none'){
+   const count=data?.levels[0].core?.satellites?.length||0
+   messages.push(count+' corner turret'+(count===1?'':'s')+' fitted. Stairs, wings and crossings take priority.')
+  }
+  if(tower&&r.gallery&&r.gallery!=='none')messages.push(has('Loggia')?'Gallery on the highest floor.':'A gallery needs a fitted tower.')
+  if(r.portal==='carved'&&!$('portal').parentNode.hidden&&!has('Archivolt'))messages.push('Leave an automatic, unlinked entrance for the carved arch.')
+  if(r.vault&&r.vault!=='none'&&!$('vault').parentNode.hidden)messages.push(has('Vault')?(tower?'Vault over the top floor.':'Vaults replace the hall ties.'):(tower?'Vaults need a fitted tower.':'Vaults need a clear rectangular hall at least 18 × 20 m and 10 m high.'))
+  $('gothicFit').hidden=!messages.length
+  $('gothicFit').textContent=messages.join(' ')
+  $('seeGallery').hidden=!has('Loggia')
+  $('seeVault').hidden=!has('Vault')
+  $('gothicViews').hidden=!has('Loggia')&&!has('Vault')
+  $('towerFloors').value=r.floors
+  $('stoneLoft').checked=r.loft
+  const room=data?.rooms?.[f]
+  $('roomRow').hidden=!room
+  if(room){
+   options('roomFloor',Array.from({length:r.floors},(_,i)=>i?'Floor '+i:'Ground'))
+   $('roomFloor').value=f
+   options('roomUse',{'':'Auto · '+uses[room.defaultUse],...uses})
+   $('roomUse').value=r.rooms[f]||''
+  }
+  const sides=['South','East','North','West'].filter((_,i)=>r.ports.includes(i+'-'+f))
+  $('portInfo').textContent=sides.length?'Linked openings · '+sides.join(', '):''
+  $('portInfo').hidden=!sides.length
+  $('inRoom').disabled=!data
+  $('walkTurret').hidden=!data?.wells?.[0]?.turret
+  $('masonrySize').textContent=data?.wells?.length?
+   (data.decks[0].half[0]*2)+' m '+({octagon:'octagonal',drum:'round',square:'square',chamfer:'clipped square'})[data.outline]+' tower · '+data.rooms.length+' furnished floors. '+(data.wells[0].turret?'Keep 9 m clear for the stair turret. ':'')+'Paint wings outside the outline. Bays fit the nearest face.':
+   r.type==='hall'?data?.components.some(c=>c.kind==='Rose')?
+    'Rose window and vaulted porch fitted. Paint outside the entrance to change the flanking bays.':
+    'Allow 12 m of automatic bays around a gabled entrance and a wall height of at least 11.5 m for a rose window.':
+   data?.roofs.some(q=>q.crowned)?'Crown fitted to the top floor. Add a gable or dormer to switch to a pitched roof.':
+   r.type==='plain'?'Paint doors, partitions and windows with Bays.':
+   'Grid stairs and straight walls. A furnished core needs a full-height square, 5 m storeys, automatic stairs and a clear roof.'
+ }
+}

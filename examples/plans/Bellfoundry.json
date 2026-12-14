@@ -1,0 +1,10 @@
+{
+ "version":1,"family":"starfall","name":"The Bellfoundry",
+ "rows":["..............","..###.........","..###.........","..###.........","..###....###..","..###....###..","..##########..","..##########..","..###....###..","..###....###..","..###....###..","..............","..............",".............."],
+ "floors":4,"palette":"heather","trim":"oak","trimWidth":35,"trimBow":3,"trimTwist":7,
+ "bridges":[{"at":[5,6],"axis":"X","length":4,"width":2,"floor":2,"style":"timber"}],
+ "bays":[[0,3,10,"S","door"],[0,10,10,"S","door"],[2,3,10,"S","oriel"],[3,3,10,"S","window"],[2,10,10,"S","oriel"],[3,10,10,"S","window"]],
+ "overrides":{"Window/3/3/10/S":{"windowShape":"round"},"Window/3/10/10/S":{"windowShape":"round"}},
+ "gables":[[3,10,"S"],[10,10,"S"]],"dormers":[[6,7,"S"],[10,4,"N"]],
+ "turrets":[[2,8,"W"],[11,8,"E"]],"dormerRise":96,"roofLift":92,"relative":true,"dressing":"plain"
+}

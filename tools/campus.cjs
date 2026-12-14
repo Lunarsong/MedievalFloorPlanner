@@ -1,0 +1,231 @@
+// Campus coordinates are metres east and north, relative to a common datum.
+// A link owns two ports. Its direction, clear span and bay spacing are derived.
+const {assembly}=require('./assembly.cjs')
+const {toPlan,size,types}=require('./masonry.cjs')
+const {vault}=require('./campus-vault.cjs')
+const {palettes}=require('./college.cjs')
+const ways=['wing','wall','bridge','arcade','path']
+const between=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max
+const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+// The stair/port axis stays put when a wing moves the bounding box.
+const centre=(o,k)=>o.at[k]+(o.delta?.[k]||0)
+const radius=(o,k)=>(o.extent||o.half)[k]
+const overlaps=(a,b,margin=0)=>[0,1].every(k=>Math.abs(centre(a,k)-centre(b,k))<radius(a,k)+radius(b,k)+margin)
+// Authoring data is always a Plan Studio recipe. Only link openings,
+// abutments and the side facing the court come from the layout.
+function designFor(site,b,center){
+
+ const [x,y]=b.at
+ const seed=b.plan||toPlan({name:b.id,type:b.type,floors:b.levels,palette:site.palette,
+  sweep:site.sweep,fortified:!!site.fortified,rooms:b.rooms===undefined?{}:b.rooms,
+  facing:[x<=center[0]?1:-1,y<center[1]?1:-1],phase:Math.abs(x+y)%5 ,...b.style})
+ const ports=[...b.ports],abutments=[...b.abutments]
+ if(!seed.stone&&!ports.length)return seed
+ const r={...seed,ports,abutments}
+ if(!r.stone)check(!r.bend&&r.storeyHeight===5,'A raised crossing needs a straight plan with 5 m storeys.')
+ return require('./plan.cjs').solve(r).recipe
+}
+function plot(input){
+ check(input&&Array.isArray(input.rows)&&!input.kind,'Choose a grid plan recipe.')
+ const {cells,recipe,doors,levels}=require('./plan.cjs').solve(input)
+ const project=require('./bend.cjs').path({cells,recipe})
+ const points=cells.flatMap(([x,y])=>[[x,y],[x+1,y],[x,y+1],[x+1,y+1]].map(([i,j])=>project.map([2*i,-2*j])))
+ const core=levels[0].core
+ if(core?.gallery)for(const [x,y] of core.gallery.polygon)points.push([core.at[0]+x,core.at[1]+y])
+ if(core?.turret){
+  const {dx,dy}=core.turret
+  for(const k of [-3,3])points.push([core.at[0]+dx*(core.R+9)+dy*k,core.at[1]+dy*(core.R+9)-dx*k])
+ }
+ const min=[0,1].map(i=>Math.min(...points.map(p=>p[i]))),max=[0,1].map(i=>Math.max(...points.map(p=>p[i])))
+ const origin=levels[0].core?.at||min.map((v,i)=>(max[i]+v)/2)
+ const extent=min.map((v,i)=>(max[i]-v)/2+(recipe.stone?0:2))
+ const delta=min.map((v,i)=>(max[i]+v)/2-origin[i])
+ const half=levels[0].core?.half||extent
+ const offset=origin.map(v=>-v)
+ const entries=doors.map(e=>({side:['S','E','N','W'].indexOf(e.side),center:project.map(e.center).map((v,i)=>v+offset[i])}))
+ return {half,extent,delta,offset,entries,levelsSolved:levels}
+}
+function replaceDesign(site,id,design){
+ const r=structuredClone(site),i=r.nodes.findIndex(b=>b.id===id)
+ check(i>=0,'That site has been removed.')
+ const {at}=r.nodes[i]
+ if(design.kind==='building')design=toPlan(design)
+ const {ports,abutments,...plan}=design
+ plot(plan)
+ r.nodes[i]={id,at,type:plan.stone&&plan.type!=='plain'?plan.type:'plan',levels:plan.floors||1,plan}
+ if(plan.stone)r.nodes[i].rooms=plan.rooms||{}
+ return r
+}
+function layout(input){
+ check(input?.kind==='campus'&&input.version===1,'Expected a version 1 campus recipe.')
+ const recipe=JSON.parse(JSON.stringify(input))
+ const {nodes,links,name,palette,sweep,gardens}=recipe
+ check(typeof name==='string'&&name.trim()&&name.length<=64,'Choose a name up to 64 characters.')
+ check(typeof palette==='string'&&Object.hasOwn(palettes,palette)&&between(sweep,0,100)&&typeof gardens==='boolean','Check the palette, sweep and gardens.')
+ check(Array.isArray(nodes)&&between(nodes.length,1,48)&&Array.isArray(links)&&links.length<=96,'Use 1–48 buildings and up to 96 connections.')
+ const blocks=[],paths=[],ids=new Map()
+ for(const n of nodes){
+  check(n&&typeof n.id==='string'&&/^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/.test(n.id)&&!ids.has(n.id),'Use distinct building IDs starting with a letter.')
+  check((types.includes(n.type)||n.type==='plan')&&Array.isArray(n.at)&&n.at.length===2&&n.at.every(v=>between(v,-200,200)&&v%2===0),n.id+' needs a building type and a position on the 2 m grid.')
+  if(n.type==='plan')check(n.plan,'Choose a plan for '+n.id+'.')
+  const seed=n.plan||toPlan({name:n.id,type:n.type,floors:n.levels,palette,rooms:n.rooms??{},sweep,...n.style})
+  if(n.rooms===null)throw Error('Choose valid rooms for '+n.id+'.')
+  const site=plot(seed)
+  if(n.style)check(Object.keys(n.style).every(k=>['name','facing','phase','cover','trim','trimWidth','carving','shade','glazing','overrides','palette','sweep','fortified',...Object.keys(require('./tower-profile.cjs').options)].includes(k)),'Invalid building style.')
+  n.levels=seed.floors||1
+  check(between(n.levels,1,12),n.id+' needs a valid storey count.')
+  const b={...n,...site,ports:new Set(),abutments:new Set()}
+  for(const a of blocks)check(!overlaps(a,b,3),a.id+' and '+b.id+' need more space.')
+  blocks.push(b);ids.set(n.id,b)
+ }
+ for(const l of links){
+  check(l&&ways.includes(l.type)&&ids.has(l.from)&&ids.has(l.to)&&l.from!==l.to,'Choose two different buildings and a connection type.')
+  let a=ids.get(l.from),b=ids.get(l.to)
+  const k=+(a.at[0]===b.at[0]),t=1-k
+  check(a.at[t]===b.at[t],'Connections need buildings in one row or column.')
+  if(a.at[k]>b.at[k])[a,b]=[b,a]
+  const {type}=l,bridge=type==='bridge',wing=type==='wing',wall=type==='wall'
+  if(!bridge&&!wing)l.levels=1
+  const floor=bridge?l.levels:wall?1:0,count=wing?l.levels:1
+  const max=Math.min(a.levels,b.levels)
+  check(between(l.levels,1,12)&&floor+count<=max,a.id+' to '+b.id+' needs a lower link or taller buildings.')
+  for(const [o,s] of [[a,k+1],[b,(k+3)%4]]){
+   check(!o.ports.has(s+'-used'),o.id+' already has a link on this side.')
+   o.ports.add(s+'-used')
+   if(type==='path'&&o.plan&&!o.plan.stone){o.ports.delete(s+'-used');continue}
+   check(!o.plan?.bend,'Choose a straight plan for this crossing.')
+   if(floor+count>1)check((o.plan?.storeyHeight??5)===5,'A raised crossing needs 5 m storeys.')
+   if(!wall&&type!=='path')o.abutments.add(s+'-'+(floor+count))
+   for(let i=floor;i<floor+count;i++)o.ports.add(s+'-'+i)
+  }
+  // A paved walk runs to an existing threshold, clear of its step.
+  function span(o,side,sign){
+   if(type!=='path'||!o.plan||o.plan.stone){
+    const {contact}=require('./masonry.cjs')
+    const seats=Array.from({length:count},(_,i)=>contact(o.levelsSolved,side,floor+i))
+    check(seats.every(q=>q.fits&&q.distance===seats[0].distance),o.id+' needs a centred wall at every linked floor.')
+    return seats[0].distance
+   }
+   const door=o.entries.find(d=>d.side===side&&Math.abs(d.center[t])<.01&&Math.abs(d.center[k]*sign-o.half[k]+2)<.01)
+   check(door,'Place a centred ground door on the facing wall of '+o.id+'.')
+   return door.center[k]*sign+1.1
+  }
+  const start=a.at[k]+span(a,k+1,1),end=b.at[k]-span(b,(k+3)%4,-1),L=end-start
+  check(L>=4,'Leave 4 m clear for the connection.')
+  const at=a.at.slice(),half=[wing?3.35:2.24,wing?3.35:2.24]
+  at[k]=(start+end)/2;half[k]=L/2
+  const path={at,half,k,L,type,floor,count,id:a.id+'~'+b.id}
+  for(const o of [...blocks,...paths])if(o!==a&&o!==b)check(!overlaps(o,path),path.id+' would intersect '+o.id+'.')
+  paths.push(path)
+ }
+ const lo=[0,1].map(k=>Math.min(...blocks.map(n=>centre(n,k)-radius(n,k)))-9)
+ const hi=[0,1].map(k=>Math.max(...blocks.map(n=>centre(n,k)+radius(n,k)))+9)
+ const center=lo.map((v,i)=>(v+hi[i])/2)
+ for(const b of blocks){
+  delete b.levelsSolved
+  b.design=designFor(recipe,b,center)
+ }
+ return {recipe,blocks,paths,lo,hi,center}
+}
+function compileCampus(input){
+ const {recipe,blocks,paths,lo,hi,center}=layout(input)
+ const out=assembly(recipe)
+ const {plan,surfaces,components,decks,wells,rooms,lamps,K,deck,put}=out
+ const span=lo.map((v,i)=>hi[i]-v)
+ out.group('Site')
+ // A stair turret off to one side can extend past the gate. Test
+ // the approach itself, keeping the causeway aligned to its arch.
+ const gate=blocks.find(n=>{
+  if(n.type!=='gate'||n.ports.has('0-used'))return false
+  const south=centre(n,1)-radius(n,1),depth=south-lo[1]
+  const approach={at:[n.at[0],south-depth/2],half:[4,depth/2]}
+  return ![...blocks,...paths].some(o=>o!==n&&o.type!=='bridge'&&overlaps(o,approach))
+ })
+ put('Island','Cliff',...center,0,0,()=>K.island(span[0]/2,span[1]/2,gate?gate.at[0]-center[0]:null))
+ if(gate)put('Island','Viaduct',gate.at[0],lo[1]+1,0,0,()=>K.causeway(44))
+ const pools=new Map(),plots=[]
+ for(const b of blocks){
+  const r=b.design,grid=!r.stone
+  const style=JSON.stringify([r.stone,r.palette,r.curve,r.cover,r.trim,r.trimWidth,r.carving,r.glazing,r.pitch])
+  if(!pools.has(style))pools.set(style,{pool:{},suffix:pools.size?'@style'+pools.size:''})
+  const {pool,suffix}=pools.get(style)
+  const d=require('./plan.cjs').compile(r,pool)
+  const [dx,dy]=b.at.map((v,i)=>v+(b.offset?.[i]||0)),dz=grid&&!r.ports?.length?.30:0
+  const shift=([x,y,...rest])=>[x+dx,y+dy,...rest]
+  for(const [i,[group,key,x,y,z,turn]] of d.plan.entries()){
+   if(group==='Street')continue
+   const layer=group.replace(/^Floor/,'Deck')
+   const shared=pool[key]===d.surfaces[key]
+   const name=key+(grid||d.outline==='grid'?'@site'+b.id:shared?suffix:'@building'+b.id)
+   surfaces[name]??=d.surfaces[key]||require('../models/local-meshes.json')[key]
+   const c=d.components[i]
+   const open=grid&&/Door$/.test(c.kind)
+   plan.push([layer,name,x+dx,y+dy,z+dz,turn+(open?90:0)])
+   components.push({...c,layer,id:b.id+'/'+c.id})
+  }
+  if(grid||d.outline==='grid')plots.push({b,d,dx,dy,dz})
+  for(const [from,to] of [[d.decks,decks],[d.wells,wells],[d.rooms,rooms]])
+   for(const item of from||[])to.push({...item,id:b.id,at:shift(item.at)})
+  for(const lamp of d.lamps||[])lamps.push(shift(lamp))
+ }
+ for(const {at:[x,y],half,k,L,type,floor,count,id} of paths){
+  out.group(id)
+  const a=k*90,n=Math.max(1,Math.round(L/5)),w=L/n
+  if(type==='path'){
+   put(0,'Walk@'+L,x,y,0,a,()=>K.shape(g=>{
+    g.box(0,0,-.156,L,2.32,.17,'efdfcb','Flags')
+    for(const s of [-1,1])g.box(0,s*1.19,-.105,L,.125,.134,K.trim)
+   }))
+   continue
+  }
+  for(let f=floor;f<floor+count;f++){
+   deck([x,y],half,f)
+   put(f,'Span@'+[type,L,floor],x,y,f*5,a,()=>K.run(type,L,floor*5))
+   for(let i=0;i<n;i++){
+    const u=(i+.5)*w-L/2,door=type==='wing'&&!f&&i===Math.floor(n/2)
+    if(type!=='wall'){
+     put(f,'Groin@'+[w,type==='wing',!i],x+u*(1-k),y+u*k,f*5,a,()=>K.shape(g=>vault(g,w,type==='wing',!i,K)))
+     lamps.push([x+u*(1-k),y+u*k,f*5+3.282,'warm',24])
+    }
+    for(const e of type==='wall'?[0]:[0,180])
+     put(f,'Gallery@'+[type,w,door],x+u*(1-k),y+u*k,f*5,a+e,()=>K.passage(type,w,door),e?-u:u)
+   }
+  }
+  if(type==='wall'&&L>=18&&recipe.fortified){
+   const sign=k?Math.sign(x-center[0])||1:Math.sign(center[1]-y)||1
+   put(0,'Watch',x+sign*k*3.36,y-sign*(1-k)*3.36,0,a+(sign<0?180:0),K.watch)
+  }
+  if(type!=='wall')put('Roof','Gable@'+[type,L],x,y,5*(floor+count),a,()=>K.runRoof(type,L))
+ }
+ out.group('Garden')
+ const hall=gate&&blocks.find(b=>['hall','keep'].includes(b.type)&&b.at[0]===gate.at[0])
+ if(hall){
+  const [x,y]=gate.at,start=y+6,L=hall.at[1]-hall.half[1]-start
+  const avenue={at:[x,start+L/2],half:[6,L/2]}
+  if(L>10&&![...paths,...blocks].some(o=>o.type!=='bridge'&&overlaps(avenue,o))){
+   put('Island','Processional',...avenue.at,0,0,()=>K.path(L))
+   for(const s of [-1,1])for(let j=0;j<4;j++)put('Island','Beacon',x+s*5.36,start+(j+.5)*L/4,0,0,K.beacon)
+  }
+ }
+ if(recipe.gardens){
+  const walkways=[...blocks,...paths.filter(p=>p.type!=='bridge')]
+  for(let x=lo[0]+5;x<hi[0]-3;x+=8)for(let y=lo[1]+5;y<hi[1]-3;y+=9){
+   if(gate&&Math.abs(x-gate.at[0])<9)continue
+   if(walkways.some(o=>overlaps(o,{at:[x,y],half:[3.6,3.6]})||
+    (Math.abs(o.at[0]-x)<3.7&&Math.abs(o.at[1]-y)<o.half[1]+9)||
+    (Math.abs(o.at[1]-y)<3.7&&Math.abs(o.at[0]-x)<o.half[0]+9)))continue
+   const v=Math.abs(x*13+y*43+Math.round(y*.4))%3
+   put('Garden','Fir@'+v,x,y,0,0,()=>K.garden(v))
+  }
+ }
+ const triangles=plan.reduce((a,[,p])=>a+surfaces[p].faces.length,0)
+ const heights=new Map()
+ for(const [name,m] of Object.entries(surfaces))heights.set(name,m.verts.reduce((h,v)=>Math.max(h,v[2]),0))
+ const peak=plan.reduce((h,[,name,,,z])=>Math.max(h,z+heights.get(name)),0)
+ const stats={staircases:plots.reduce((v,{d})=>v+d.flights.length*d.last,0)+wells.reduce((v,n)=>v+n.levels-1,0),buildings:blocks.length,connections:paths.length,bridges:paths.filter(p=>p.type==='bridge').length,modules:Object.keys(surfaces).length,triangles,span,peak:+peak.toFixed(1)}
+ const doc={recipe,plan,surfaces,components,decks,wells,rooms,lamps,stats,center,lo,hi,gate:gate?.at}
+ Object.defineProperty(doc,'plots',{value:plots})
+ Object.defineProperty(doc,'sites',{value:blocks.map(({id,half,extent,delta})=>({id,half,extent,delta}))})
+ return doc
+}
+module.exports={compileCampus,layout,types,ways,size,replaceDesign}

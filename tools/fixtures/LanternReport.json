@@ -1,0 +1,166 @@
+{
+  "family": "village",
+  "version": 1,
+  "name": "The Lantern Yard",
+  "rows": [
+    "..........",
+    "..........",
+    ".##.....##",
+    ".##.....##",
+    ".##.....##",
+    ".##.....##",
+    ".##.....##",
+    ".##.....##",
+    "..........",
+    ".........."
+  ],
+  "floors": 2,
+  "pitch": 48,
+  "curve": 20,
+  "bow": 0,
+  "bias": 0,
+  "wonk": 0,
+  "jetty": 0,
+  "jetties": [],
+  "bridges": [
+    {
+      "floor": 1,
+      "width": 3,
+      "style": "stone",
+      "at": [
+        3,
+        4
+      ],
+      "axis": "X",
+      "length": 5
+    },
+    {
+      "floor": 1,
+      "width": 1,
+      "style": "stone",
+      "at": [
+        3,
+        3
+      ],
+      "axis": "X",
+      "length": 5
+    }
+  ],
+  "bend": 0,
+  "bendAxis": "X",
+  "relative": false,
+  "front": "S",
+  "loft": false,
+  "bays": [
+    [
+      0,
+      2,
+      7,
+      "S",
+      "door"
+    ],
+    [
+      0,
+      8,
+      7,
+      "S",
+      "window"
+    ],
+    [
+      0,
+      1,
+      7,
+      "S",
+      "window"
+    ],
+    [
+      1,
+      1,
+      7,
+      "S",
+      "brace"
+    ],
+    [
+      1,
+      2,
+      7,
+      "S",
+      "oriel"
+    ],
+    [
+      1,
+      8,
+      7,
+      "S",
+      "window"
+    ]
+  ],
+  "stair": "auto",
+  "dormers": [],
+  "gables": [
+    [
+      2,
+      7,
+      "S"
+    ],
+    [
+      2,
+      2,
+      "N"
+    ]
+  ],
+  "hearths": [
+    [
+      0,
+      2,
+      2,
+      "N"
+    ]
+  ],
+  "turrets": [],
+  "roofStyles": [],
+  "doorStyles": [],
+  "shutters": "open",
+  "lining": "plaster",
+  "skirting": true,
+  "ceiling": "boards",
+  "palette": "natural",
+  "storybook": false,
+  "windowShape": "square",
+  "masonry": "plain",
+  "carving": "plain",
+  "roofLift": 0,
+  "porch": "plain",
+  "postBend": 0,
+  "braceBend": 0,
+  "beamBend": 0,
+  "timberVariation": 0,
+  "sillDepth": 18,
+  "glazing": "open",
+  "dressing": "plain",
+  "shade": 100,
+  "overrides": {
+    "Window/1/5/6/S": {
+      "windowShape": "round",
+      "masonry": "dressed"
+    },
+    "ArchFrame/0/2/7/S": {
+      "porch": "gable"
+    },
+    "Window/1/7/7/S": {
+      "windowShape": "arch",
+      "dressing": "ivy"
+    },
+    "Window/1/8/7/S": {
+      "windowShape": "arch",
+      "dressing": "ivy"
+    },
+    "Oriel/1/2/7/S": {
+      "dressing": "flowers"
+    }
+  },
+  "postWidth": 23,
+  "studWidth": 15,
+  "joistWidth": 11,
+  "girderWidth": 24
+}

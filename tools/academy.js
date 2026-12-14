@@ -1,0 +1,520 @@
+import * as T from 'three'
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+import {assemble,instance,relief,prepare,dispose,download} from './surface.js'
+import {compileCampus,layout,size,replaceDesign,ways} from './campus.cjs'
+import {names as footprints} from './masonry.cjs'
+import {uses} from './campus-rooms.cjs'
+import {world} from './campus-stair.cjs'
+import {navigation} from './campus-walk.cjs'
+import {move} from './campus-edit.cjs'
+import vespercourt from '../examples/campuses/VesperCourt.json'
+import highmere from '../examples/campuses/Highmere.json'
+import asterfell from '../examples/campuses/Asterfell.json'
+import greyhaven from '../examples/campuses/Greyhaven.json'
+import gloamkeep from '../examples/campuses/Gloamkeep.json'
+
+const presets={asterfell,highmere,gloamkeep,greyhaven,vespercourt,blank:{...asterfell,name:'New campus',nodes:[{id:'Heart',at:[0,0],levels:4,type:'spire'}],links:[]}}
+const $=id=>document.getElementById(id),map=$('map'),canvas=document.querySelector('canvas')
+const names={path:'Paved walk',...footprints,wing:'Teaching wing',wall:'Curtain wall',bridge:'Skybridge',arcade:'Cloister'}
+const clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),copy=structuredClone
+let pending,doc,model,recipe,nav,selected,tool='',preset=Object.hasOwn(presets,location.hash.slice(1))?location.hash.slice(1):'asterfell'
+let undo=[],redo=[],view='orbit',roofs=true,cut=false,dusk=false,slice=0,person=null,drag=null,look=null
+let dirty=true,guide=[]
+const down=new Set(),scene=new T.Scene(),cam=new T.PerspectiveCamera(43,1,.17,1900)
+const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
+renderer.toneMapping=T.ACESFilmicToneMapping
+const controls=new OrbitControls(cam,canvas)
+controls.maxPolarAngle=Math.PI*.496;controls.minDistance=.8;controls.maxDistance=660
+controls.addEventListener('change',()=>dirty=true)
+const sky=new T.HemisphereLight(),sun=new T.DirectionalLight(),lamp=new T.PointLight(0xffc583,0,20)
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00016;sun.shadow.normalBias=.035
+const lamps=Array.from({length:4},()=>new T.PointLight(0xffc275,0,7.6))
+scene.add(sky,sun,sun.target,lamp,...lamps)
+function lightRoom(){
+ if(!person){for(const l of lamps)l.intensity=0;return}
+ const {x,y,z}=person
+ const near=doc.lamps.map(a=>[Math.hypot(x-a[0],y-a[1],z+1.64-a[2]),a]).filter(([d,a])=>d<10&&Math.abs(a[2]-z-1.66)<3.86).sort((a,b)=>a[0]-b[0])
+ lamps.forEach((l,j)=>{
+  if(!near[j]){l.intensity=0;return}
+  const [d,[u,v,h,t,power]]=near[j]
+  l.position.set(u,h,-v);l.color.set(t==='warm'?0xffb86a:0x54dfff)
+  l.intensity=power*Math.min(1,(10-d)/4)
+ })
+}
+const horizon=new T.Mesh(new T.SphereGeometry(1520,32,16),new T.ShaderMaterial({
+ side:T.BackSide,depthWrite:false,uniforms:{noon:{value:1}},
+ vertexShader:'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec3 dir; uniform float noon;
+ void main(){
+  vec3 d=normalize(dir);
+  vec3 haze=mix(vec3(.25,.13,.22),vec3(.89,.85,.75),noon);
+  vec3 high=mix(vec3(.014,.025,.093),vec3(.081,.292,.63),noon);
+  vec3 c=mix(haze,high,smoothstep(-.09,.64,d.y));
+  c+=vec3(1.,.72,.45)*pow(max(0.,dot(d,normalize(vec3(1.,.54,.79)))),12.)*.39;
+  gl_FragColor=vec4(c,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }`
+}))
+horizon.renderOrder=-2;scene.add(horizon)
+const lake=new T.Mesh(new T.PlaneGeometry(2400,2400),new T.MeshStandardMaterial({color:0x295474,roughness:.34}))
+lake.position.y=-19.94;lake.rotation.x=-Math.PI/2;lake.receiveShadow=true;scene.add(lake)
+const region=new T.Group()
+scene.add(region)
+for(let i=0;i<66;i++){
+ const t=i*2.4,r=335+81*Math.cos(3*i),h=18+31*Math.sin(3.7*i)
+ const rock=new T.Mesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({color:0x547088,flatShading:true}))
+ rock.scale.set(104,46+h,87)
+ rock.position.set(Math.sin(t)*r,-38,Math.cos(t)*r)
+ region.add(rock)
+}
+function light(){
+ const [x,y]=doc.center,s=Math.max(...doc.stats.span,100)
+ sky.color.set(dusk?0x92b4ff:0xfff7ef);sky.groundColor.set(dusk?0x72475a:0xbdc8e9);sky.intensity=dusk?1.13:1.44
+ sun.position.set(x+s,s*1.14,s*.79-y);sun.target.position.set(x,8,-y)
+ sun.intensity=dusk?1.43:3.19;sun.color.set(dusk?0xb3c2ff:0xffe1bb)
+ const k=s*.91
+ Object.assign(sun.shadow.camera,{left:-k,right:k,top:k,bottom:-k,near:.1,far:s*4})
+ sun.shadow.camera.updateProjectionMatrix()
+ region.position.set(x,0,-y);region.scale.setScalar(Math.max(1,s/174))
+ horizon.material.uniforms.noon.value=+!dusk
+ const tint=dusk?0x465779:0xb7d4e5
+ scene.background=new T.Color(tint);scene.fog=new T.Fog(tint,s*1.41,Math.max(374,s*3.31))
+ renderer.toneMappingExposure=dusk?1.03:1.04
+ renderer.shadowMap.needsUpdate=true;dirty=true
+ $('dusk').classList.toggle('on',dusk)
+}
+function resize(){
+ const w=canvas.clientWidth,h=canvas.clientHeight
+ renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true
+}
+new ResizeObserver(resize).observe(canvas)
+function node(){return recipe.nodes.find(n=>n.id===selected)}
+function pick(id){
+ selected=id;tool='';drag=null
+ paint();inspector();hint()
+}
+const label=id=>id.replace(/([a-z])([A-Z])/g,'$1 $2').replaceAll('_',' ')
+function inspector(){
+ const n=node(),l=recipe.links[selected],o=n||l
+ $('selected').textContent=n?label(n.id):label(l.from)+' → '+label(l.to)
+ $('tag').textContent=n?'Building':'Connection'
+ $('design').hidden=!n;$('connection').hidden=!!n
+ $('kind').innerHTML=ways.map(t=>'<option value="'+t+'">'+names[t]+'</option>').join('')
+ $('kind').value=o.type
+ const fixed=n||['wall','arcade','path'].includes(o.type)
+ $('height').hidden=fixed
+ $('height').firstElementChild.textContent=o.type==='bridge'?'Level':'Storeys'
+ $('level').min=n?2:1;$('level').value=o.levels
+ $('rooms').hidden=!n||!doc.rooms.some(room=>room.id===n.id)
+ if(!$('rooms').hidden){
+  const f=$('storey').dataset.id===n.id?Math.min(+$('storey').value,n.levels-1):0
+  $('storey').dataset.id=n.id
+  $('storey').innerHTML=Array.from({length:n.levels},(_,i)=>'<option value="'+i+'">'+(i?'Level '+i:'Ground')+'</option>').join('')
+  $('storey').value=f;describe()
+ }
+ const half=n?layout(recipe).blocks.find(b=>b.id===n.id).extent:null
+ $('metric').textContent=n?half[0]*2+' × '+half[1]*2+' m  ·  '+n.at.join(', ')+' m':layout(recipe).paths[selected].L+' m span · '+(o.type==='bridge'?o.levels*5+' m above court':o.levels*5+' m high')
+ $('remove').disabled=!!n&&recipe.nodes.length===1
+ $('link').disabled=!n||recipe.nodes.length<2
+ $('palette').value=recipe.palette;$('sweep').value=recipe.sweep;$('amt').value=recipe.sweep+'%';$('gardens').checked=recipe.gardens;$('fortified').checked=!!recipe.fortified
+ $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
+ $('preset').value=preset||'custom'
+}
+function describe(){
+ const n=node(),room=doc.rooms.find(r=>r.id===n.id&&r.f===+$('storey').value)
+ $('roomName').textContent=room?uses[room.use]:''
+}
+$('storey').onchange=describe
+const studios=new Map()
+$('design').onclick=()=>{
+ const b=layout(recipe).blocks.find(o=>o.id===selected)
+ const tab=window.open('Plan.html#design='+encodeURIComponent(JSON.stringify(b.design)),'_blank')
+ if(tab)studios.set(tab,{id:b.id,original:JSON.stringify(node())})
+ else hint('Allow this page to open Plan Studio in a new tab.')
+}
+addEventListener('message',event=>{
+ const ref=studios.get(event.source)
+ if(!ref||event.origin!==(location.protocol==='file:'?'null':location.origin)||event.data?.action!=='placeDesign')return
+ const {id,original}=ref
+ let message
+ try{
+  const current=recipe.nodes.find(n=>n.id===id)
+  if(!current||original!==JSON.stringify({...current,at:JSON.parse(original).at}))throw Error('This site changed. Open its current design before applying edits.')
+  const r=replaceDesign(recipe,id,event.data.design)
+  change(r,id,false,preset,true)
+  ref.original=JSON.stringify(node())
+  message='Updated '+label(id)+' in Layout.'
+ }catch(e){message=e.message}
+ event.source.postMessage({action:'placed',message},location.protocol==='file:'?'*':location.origin)
+ hint(message)
+})
+$('importPlan').onclick=()=>$('planFile').click()
+$('planFile').onchange=async e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ e.target.value=''
+ try{
+  const p=JSON.parse(await file.text())
+  const r=replaceDesign({ ...recipe,nodes:[...recipe.nodes,{id:'Pending',at:[0,0]}]},'Pending',p)
+  pending=r.nodes.at(-1)
+  tool='add';hint('Click a free site to place '+(p.name||'the building')+'.')
+ }catch(e){hint(e.message)}
+}
+function hint(msg=''){
+ $('note').textContent=msg||(tool==='add'?'Click open ground to place a tower. Esc cancels.':tool==='link'?'Choose a second building in the same row or column.':'Drag a building to move its connected row or column. Select a line to edit the crossing.')
+ $('note').classList.toggle('error',!!msg)
+ for(const id of ['link','add'])$(id).classList.toggle('on',tool===id)
+ map.classList.toggle('place',!!tool)
+}
+function paint(r=recipe){
+ if(!drag){
+  const [x,y]=doc.center,w=Math.max(...doc.stats.span,64)+32
+  map.setAttribute('viewBox',[x-w/2,-y-w/2,w,w].join(' '))
+ }
+ const plots=new Map(doc.sites.map(b=>[b.id,b]))
+ const irregular=new Set(doc.plots.map(({b})=>b.id))
+ const blocks=new Map(r.nodes.map(n=>[n.id,n.at]))
+ let svg='<defs><pattern id="grid" patternUnits="userSpaceOnUse" width="10" height="10"><path d="M0 10V0H10" stroke="#c9d2bf" stroke-width=".48" fill="none"/></pattern></defs><rect x="-600" y="-600" width="1200" height="1200" fill="url(#grid)"/>'
+ for(const [i,l] of r.links.entries()){
+  const [x,y]=blocks.get(l.from),[u,v]=blocks.get(l.to),d='M'+x+' '+(-y)+'L'+u+' '+(-v)
+  const color=i===selected?'#bd5924':l.type==='bridge'?'#be893b':l.type==='wall'?'#787a72':'#719180'
+  svg+='<g data-link="'+i+'"><title>'+l.from+' – '+l.to+'</title><path class="track" d="'+d+'" stroke="'+color+'" stroke-width="'+(l.type==='wing'?5:3.6)+'" '+(l.type==='bridge'?'stroke-dasharray="3.4 1.25"':'')+'/><path d="'+d+'" stroke="transparent" stroke-width="7"/></g>'
+ }
+ for(const {at:[x,y],type,id,levels} of r.nodes){
+  const site=plots.get(id)
+  const [w,h]=site?.half||size(type),rect=irregular.has(id)||['plan','keep','hall','gate'].includes(type),active=id===selected
+  svg+='<g data-node="'+id+'" transform="translate('+x+' '+(-y)+')"><title>'+label(id)+'</title>'
+  const decks=doc.decks.filter(d=>d.id===id&&!d.floor&&d.polygon&&d.at[0]===blocks.get(id)[0]&&d.at[1]===blocks.get(id)[1])
+  const poly=d=>'<polygon points="'+d.polygon.map(([u,v])=>[u,-v]).join(' ')+'"'
+  const shape=decks.length?poly(decks[0]):rect?'<rect x="'+(-w)+'" y="'+(-h)+'" width="'+w*2+'" height="'+h*2+'" rx="1"':'<circle r="'+w+'"'
+  if(site&&(decks.length<2||doc.decks.some(d=>d.id===id&&!d.floor&&!d.polygon))&&site.extent.some((v,i)=>v!==site.half[i])){
+   const [a,b]=site.extent,[dx,dy]=site.delta
+   svg+='<rect x="'+(dx-a)+'" y="'+(-dy-b)+'" width="'+a*2+'" height="'+b*2+'" rx="1" fill="#ceded2" stroke="#668478" stroke-width=".54"/>'
+  }
+  for(const d of doc.decks.filter(d=>d.id===id&&d.floor&&d.polygon&&d.gallery))svg+=poly(d)+' fill="#f4c491" stroke="#935b21" stroke-width=".84"/>'
+  for(const d of decks.slice(1))svg+=poly(d)+' fill="#d2decc" stroke="#275849" stroke-width=".85"/>'
+  svg+=shape+' class="tile" fill="'+(active?'#f2c477':rect?'#c2d8d3':'#e0e8d9')+'" stroke="'+(active?'#a85825':'#275849')+'" stroke-width="1.12"/><text fill="#23473b" y=".25">'+(type==='hall'?'Hall':type==='gate'?'G':levels)+'</text></g>'
+ }
+ map.innerHTML=svg
+ marker()
+}
+function marker(){
+ $('walker')?.remove()
+ if(!person)return
+ const {x,y,yaw}=person
+ map.insertAdjacentHTML('beforeend','<path id="walker" pointer-events="none" transform="translate('+x+' '+(-y)+') rotate('+yaw*180/Math.PI+')" d="M0 -5L3.6 3L0 1.7L-3.6 3Z" stroke="white" stroke-width=".8" fill="#b74418"/>')
+}
+function coord(e){
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse())
+ return [p.x,-p.y]
+}
+map.onpointerdown=e=>{
+ if(e.button!==0)return
+ const id=e.target.closest('[data-node]')?.dataset.node,line=e.target.closest('[data-link]')?.dataset.link
+ if(tool==='link'&&id){
+  if(id===selected)return pick(id)
+  const r=copy(recipe)
+  const grid=r.nodes.some(n=>[selected,id].includes(n.id)&&n.type==='plan')
+  r.links.push({from:selected,to:id,type:grid?'path':'arcade',levels:1})
+  return change(r,r.links.length-1)
+ }
+ if(id){
+  pick(id);drag={at:coord(e),start:node().at,p:e.pointerId}
+  map.setPointerCapture(e.pointerId)
+ }else if(tool==='add'){
+  const at=coord(e).map(v=>Math.round(v/2)*2)
+  for(let k=0;k<2;k++){
+   const near=recipe.nodes.find(n=>Math.abs(n.at[k]-at[k])<=2)
+   if(near)at[k]=near.at[k]
+  }
+  let i=1
+  while(recipe.nodes.some(n=>n.id===(pending?'Building':'Tower')+i))i++
+  const r=copy(recipe)
+  const id=(pending?'Building':'Tower')+i
+  if(r.nodes.some(n=>n.id===id))return hint('Choose another building ID.')
+  r.nodes.push({...pending||{type:'spire',levels:4},id,at})
+  if(change(r,id,true))pending=null
+ }else if(line!=null)pick(+line)
+}
+map.onpointermove=e=>{
+ if(!drag||drag.p!==e.pointerId)return
+ const p=coord(e)
+ drag.preview=move(recipe,selected,drag.start.map((v,i)=>v+p[i]-drag.at[i]))
+ paint(drag.preview)
+}
+map.onpointerup=e=>{
+ if(!drag||drag.p!==e.pointerId)return
+ const r=drag.preview;drag=null
+ if(r&&JSON.stringify(r)!==JSON.stringify(recipe))change(r,selected)
+ else paint()
+}
+map.onpointercancel=()=>{drag=null;paint()}
+function snapshot(){return {recipe,selected,preset}}
+function show(docNext,id,frame=false){
+ const next=assemble(docNext.recipe.name,docNext)
+ instance(next)
+ if(model){scene.remove(model);dispose(model)}
+ guide=[]
+ scene.add(next);model=next;doc=docNext;recipe=doc.recipe;nav=navigation(doc)
+ const {buildings,bridges,span,triangles,modules}=doc.stats
+ $('title').textContent=recipe.name
+ const sub=document.createElement('small')
+ sub.textContent=buildings+' buildings · '+bridges+' skybridges · '+span.join(' × ')+' m'
+ $('title').append(sub)
+ $('stats').textContent=modules+' meshes  /  '+triangles.toLocaleString()+' triangles'
+ $('hall').hidden=!recipe.nodes.some(n=>n.type==='hall');$('bridge').hidden=!bridges
+ $('gate').textContent=doc.gate?'Gate':'Walk'
+ const stops=[]
+ if(doc.wells.length)stops.push('stairs')
+ if(doc.wells.some(s=>s.turret))stops.push('turret')
+ if(recipe.links.some(l=>!['wall','path'].includes(l.type)))stops.push('vault')
+ stops.push(...new Set(doc.rooms.map(r=>r.use)))
+ $('dest').hidden=!stops.length
+ $('dest').innerHTML='<option value="">Walk to…</option>'+stops.map(k=>'<option value="'+k+'">'+(uses[k]||({stairs:'Staircase',turret:'Stair turret',vault:'Vaulted walk'})[k])+'</option>').join('')
+ pick(id??recipe.nodes[0].id)
+ light()
+ if(frame||person&&!nav.can(person.x,person.y,person.f))camera('orbit')
+ else {visibility();if(person)updatePerson()}
+}
+function change(r,id=selected,frame=false,next=preset,strict=false){
+ let d
+ try{d=compileCampus(r)}catch(e){paint();inspector();hint(e.message);if(strict)throw e;return false}
+ undo.push(snapshot());if(undo.length>60)undo.shift()
+ redo=[];preset=next;show(d,id,frame);return true
+}
+function historyStep(a,b){
+ if(!a.length)return
+ b.push(snapshot());const v=a.pop()
+ preset=v.preset;show(compileCampus(v.recipe),v.selected,true)
+}
+$('undo').onclick=()=>historyStep(undo,redo)
+$('redo').onclick=()=>historyStep(redo,undo)
+$('preset').onchange=e=>change(presets[e.target.value],null,true,e.target.value)
+$('reset').onclick=()=>change(presets[preset||'blank'],null,true,preset||'blank')
+for(const id of ['link','add'])$(id).onclick=()=>{pending=null;tool=tool===id?'':id;hint()}
+$('remove').onclick=()=>{
+ const r=copy(recipe)
+ if(node()){r.nodes=r.nodes.filter(n=>n.id!==selected);r.links=r.links.filter(l=>l.to!==selected&&l.from!==selected)}
+ else r.links.splice(selected,1)
+ change(r,r.nodes[0].id)
+}
+$('kind').onchange=$('level').onchange=()=>{
+ if(node())return
+ const r=copy(recipe),o=r.links[selected]
+ o.type=$('kind').value;o.levels=Math.max(1,+$('level').value)
+ change(r)
+}
+$('sweep').oninput=e=>$('amt').value=e.target.value+'%'
+$('sweep').onchange=e=>change({...recipe,sweep:+e.target.value})
+$('palette').onchange=e=>change({...recipe,palette:e.target.value})
+$('fortified').onchange=e=>change({...recipe,fortified:e.target.checked})
+$('pom').onchange=()=>{relief($('pom').checked);dirty=true}
+$('gardens').onchange=e=>change({...recipe,gardens:e.target.checked})
+function visibility(){
+ const max=Math.max(...recipe.nodes.map(n=>n.levels))-1
+ slice=clamp(slice,0,max)
+ for(const layer of model.children){
+  const key=layer.name
+  layer.visible=key==='Roof'?roofs&&!cut:key.startsWith('Deck')?!cut||+key.slice(4)<=slice:true
+ }
+ $('floor').textContent='Level '+(person?.f??slice)
+ $('roof').classList.toggle('on',roofs&&!cut);$('cut').classList.toggle('on',cut)
+ $('lower').disabled=person?!atCompass()||!person.f:!slice
+ $('higher').disabled=person?!(atCompass()?.levels>person.f+1):slice===max
+ renderer.shadowMap.needsUpdate=true;dirty=true
+}
+function atCompass(){return !guide.length&&person&&nav.station(person.x,person.y)}
+function updatePerson(){
+ const {x,y,f,yaw,pitch}=person
+ cam.position.set(x,person.z+1.68,-y)
+ cam.rotation.set(pitch,-yaw,0,'YXZ')
+ lamp.position.copy(cam.position)
+ lightRoom()
+ const station=atCompass()
+ $('lower').disabled=!station||!f;$('higher').disabled=!station||station.levels<=f+1
+ $('floor').textContent='Level '+f
+ $('help').textContent=guide.length?'Following stairs · WASD to take over · Esc to orbit':'Drag to look · WASD to walk · '+(station?'Q / E follow stairs at '+label(station.id):'Shift to run · Q / E at a compass')+' · Esc to orbit'
+ marker();dirty=true
+}
+function camera(mode,target){
+ view=mode;guide=[];person=null;down.clear();look=null;controls.enabled=false
+ const [x,y]=doc.center,s=Math.max(...doc.stats.span,45),peak=doc.stats.peak
+ for(const key of ['gate','orbit','hall','top','bridge'])$(key).classList.toggle('on',mode===key)
+ if(mode==='top'||mode==='orbit'){
+  const d=Math.max(s*(mode==='top'?1.49:1.22)/Math.min(cam.aspect,1.43),s*.88,peak*.96)/Math.tan(43*Math.PI/360)*.59
+  controls.target.set(x,mode==='top'?0:peak*.26,-y)
+  if(mode==='top')cam.position.set(x,d+peak*.49,-y+.01)
+  else cam.position.set(x+d*.344,peak*.26+d*.288,-y+d*.946)
+  cam.fov=43;cam.near=.17;controls.enabled=true;controls.update()
+  $('help').textContent='Drag to orbit · Scroll to zoom · Right-drag to pan · Click a building to select'
+ }else{
+  cut=false;roofs=true
+  let p=target
+  if(mode==='gate')p=doc.gate?{x:doc.gate[0],y:doc.lo[1]-10,f:0,pitch:.19}:visitPoint(recipe.nodes[0])
+  if(mode==='hall')p=visitPoint(recipe.nodes.find(n=>n.type==='hall'))
+  if(mode==='bridge'){
+   const path=layout(recipe).paths.find(p=>p.type==='bridge')
+   p=visitPoint(path)
+   p[path.k?'y':'x']-=path.L*.391
+   p.pitch=.185
+  }
+  person={yaw:0,pitch:0,...p,z:p.z??p.f*5}
+  cam.fov=74;cam.near=.042;canvas.focus()
+  updatePerson()
+ }
+ lamp.intensity=person?4.2:0;lightRoom()
+ $('title').hidden=!!person;cam.updateProjectionMatrix()
+ marker();visibility()
+}
+function visitPoint(o){
+ const [x,y]=o.at
+ if(doc.plots.some(p=>p.b.id===o.id))return nav.entry(o.id)
+ if(o.k!=null)return {x,y,f:o.floor,yaw:o.k?0:Math.PI/2}
+ const s=doc.wells.find(a=>a.id===o.id),f=o.id===selected?+$('storey').value:0
+ const use=doc.rooms.find(r=>r.id===o.id&&r.f===f).use
+ const yaw=use==='throne'&&o.type==='keep'?0:use==='council'?-.699:use==='chamber'?-1.01:-Math.PI/2
+ return {x,y,f,yaw:yaw+(s.sign<0?Math.PI:0),pitch:use==='throne'?.01:.081}
+}
+for(const id of ['orbit','top','hall','gate','bridge'])$(id).onclick=()=>camera(id)
+function visit(key){
+ if(key==='vault'){
+  const paths=layout(recipe).paths,p=paths.find(a=>a.type==='wing')||paths.find(a=>!['wall','path'].includes(a.type))
+  if(!p)return false
+  const pt=visitPoint(p)
+  pt[p.k?'y':'x']-=p.L*.37
+  pick(paths.indexOf(p));camera('visit',{...pt,pitch:.18});return true
+ }
+ const stair=key==='stairs'||key==='turret'
+ const r=doc.rooms.find(r=>r.use===key&&r.id.toLowerCase()===key)||doc.rooms.find(r=>r.use===key&&['Keep','Zenith'].includes(r.id))||doc.rooms.find(r=>r.use===key)
+ const s=key==='turret'?doc.wells.find(a=>a.id===selected&&a.turret)||doc.wells.find(a=>a.turret):stair?doc.wells.find(a=>['Keep','Zenith'].includes(a.id))||doc.wells[0]:r&&doc.wells.find(a=>a.id===r.id)
+ if(!s)return false
+ const [x,y]=world(s,(s.x0+s.x1)/2,s.y0-(s.turret?.83:1.54))
+ pick(s.id);$('storey').value=stair?0:r.f;describe()
+ camera('visit',stair?{x,y,f:0,yaw:s.turret?Math.atan2(s.turret.dx,s.turret.dy):s.sign===1?0:Math.PI,pitch:.27}:visitPoint(node()))
+ return true
+}
+$('dest').onchange=e=>{visit(e.target.value);e.target.value=''}
+$('focus').onclick=()=>camera('visit',visitPoint(node()||layout(recipe).paths[selected]))
+$('dusk').onclick=()=>{dusk=!dusk;light()}
+$('roof').onclick=()=>{if(cut)roofs=true;else roofs=!roofs;cut=false;visibility()}
+$('cut').onclick=()=>{if(person)camera('orbit');cut=!cut;visibility()}
+function step(direction){
+ if(person){
+  const n=atCompass()
+  if(!n)return
+  guide=nav.route(n,person.f,direction)
+  canvas.focus()
+  updatePerson()
+ }else{slice+=direction;cut=true}
+ visibility()
+}
+$('higher').onclick=()=>step(1);$('lower').onclick=()=>step(-1)
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen()
+let cursor
+canvas.addEventListener('pointerdown',e=>{
+ cursor=[e.clientX,e.clientY]
+ if(person){guide=[];canvas.setPointerCapture(e.pointerId);look=cursor}
+})
+canvas.addEventListener('pointermove',e=>{
+ if(!look||!person)return
+ person.yaw-=(e.clientX-look[0])*.004
+ person.pitch=clamp(person.pitch-(e.clientY-look[1])*.004,-1.49,1.49)
+ look=[e.clientX,e.clientY];updatePerson()
+})
+canvas.addEventListener('pointercancel',()=>look=null)
+canvas.addEventListener('pointerup',e=>{
+ look=null
+ if(person||!cursor||Math.hypot(cursor[0]-e.clientX,cursor[1]-e.clientY)>4)return
+ const r=new T.Raycaster(),b=canvas.getBoundingClientRect()
+ r.setFromCamera({x:2*(e.clientX-b.left)/b.width-1,y:1-2*(e.clientY-b.top)/b.height},cam)
+ const hit=r.intersectObjects(model.children.filter(l=>l.visible),true)[0]
+ if(!hit)return
+ const d=hit.object.userData
+ const key=(d.ids?.[hit.instanceId]||d.component||'').split('/')[0]
+ if(recipe.nodes.some(n=>n.id===key))pick(key)
+ else{
+  const i=layout(recipe).paths.findIndex(p=>p.id===key)
+  if(i!==-1)pick(i)
+ }
+})
+window.addEventListener('keydown',e=>{
+ if($('editor').open||e.target.matches('input,textarea,select'))return
+ const k=e.key.toLowerCase()
+ if(k==='escape'){tool='';hint();if(person)camera('orbit')}
+ if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();return}
+ if(person){
+  if(!e.repeat&&['q','e'].includes(k))step(k==='q'?-1:1)
+  if(['w','a','s','d','shift'].includes(k)){guide=[];down.add(k)}
+ }
+})
+window.addEventListener('keyup',e=>down.delete(e.key.toLowerCase()))
+window.addEventListener('blur',()=>{down.clear();look=null})
+let last=0
+function tick(now){
+ const dt=Math.min(guide.length?.6:.09,(now-last)*.001);last=now
+ if(person&&guide.length){
+  let budget=dt*3.85
+  while(guide.length&&budget>0){
+   const [x,y]=guide[0],dx=x-person.x,dy=y-person.y,d=Math.hypot(dx,dy)
+   if(d<1e-6){guide.shift();continue}
+   const t=Math.min(.085,budget,d)
+   const angle=Math.atan2(dx,dy)-person.yaw,prev=person.z
+   if(!nav.move(person,person.x+t*dx/d,person.y+t*dy/d)){guide=[];break}
+   person.yaw+=Math.atan2(Math.sin(angle),Math.cos(angle))*Math.min(1,2.9*t)
+   person.pitch+=((person.z-prev)/t*.61-.087-person.pitch)*Math.min(1,t*2)
+   budget-=t
+  }
+  updatePerson()
+ }
+ if(person&&down.size){
+  const u=down.has('d')-down.has('a'),v=down.has('w')-down.has('s'),c=Math.cos(person.yaw),s=Math.sin(person.yaw)
+  const m=dt*(down.has('shift')?10:4)/Math.max(1,Math.hypot(u,v)),n=Math.ceil(m/.105)||1
+  for(let i=0;i<n;i++){
+   const x=person.x+m*(v*s+u*c)/n,y=person.y+m*(v*c-u*s)/n
+   nav.move(person,x,person.y)
+   nav.move(person,person.x,y)
+  }
+  updatePerson()
+ }
+ if(dirty){horizon.position.copy(cam.position);renderer.render(scene,cam);dirty=false}
+ requestAnimationFrame(tick)
+}
+$('recipe').onclick=()=>{$('json').value=JSON.stringify(recipe,null,2);$('error').textContent='';$('editor').showModal()}
+$('close').onclick=()=>$('editor').close()
+$('apply').onclick=()=>{
+ try{change(JSON.parse($('json').value),null,true,null,true);$('editor').close()}
+ catch(e){$('error').textContent=e.message}
+}
+$('save').onclick=async()=>{
+ try{const d=compileCampus(JSON.parse($('json').value));await download(d.recipe.name,d.recipe,'json',d)}
+ catch(e){$('error').textContent=e.message}
+}
+$('export').onclick=async()=>{
+ $('export').disabled=true;$('export').textContent='Exporting…'
+ try{await download(recipe.name,recipe,'glb',doc)}catch(e){$('warning').textContent=e.message}
+ finally{$('export').disabled=false;$('export').textContent='↓ Export GLB'}
+}
+async function start(){
+ await prepare();resize()
+ let input=presets[preset]
+ if(location.hash.startsWith('#place=')){
+  input=replaceDesign(presets.blank,'Heart',JSON.parse(decodeURIComponent(location.hash.slice(7))))
+  preset=null
+ }
+ show(compileCampus(input),null,true)
+ $('load').remove();$('export').disabled=false
+ window.AlderwickCampus={
+  read:()=>copy(recipe),design:id=>copy(layout(recipe).blocks.find(b=>b.id===id)?.design),compile:compileCampus,apply:r=>change(r,null,true,null,true),
+  visit,position:()=>copy(person),select:id=>{
+   if(!recipe.nodes.some(n=>n.id===id)&&!(Number.isInteger(id)&&recipe.links[id]))throw Error('Unknown building or connection.')
+   pick(id)
+  }
+ }
+ const destination=new URLSearchParams(location.search).get('visit')
+ if(destination)visit(destination)
+ requestAnimationFrame(tick)
+}
+start().catch(e=>{$('load').textContent=e.message;console.error(e)})

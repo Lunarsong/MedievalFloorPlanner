@@ -1,0 +1,85 @@
+const {resolve}=require('node:path')
+const {chromium}=require(resolve(process.env.DEPS||'node_modules','playwright'))
+const validator=require(resolve(process.env.DEPS||'node_modules','gltf-validator'))
+const assert=require('node:assert/strict'),fs=require('node:fs')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+ try{
+  const p=await browser.newPage({viewport:{width:1440,height:960}})
+  p.setDefaultTimeout(120000)
+  const errors=[]
+  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+  p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,120))})
+  p.on('request',r=>{if(/^http/.test(r.url()))errors.push(r.url())})
+  await p.goto(require('node:url').pathToFileURL(resolve('Academy.html')).href)
+  await p.waitForSelector('#export:enabled')
+  const read=()=>p.evaluate(()=>AlderwickCampus.read())
+  const at=()=>p.evaluate(()=>AlderwickCampus.position())
+  const shot=async name=>{
+   await p.waitForTimeout(670)
+   await p.screenshot({path:(process.env.CAPTURES?'previews':'tmp')+'/'+name+'.png'})
+   console.log(name)
+  }
+  await shot('Campus')
+  const orig=await read()
+  const box=await p.locator('[data-node="Belfry"]').boundingBox()
+  await p.mouse.move(box.x+10,box.y+10)
+  await p.mouse.down();await p.mouse.move(box.x,box.y+10,{steps:3});await p.mouse.up()
+  assert((await read()).nodes.find(n=>n.id==='Belfry').at[0]<-54)
+  await p.click('#undo');assert.deepEqual(await read(),orig)
+  await p.click('#bridge');assert.equal((await at()).f,5)
+  await shot('Skywalk')
+  await p.evaluate(()=>AlderwickCampus.select('Zenith'))
+  await p.click('#focus');await p.keyboard.press('e')
+  await p.waitForFunction(()=>AlderwickCampus.position().z>0)
+  await p.waitForFunction(()=>{const a=AlderwickCampus.position();return a.z===5&&Math.hypot(a.x,a.y-58)<.01})
+  assert.equal((await at()).f,1)
+  for(const [id,name] of [['library','Library'],['vault','VaultedWalk'],['alchemy','Laboratory'],['stairs','Stairwell']]){
+   await p.selectOption('#dest',id);await shot(name)
+  }
+  await p.keyboard.down('w')
+  try{await p.waitForFunction(()=>AlderwickCampus.position().z>.36)}finally{await p.keyboard.up('w')}
+  assert((await at()).z<2.6)
+  await p.click('#orbit')
+  const [studio]=await Promise.all([p.waitForEvent('popup'),p.click('#design')])
+  studio.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+  await studio.waitForSelector('#export:enabled')
+  assert.deepEqual(await studio.evaluate(()=>Alderwick.read()),await p.evaluate(()=>AlderwickCampus.design('Zenith')))
+  await studio.selectOption('#roomFloor','2')
+  await studio.selectOption('#roomUse','chamber')
+  await studio.click('#returnDesign')
+  await p.waitForFunction(()=>AlderwickCampus.read().nodes[0].rooms?.['2']==='chamber')
+  await studio.close()
+  assert.equal((await read()).nodes[0].rooms['2'],'chamber')
+  await p.click('#undo');assert.deepEqual(await read(),orig)
+  await p.click('#hall');await shot('Banquet')
+  await p.click('#gate')
+  const start=(await at()).y
+  await p.keyboard.down('w')
+  try{await p.waitForFunction(y=>AlderwickCampus.position().y>y+2.5,start,{timeout:90000})}
+  finally{await p.keyboard.up('w')}
+  await p.click('#orbit')
+  await p.selectOption('#palette','frost')
+  await p.click('#cut');await p.click('#higher')
+  await shot('CollegeSlice')
+  await p.click('#cut')
+  for (const [id,name] of [['highmere','Highmere College'],['greyhaven','Greyhaven Castle']]){
+   await p.selectOption('#preset',id)
+   await p.waitForSelector('#export:enabled')
+   assert.equal((await read()).name,name)
+  }
+  await p.selectOption('#preset','gloamkeep');await p.click('#dusk')
+  await shot('Keep')
+  for(const [id,name] of [['throne','Throne'],['chamber','Chamber'],['library','KeepLibrary']]){
+   await p.selectOption('#dest',id);await shot(name)
+  }
+  await p.click('#recipe');await p.fill('#json','{}');await p.click('#apply')
+  assert(await p.locator('#editor').isVisible())
+  await p.click('#close')
+  const [file]=await Promise.all([p.waitForEvent('download'),p.click('#export')])
+  const report=await validator.validateBytes(fs.readFileSync(await file.path()),{uri:'Keep.glb'})
+  console.log(report.issues.numErrors,report.issues.numWarnings,report.issues.messages.filter(m=>m.severity<2).slice(0,2))
+  assert.equal(report.issues.numErrors+report.issues.numWarnings,0)
+  assert.deepEqual(errors,[])
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

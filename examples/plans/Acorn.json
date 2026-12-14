@@ -1,0 +1,12 @@
+{
+  "version":1,"name":"Acorn Cottage",
+  "rows":["..........","..........","..........","...####...","...####...","...####...","...####...","..........","..........",".........."],
+  "floors":1,"pitch":47,"relative":true,"curve":81,"bow":91,"wonk":65,
+  "gables":[[4,6,"S"],[4,3,"N"]],"hearths":[[0,4,3,"N"]],
+  "palette":"clay","storybook":true,"postWidth":28,"studWidth":19,"lining":"panels",
+  "doorStyles":[[4,6,"S","round"]],
+  "postBend":3,"braceBend":21,"beamBend":6,"timberVariation":88,
+  "glazing":"amber","shutters":"none","dressing":"ivy",
+  "overrides":{"RoundFrame/0/4/6/S":{"porch":"gable"},"Window/0/3/6/S":{"dressing":"flowers"},"Post/0/6/-14":{"postBend":-6}},
+  "bays":[[0,4,6,"S","door"],[0,3,6,"S","window"],[0,6,6,"S","window"],[0,6,4,"E","oriel"]]
+}
