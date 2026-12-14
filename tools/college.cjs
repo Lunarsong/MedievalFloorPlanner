@@ -119,8 +119,16 @@ function kit(recipe,localGlass=()=>null){
      if(!grand&&r>.44&&!ornate){
       const h=spring-foot
       for(const s of [-1,1]){
-       line(x,spring-.65*h,x+s*r*.96,spring-.42*h,.033)
-       line(x,spring-.21*h,x+s*r*.96,spring-.42*h,.033)
+       // Fold the two arms of the diamond at the same cut. The ends
+       // are let into the central mullion and the point meets the jamb.
+       const mid=spring-.42*h,l=spring-.65*h,u=spring-.21*h
+       const t=.02673*Math.hypot(r,mid-l)/r,d=.02673*Math.hypot(r,u-mid)/r
+       const reach=1-(t+d)/(u-l),knee=l+t+(mid-l)*reach
+       const corners=[[x,l-t],[x+s*r,mid],[x,u+d],[x,u-d],[x+s*r*reach,knee],[x,l+t]]
+       for(const [i,j] of [[0,1],[1,2]]){
+        const poly=[corners[i],corners[j],corners[5-j],corners[5-i]]
+        prism(s>0?poly:poly.reverse(),y+.1235,.033,shade,iron)
+       }
       }
       if(!real)star(x,y+.025,spring-.42*h,.152)
      }

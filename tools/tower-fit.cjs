@@ -177,13 +177,12 @@ function customFace(out,core,face,f,grouped,recipe){
   const d=(r-l)/2
   put(f,'Ashlar@facet'+d,...at(l+d),z,a,()=>K.shape(g=>{
    g.wall([[-d,0],[d,0],[d,5],[-d,5]],0,.44)
-   g.box(0,.054,.01,2*d,.62,.42,K.trim)
+   // Wrap the exposed jamb in a projecting plinth. Flush end caps
+   // would put two different stone finishes on the same surface.
+   g.box(0,.125,.01,2*d+.056,.77,.42,K.trim)
   }))
  }
- put(f,'Lintel@'+h,...at(0),z,a,()=>K.shape(g=>{
-  g.box(0,.12,4.63,h*2,.58,.36,K.trim)
-  g.box(0,-.165,4.69,h*2,.117,.08,K.gold,'Metal')
- }))
+ put(f,'Lintel@'+[h,core.N],...at(0),z,a,()=>K.shape(g=>require('./tower-work.cjs').cap(g,K,2*h,core.N)))
  return true
 }
 module.exports={findCore,facets,shoulder,mapBays,customFace}

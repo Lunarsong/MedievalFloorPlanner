@@ -45,7 +45,10 @@ function wall(g,K,w,mode,door,blocked,N,warm,balcony=false){
    g.band(u,-.09,0,.331,.56,trim,'Stone',8)
   }
  }
- // The cap and its string course turn the corner in one mitre.
+ cap(g,K,w,N)
+}
+// Painted wing openings share the same mitred course as the solid faces.
+function cap(g,{trim},w,N){
  const mould=(z,h,a,b,col)=>{
   const th=Math.tan(Math.PI/N),span=y=>w*.5-y*th
   const line=t=>[[-span(a),a,t],[span(a),a,t],[span(b),b,t],[-span(b),b,t]]
@@ -168,4 +171,4 @@ function roof(g,K,r,core,pitch){
   g.hoop([x,0,z+1.98],1.19,.067,[1,0,0],[0,0,1])
  }else g.pennant(x,0,z+1,1.16)
 }
-module.exports={wall,pier,roof,doorway}
+module.exports={wall,pier,roof,doorway,cap}

@@ -1,3 +1,4 @@
+const {sweep,steps,section}=require('./timber.cjs')
 // Each bay is divided into triangular webs. A shared parameterization
 // keeps the diagonal and star ribs seated on the curved soffit.
 function vault(g,K,polygon,H,style,shared=false){
@@ -8,7 +9,17 @@ function vault(g,K,polygon,H,style,shared=false){
  const shade=C.tile==='Slates'?'ede6d9':'fff1d9'
  const line=(fn,w,depth,tint=trim,mat='Stone',n=sections)=>{
   const point=i=>fn(i/n).map((a,j)=>j===2?a-depth:a)
-  for(let i=0;i<n;i++)g.bar(point(i),point(i+1),w,w,tint,mat)
+  // Cut all the ribs as continuous mouldings. Share one section at
+  // each change of pitch, including on the steep sides of the web.
+  const rings=steps(n,t=>{
+   const i=Math.round(t*n),p=point(i),a=point(Math.max(0,i-1)),b=point(Math.min(n,i+1))
+   const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2]
+   const run=Math.hypot(dx,dy),len=Math.hypot(run,dz)
+   const c=dx/run,s=dy/run,slope=dz/len
+   return section(w/2,w/2,.13*w).map(([u,v])=>[
+    p[0]+s*u+c*slope*v,p[1]-c*u+s*slope*v,p[2]-v*run/len])
+  })
+  sweep(g,rings,tint,mat)
  }
  function rib(path,w){
   line(path,w,.24*w)
