@@ -1,6 +1,6 @@
 // What stands in the hall and the workshop. Every piece is a thing of its own: a scene places it.
 const P=require('./parts.cjs'),F=require('./flora.cjs'),{random,add,mul,unit,lerp,PI,TAU}=require('./core.cjs')
-const {sin,cos,abs}=Math
+const {sin,cos,abs,min}=Math
 const W='ffdcb4',D='c08a5c'
 // A long table with its runner, flowers, candles and plates. Runs along y, 7.2 m.
 function table(b){
@@ -116,6 +116,31 @@ function bookcase(b,seed=1){
  for(let k=0;k<5;k++){const z=.1+k*.48;b.box(0,0,z,w-.06,.38,.04,'Wood',W);for(let x=-w/2+.08;x<w/2-.2;){const t=go(),l=.16+.22*go();if(t<.82)b.box(x+l/2,.02,z+.04,l,.24,.24+.14*go(),'Paint',C[Math.floor(go()*7)],{skip:'b',chamfer:.012});else if(t<.9)b.at(x+l/2,0,z+.04,0,g=>g.lathe([[.06,0],[.075,.1],[.03,.2],[.04,.24]],9,'Brass','ffffff',{crease:45}));x+=l+.012}}
  b.solid(0,0,0,w,.45,h)
 }
+// A stack of the library, books on both sides: 2.6 m long, 3.7 m high. It stands out from the wall along X.
+function stack(b,seed=1){
+ const go=random(seed*733+9),w=2.6,h=3.7,C=['8a3b34','3f5f80','4a6e54','b08a52','5f4478','7d5138','4d716c','caa05a','a4604a','d8c39a','6b4636'];for(const x of [-w/2,-.02,w/2])b.box(x,0,0,.08,.66,h,'Wood',D);b.box(0,0,0,w+.06,.72,.16,'Wood',D,{chamfer:.02});b.box(0,0,h,w+.2,.84,.12,'Wood',W,{chamfer:.03});b.box(0,0,h+.12,w+.06,.7,.07,'Wood',D);b.box(0,0,.1,w,.03,h-.1,'Wood','a87850',{skip:'b'})
+ for(const s of [-1,1])for(let k=0;k<8;k++){const z=.17+k*.44;b.box(0,s*.17,z,w-.06,.3,.035,'Wood',W);for(const [a,c] of [[-w/2+.07,-.08],[.05,w/2-.07]])for(let x=a;x<c-.04;){const t=go(),l=min(c-x,.035+.075*go());if(t<.9)b.box(x+l/2,s*(.17+.03*go()),z+.035,l-.008,.21,.23+.13*go(),'Paint',C[Math.floor(go()*C.length)],{skip:'b',chamfer:0});x+=l+(t>.97?.12:0)}}
+ // A brass plate on the end, and a lamp over it.
+ b.box(w/2+.045,0,1.5,.02,.3,.18,'Brass','ffffff',{chamfer:0});b.box(w/2+.05,0,2.35,.06,.3,.5,'Wood',W,{chamfer:.02});P.lamp(b,w/2+.2,0,2.5,.08,{light:false});b.bar([w/2,0,2.48],[w/2+.2,0,2.48],.03,.03,'Brass','ffffff')
+ if(seed%3===2){for(const x of [-.75,-.3])b.bar([x,-.95,0],[x,-.40,3.0],.05,.05,'Wood',W);for(let i=1;i<10;i++){const t=i/10;b.bar([-.75,-.95+.55*t,3*t],[-.3,-.95+.55*t,3*t],.04,.04,'Wood',W)}}
+ b.solid(0,0,0,w,.72,h)
+}
+// A wall of the gallery's books, 2.3 m wide and 2.9 m high, its back to +Y.
+function wallcase(b,seed=1){
+ const go=random(seed*419+5),w=2.3,h=2.9,C=['8a3b34','3f5f80','4a6e54','b08a52','5f4478','7d5138','4d716c','caa05a','a4604a','d8c39a','6b4636'];for(const x of [-w/2,0,w/2])b.box(x,0,0,.08,.42,h,'Wood',D);b.box(0,.18,0,w,.04,h,'Wood','a87850',{skip:'b'});b.box(0,0,h,w+.2,.54,.12,'Wood',W,{chamfer:.03});b.box(0,0,0,w,.46,.14,'Wood',D)
+ for(let k=0;k<6;k++){const z=.15+k*.455;b.box(0,0,z,w-.06,.38,.035,'Wood',W);for(const [a,c] of [[-w/2+.06,-.06],[.06,w/2-.06]])for(let x=a;x<c-.04;){const t=go(),l=min(c-x,.04+.085*go());if(t<.9)b.box(x+l/2,-.02-.04*go(),z+.035,l-.008,.23,.24+.13*go(),'Paint',C[Math.floor(go()*C.length)],{skip:'b',chamfer:0});x+=l+(t>.97?.12:0)}}
+ b.solid(0,0,0,w,.48,h)
+}
+// An open book that hangs in the air, tilted by `t`.
+function openbook(b,seed=1,t=0){
+ const C=['8b2f2a','28507c','2f6b4a','5a2a86','a8783a'][seed%5],w=.30,d=.44;for(const s of [-1,1]){const p=(u,v,z)=>[s*u,v,z+u*.42+v*t],q=[p(0,-d/2,.03),p(w,-d/2,.03),p(w,d/2,.03),p(0,d/2,.03)],c=[p(0,-d/2-.02,0),p(w+.02,-d/2-.02,0),p(w+.02,d/2+.02,0),p(0,d/2+.02,0)],O={uv:[[0,0],[1,0],[1,1],[0,1]]}
+  b.face(s>0?q:q.slice().reverse(),'Scroll','ffffff',{uv:s>0?O.uv:O.uv.slice().reverse()});b.face(s>0?c.slice().reverse():c,'Paint',C);b.face(s>0?c.map(r=>[r[0],r[1],r[2]+.012]):c.map(r=>[r[0],r[1],r[2]+.012]).reverse(),'Paint',C)}
+}
+// The keeper's counter: a broad desk with a ledger, a bell and two lamps. One stands behind it at +Y.
+function counter(b){
+ b.box(0,0,0,4.0,.8,.98,'Wood',D,{chamfer:.02});b.box(0,0,.98,4.2,.96,.08,'Wood',W,{chamfer:.02});for(let i=0;i<5;i++)b.box(-1.6+i*.8,-.41,.18,.62,.05,.66,'Wood',W,{chamfer:.02});b.box(0,-.40,0,4.06,.1,.12,'Wood',D)
+ for(const x of [-1.6,1.6])P.lamp(b,x,0,1.06,.13,{light:false});b.box(-.5,-.05,1.06,.5,.36,.05,'Paint','5a2a86');b.face([[-.2,-.2,1.07],[.35,-.2,1.07],[.35,.2,1.07],[-.2,.2,1.07]],'Scroll','ffffff',{uv:[[0,0],[1,0],[1,1],[0,1]]});b.lathe([[.08,1.06],[.07,1.1],[.03,1.14],[0,1.15]],12,'Gold','ffffff',{crease:40});for(let i=0;i<4;i++)b.box(.95,.05,1.06+i*.055,.36,.27,.052,'Paint',['28507c','8b2f2a','2f6b4a','a8783a'][i]);b.solid(0,0,0,4.1,.9,1.1)
+}
 // A bed with four posts and curtains of the house: its head at +Y on the wall.
 function bed(b,tint){
  const L=2.1,w=1.2,h=2.25;for(const x of [-w/2,w/2])for(const y of [-.1,-L]){b.box(x,y,0,.09,.09,h,'Wood',D);b.ball(x,y,h+.05,.07,'Gold','ffffff',8,5)}for(const x of [-w/2,w/2]){b.box(x,-L/2-.05,.25,.06,L-.1,.16,'Wood',W);b.box(x,-L/2-.05,h-.12,.06,L-.1,.12,'Wood',W)}
@@ -130,5 +155,5 @@ function roundtable(b){b.lathe([[.72,.7],[.75,.73],[.75,.76],[.72,.79],[0,.79]],
 function study(b){b.box(0,0,.72,1.3,3.0,.07,'Wood',W,{chamfer:.02});for(const x of [-.5,.5])for(const y of [-1.3,1.3])b.box(x,y,0,.1,.1,.72,'Wood',D);b.box(0,0,.2,.08,2.6,.1,'Wood',D);for(const y of [-.75,.75])P.lamp(b,0,y,.79,.12,{light:false});for(const [x,y,a,c] of [[-.35,-1.1,8,'8b2f2a'],[.36,-.4,-12,'28507c'],[-.34,.35,20,'a8783a'],[.33,1.1,-6,'5a2a86']])b.at(x,y,.79,a,g=>{g.box(0,0,0,.24,.32,.05,'Paint',c);g.box(.4,0,0,.02,.02,.02,'Gold','ffffff')});b.solid(0,0,0,1.3,3,.8)}
 function globe(b){b.lathe([[.32,0],[.28,.08],[.07,.16],[.05,.5],[.1,.56]],14,'Wood',D,{crease:35});b.hoop([0,0,1.0],.45,.025,[1,0,0],[0,.4,.92],'Gold','ffffff',32,6);b.ball(0,0,1.0,.38,'Paint','5f9fb0',18,12);b.solid(0,0,0,.8,.8,1.4)}
 // Furniture is of life size in every house. The golem, its platform and the crane are as large as their hall.
-const own=Object.fromEntries(Object.entries({table,bench,chair,trolley,chairstack,potplant,workbench,shelves,crystals,easel,crate,barrel,desk,bookcase,bed,sofa,armchair,lowtable,roundtable,study,globe}).map(([n,f])=>[n,(b,...a)=>b.k===1?f(b,...a):b.life(g=>f(g,...a))]))
+const own=Object.fromEntries(Object.entries({table,bench,chair,trolley,chairstack,potplant,workbench,shelves,crystals,easel,crate,barrel,desk,bookcase,stack,wallcase,openbook,counter,bed,sofa,armchair,lowtable,roundtable,study,globe}).map(([n,f])=>[n,(b,...a)=>b.k===1?f(b,...a):b.life(g=>f(g,...a))]))
 module.exports={...own,golem,platform,scaffold,crane}

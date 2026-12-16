@@ -136,7 +136,12 @@ function build(recipe){
  put('Rain Court',B.court,0,0,0,0,{light:true})
  for(const s of [-1,1])put('Court arcade',b=>B.arcade(b,12.2,{top:'terrace',depth:3.6,h:4.8,bay:3.05}),s<0?-18.2:6.0,15.3,0,0)
  for(const [x,y] of [[-14.5,-14.5],[14.5,-14.5],[-14.5,12.6],[14.5,12.6]])put('Banner pier',b=>R.pier(b,true),x,y)
- put('Ember Wing',W.ember,-34.5,1,0,0,{light:true});put('Archive Wing',W.archive,35.5,1,0,0,{light:true});put('Meridian Wing',B.meridian,0,32.5,UP,0,{light:true});put('Faculty Court',B.faculty,isles.faculty.at[0],isles.faculty.at[1]+3,isles.faculty.z)
+ put('Ember Wing',W.ember,-34.5,1,0,0,{light:true});put('Archive Wing',W.archive,35.5,1,0,0,{light:true});put('Archive library',W.library,35.5,1,0,0,{light:true,room:true})
+ // Its books: stacks below the galleries, between the windows, and cases along the walls above.
+ {const q=W.lib,at=(x,y)=>[35.5+q.x+x,1+y],k=2.6/2/UNIT+.06,d=.26/UNIT+.03
+  for(const [s,ys] of [[1,q.bays.slice(2,8)],[-1,[-5.3,-1.15,3.5,7.85,11.175]]])ys.forEach((y,i)=>{const n=(i*2+(s>0?0:1))%3+1;put('Library stack '+n,b=>S.stack(b,n),...at(s*(q.w-k),y),q.G,s>0?180:0)})
+  for(const [s,ys] of [[1,q.bays.slice(2)],[-1,[-5.0,-.95,3.35,7.9,9.6,11.3,13.0]]])ys.forEach((y,i)=>{const n=(i+(s>0?0:1))%3+1;put('Library case '+n,b=>S.wallcase(b,n),...at(s*(q.w-d),y>14?14.1:y),q.U,-s*90)})}
+ put('Meridian Wing',B.meridian,0,32.5,UP,0,{light:true});put('Faculty Court',B.faculty,isles.faculty.at[0],isles.faculty.at[1]+3,isles.faculty.z)
  // The skywalk: out of the Meridian's east door, round a corner and into the Archive's tower.
  {const x=35.5+W.TOWER,y=29.6,w=3.6,L=x+w/2-9.2,E=y-16.75;put('Skywalk A',b=>B.skywalk(b,L,{south:[0,L-w],shut:true,bays:3}),9.2,y);put('Skywalk B',b=>B.skywalk(b,E,{bays:2}),x-w/2,y,-.02,-90)}
  put('Glasshouse',B.glasshouse,45.2,-31,0,0,{light:true})
@@ -239,7 +244,7 @@ if(require.main===module){
  for(const n in scans){fs.copyFileSync(path.join(root,'models/collegium',n+'.glb'),path.join(out,n+'.glb'));modules[n]={file:n+'.glb',parts:[n]}}
  const files=c.land.write();fs.writeFileSync(path.join(out,'Land.r16'),files.heights);fs.writeFileSync(path.join(out,'LandPaths.tzone'),files.mask)
  const r=(k,v)=>typeof v==='number'?Math.round(v*1e4)/1e4:v
- fs.writeFileSync(path.join(out,'campus.json'),JSON.stringify({name:recipe.name,axes:'x east, y north, z up, metres; yaw counterclockwise in degrees',unit:UNIT,sea:SEA*UNIT,hall:recipe.hall||'dining',smoke:chimneys(),rooms:[{name:'Great Hall',at:[0,-34,6.35],size:[28.6,26.6,12.5]},{name:'Workshop',at:[...isles.workshop.at,-4.5+5.6],size:[23,14,11]}].map(q=>({...q,at:q.at.map(v=>v*UNIT),size:q.size.map(v=>v*UNIT)})),land:{heights:'Land.r16',size:L.SIZE*UNIT,samplesPerMeter:1/L.STEP/UNIT,low:L.LOW*UNIT,span:L.SPAN*UNIT,paths:'LandPaths.tzone',box:L.MASK.map(v=>v*UNIT)},modules,places:c.places,solids:c.solids,doors:c.doors,lights:c.lights,materials},r,1))
+ fs.writeFileSync(path.join(out,'campus.json'),JSON.stringify({name:recipe.name,axes:'x east, y north, z up, metres; yaw counterclockwise in degrees',unit:UNIT,sea:SEA*UNIT,hall:recipe.hall||'dining',smoke:chimneys(),rooms:[{name:'Great Hall',at:[0,-34,6.35],size:[28.6,26.6,12.5]},{name:'Archive library',at:[45,2.2,8.1],size:[9.6,28,11.7]},{name:'Workshop',at:[...isles.workshop.at,-4.5+5.6],size:[23,14,11]}].map(q=>({...q,at:q.at.map(v=>v*UNIT),size:q.size.map(v=>v*UNIT)})),land:{heights:'Land.r16',size:L.SIZE*UNIT,samplesPerMeter:1/L.STEP/UNIT,low:L.LOW*UNIT,span:L.SPAN*UNIT,paths:'LandPaths.tzone',box:L.MASK.map(v=>v*UNIT)},modules,places:c.places,solids:c.solids,doors:c.doors,lights:c.lights,materials},r,1))
  console.log(`${recipe.name}: ${c.modules.size} modules, ${c.places.length} places, ${all} triangles, ${c.solids.length} solids, ${c.lights.length} lights, ${(bytes/1048576).toFixed(1)} MiB, ${Date.now()-t} ms`)
 }
 module.exports={build,shore,scans,bridges,UNIT}

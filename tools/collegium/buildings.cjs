@@ -8,20 +8,21 @@ const rows=(l,list,bay,margin=.9)=>{const n=max(1,round((l-2*margin)/bay));retur
 // A wing: a ridge roof over walls that follow a path with square corners. The right hand of the
 // path is one side, the left the other.
 function wing(b,path,half,h,o={}){
- const {roof=3.4,mat='Barrel',tint=T.ember,list=[[1.2,3.0,1.5]],bay=3.4,closed=false,band,over=.6,pil=true,seen=()=>true,curve=0,glaze={},solid=true,plinth=true,ends=true}=o
+ const {roof=3.4,mat='Barrel',tint=T.ember,list=[[1.2,3.0,1.5]],bay=3.4,closed=false,band,over=.6,pil=true,seen=()=>true,curve=0,glaze={},solid=true,plinth=true,ends=true,skin={}}=o
  const n=path.length,seg=closed?n:n-1,u=i=>unit([...sub([...path[(i+1)%n],0],[...path[i],0])])
  const off=(i,s)=>{const a=i>0||closed?u((i-1+n)%n):null,c=i<n-1||closed?u(i%n):null,ra=a&&[a[1],-a[0]],rc=c&&[c[1],-c[0]],r=ra&&rc?[(ra[0]+rc[0]),(ra[1]+rc[1])]:ra||rc,k=ra&&rc?1/(1+ra[0]*rc[0]+ra[1]*rc[1]):1;return [path[i][0]+r[0]*s*k,path[i][1]+r[1]*s*k]}
  const side=(A,B,name,i)=>{
   const l=hypot(B[0]-A[0],B[1]-A[1]),a=atan2(B[1]-A[1],B[0]-A[0])*D
   b.at(A[0],A[1],0,a,g=>{
    const made=o.openings?.(name,i,l),q=made||rows(l,list,bay),low=q.filter(k=>k.sill<(band||1e9)),high=q.filter(k=>k.sill>=(band||1e9))
-   if(band&&!low.some(k=>P.top(k)>band)){P.wall(g,0,l,0,band,low,{t:.4});P.wall(g,0,l,band,h,high,{t:.4});P.band(g,[[0,0,band-.1],[l,0,band-.1]],.13,.24,T.trim,'Trim',false)}else P.wall(g,0,l,0,h,q,{t:.4})
-   for(const k of q){if(k.door){P.surround(g,k,{sill:false,w:.34});P.door(g,k);P.sconce(g,k.x-k.w/2-.75,2.4);P.sconce(g,k.x+k.w/2+.75,2.4)}else if(!k.void)P.window(g,k,{frame,mat:k.mat||'Glow',surround:{w:k.w>2.2?.36:.24,proud:k.w>2.2?.14:.09},...glaze})}
+   if(band&&!low.some(k=>P.top(k)>band)){P.wall(g,0,l,0,band,low,{t:.4,...skin});P.wall(g,0,l,band,h,high,{t:.4,...skin});P.band(g,[[0,0,band-.1],[l,0,band-.1]],.13,.24,T.trim,'Trim',false)}else P.wall(g,0,l,0,h,q,{t:.4,...skin})
+   for(const k of q){if(k.door){P.surround(g,k,{sill:false,w:.34});if(k.door==='hung')P.hung(g,k);else P.door(g,k);for(const s of [-1,1])P.sconce(g,k.x+s*(k.w/2+.75),max(k.sill,0)+2.4)}else if(!k.void)P.window(g,k,{frame,mat:k.mat||'Glow',surround:{w:k.w>2.2?.36:.24,proud:k.w>2.2?.14:.09},...glaze})}
    if(plinth)P.plinth(g,[[0,0,0],[l,0,0]],.8,.14,'ecd6ac',false)
    P.crown(g,[[0,0,h-.5],[l,0,h-.5]],.85,{closed:false,step:.6})
    if(pil)for(const x of [.32,l-.32])P.pilaster(g,x,.8,h-1.3,.6,.16)
    o.dress?.(g,name,i,l)
-   if(solid)g.solid(l/2,.2,0,l,.4,h)
+   // What stops a walker: the wall, but for a door that opens.
+   const way=q.find(k=>k.door==='hung');if(solid&&way){const x0=way.x-way.w/2,x1=way.x+way.w/2;g.solid(x0/2,.2,0,x0,.4,h);g.solid((x1+l)/2,.2,0,l-x1,.4,h);g.solid(way.x,.2,P.top(way),way.w,.4,h-P.top(way));if(way.sill>0)g.solid(way.x,.2,0,way.w,.4,way.sill)}else if(solid)g.solid(l/2,.2,0,l,.4,h)
   })
  }
  for(let i=0;i<seg;i++){const j=(i+1)%n;if(seen('r',i))side(off(i,half),off(j,half),'r',i);if(seen('l',i))side(off(j,-half),off(i,-half),'l',i)}

@@ -393,13 +393,13 @@ function star(b,x,y,z,r,o={}){
 }
 // A flight rising towards +Y from y0. Returns nothing; its ramp stops and carries a walker.
 function stairs(b,x,y0,z0,w,rise,run,o={}){
- const n=max(1,ceil(rise/.17)),h=rise/n,d=run/n,{tint='fbeccb',mat='Trim',under=0}=o
+ const n=max(1,ceil(rise/.17)),h=rise/n,d=run/n,{tint='fbeccb',mat='Trim',under=0,side='Ashlar',sideTint=T.stone}=o
  for(let i=0;i<n;i++){
   const y=y0+i*d,z=z0+i*h
   b.face([[x-w/2,y,z],[x+w/2,y,z],[x+w/2,y,z+h],[x-w/2,y,z+h]],mat,'e2cb9f')
   b.face([[x-w/2,y,z+h],[x+w/2,y,z+h],[x+w/2,y+d,z+h],[x-w/2,y+d,z+h]],mat,tint)
   for(const s of [-1,1]){
-   const X=x+s*w/2,q=[[X,y,z0-under],[X,y+d,z0-under],[X,y+d,z+h],[X,y,z+h]];b.face(s>0?q:q.reverse(),'Ashlar',T.stone)
+   const X=x+s*w/2,q=[[X,y,z0-under],[X,y+d,z0-under],[X,y+d,z+h],[X,y,z+h]];b.face(s>0?q:q.reverse(),side,sideTint)
   }
  }
  const L=hypot(rise,run),p=Math.atan2(rise,run)*180/PI

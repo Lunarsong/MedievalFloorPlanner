@@ -1,7 +1,7 @@
 // The Collegium's larger houses: the Residences, the Ember Wing about its duelling ring, and the Archive Wing above
 // its reading terraces. Each is drawn about its own origin, its ground at 0.
 const P=require('./parts.cjs'),F=require('./flora.cjs'),R=require('./terrain.cjs'),S=require('./furnish.cjs'),B=require('./buildings.cjs'),{theme:T}=require('./materials.cjs')
-const {unit,lerp,hash,PI,TAU}=require('./core.cjs'),{sin,cos,abs,max,round,hypot,atan2,sqrt}=Math
+const {unit,lerp,hash,PI,TAU}=require('./core.cjs'),{sin,cos,abs,max,min,round,hypot,atan2,sqrt}=Math
 const D=180/PI,frame='2c6f62',{grounded,rows,wing,skylight,chimney,dormer,pediment,oculus,arcade}=B
 // Walks a closed outline, counterclockwise: fn(g, length, i) draws what stands on each edge, looking out along -y.
 const around=(b,path,fn)=>path.forEach((p,i)=>{const q=path[(i+1)%path.length],l=hypot(q[0]-p[0],q[1]-p[1]);b.at(p[0],p[1],0,atan2(q[1]-p[1],q[0]-p[0])*D,g=>fn(g,l,i))})
@@ -137,9 +137,10 @@ function ember(b){
 const SKY=5.6,TOWER=-9.2
 function archive(b){
  grounded(b);const h=8.8,G=2.25,tint=T.archive
- wing(b,[[9.5,-13],[9.5,15.4]],5,h,{roof:4.9,mat:'Slate',tint,list:[[1.1,3.0,1.6],[5.1,6.5,1.6]],bay:3.5,band:4.5,
-  openings:(s,i,l)=>s==='start'?[P.open(l/2,6.2,.8,4.4,{mat:'GlowTeal',n:24})]:s==='l'?[P.open(9.9,2.5,G+1.0,5.4),P.open(14.2,2.2,G,4.7,{door:true}),P.open(18.5,2.5,G+1.0,5.4)]:null,
-  dress:(g,s,i,l)=>{if(s==='start'){P.voussoirs(g,P.open(l/2,7,0,4.4),{w:.45,count:19});for(const x of [.95,l-.95])P.banner(g,x,0,h-1.2,1.0,3.6)}if(s==='r')for(const k of [.2,.55,.9])F.ivy(g,l*k,0,.2,1.8,4.8,i*5+round(k*9),{climb:true});if(s==='l')for(const x of [12.05,16.35])P.pilaster(g,x,G,h-G-.6,.6,.16)}})
+ // The long range is the library (`library`): its floor is the highest terrace's, its gallery stands behind the band.
+ wing(b,[[9.5,-13],[9.5,15.4]],5,h,{roof:4.9,mat:'Slate',tint,list:[[3.1,4.5,1.7],[6.9,7.6,1.3]],bay:3.5,band:5.95,skin:{back:true,inner:'Trim',innerTint:'fff1d6'},glaze:{mat:'Stained',both:true,y:.2,across:3,up:2},
+  openings:(s,i,l)=>s==='start'?[P.open(l/2,5.6,2.75,5.1,{n:24})]:s==='l'?[...[9.9,14.2,18.5].map(x=>P.open(x,1.3,6.9,7.6)),P.open(9.9,2.2,3.2,4.5),P.open(14.2,2.0,G,4.4,{door:'hung'}),P.open(18.5,2.2,3.2,4.5)]:null,
+  dress:(g,s,i,l)=>{if(s==='start'){P.voussoirs(g,P.open(l/2,6.3,0,5.1),{w:.42,count:19});for(const x of [.95,l-.95])P.banner(g,x,0,h-1.2,1.0,3.6)}if(s!=='l')P.band(g,[[0,0,G-.35],[l,0,G-.35]],.12,.22,T.trim,'Trim',false);if(s==='r')for(const k of [.2,.55,.9])F.ivy(g,l*k,0,.2,1.8,4.8,i*5+round(k*9),{climb:true});if(s==='l')for(const x of [12.05,16.35])P.pilaster(g,x,G,h-G-.6,.6,.16)}})
  for(const s of [-1,1]){skylight(b,[9.5,-11.6],[9.5,-3.4],5,h,4.9,s);skylight(b,[9.5,-2.2],[9.5,6],5,h,4.9,s)}
  b.at(9.5,-13.06,0,0,g=>{oculus(g,h+1.9,.8);P.finial(g,0,0,h+5.15,1.0)});P.finial(b,9.5,15.4,h+5.15,1.0);chimney(b,12.4,11,h+2.1,4.3,1.35);P.crest(b,[9.5,-12,h+5.12],[9.5,14.4,h+5.12],{h:.5,step:1.1})
  // The north wing, and the lodge to the south.
@@ -147,6 +148,7 @@ function archive(b){
  wing(b,[[5,11.5],[-8,11.5]],4,6.2,{...lit,roof:3.5,list:[[1.1,2.9,1.5],[4.0,4.9,1.3]],bay:3.1,band:3.6,ends:false,openings:(s,i,l)=>s==='l'?[P.open(7,1.2,4.3,5.0),P.open(10.4,1.6,G+.8,4.2)]:null})
  wing(b,[[5,-9.3],[-9,-9.3]],3.7,4.7,{...lit,roof:3.1,list:[[.9,2.4,1.7]],bay:3.2,openings:(s,i,l)=>s==='end'?[P.open(l/2,3.4,.7,2.3)]:s==='start'?[]:null})
  b.at(-9.06,-9.3,0,-90,g=>{oculus(g,5.95,.5);P.finial(g,0,0,7.9,.7)});for(const x of [-5.6,-1.6])for(const s of [0,180])b.at(x,-9.3+(s?2.75:-2.75),5.25,s,g=>dormer(g,1.1,tint,'Slate'));chimney(b,1.6,-9.0,6.6,2.6,1.1)
+ b.solid(9.5,1.2,0,10,28.4,G)
  // The tower. Its upper room is a way through, from the skywalk to the balcony.
  const x0=TOWER-3,x1=TOWER+3,ys=7.2,yn=15.8,H=10.4,pass=P.open(3,2.3,SKY,SKY+1.9)
  around(b,[[x0,ys],[x1,ys],[x1,yn],[x0,yn]],(g,l,i)=>{
@@ -174,4 +176,47 @@ function archive(b){
  // The forecourt, with a low rail toward the Rain Court.
  for(const [u,v] of [[-5.2,-2.4],[1.8,4.6]])P.balustrade(b,[-13.4,u,0],[-13.4,v,0],{step:.4,pier:2.8});for(const y of [-2.1,1.5])post(b,-13.4,y,0,{light:false});for(const y of [-4.3,3.4])b.at(-11.3,y,0,0,g=>{P.pot(g,0,0,0,1.3);F.cypress(g,3+round(y),3.2);g.solid(0,0,0,1,1,2)})
 }
-module.exports={residence,household,ember,archive,SKY,TOWER,around,post}
+// The library in the Archive's long range: a nave under an open roof, stacks and nooks below two galleries, and more books
+// above. `lib` holds its measures: the floor, the gallery, the gallery's edge from the middle, and where it begins and ends.
+const lib={x:9.5,G:2.25,U:6.1,e:2.35,w:4.6,y0:-12.6,y1:15,s:-5.8,n:12.5,bays:Array.from({length:9},(_,i)=>-12.1+3.325*i)}
+function library(b){
+ const {x:X,G,U,e,w,y0,y1,s:ys,n:yn,bays}=lib,tint=T.archive,flat=(x0,y0,x1,y1,z,mat,t,down)=>{const f=[[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]];b.face(down?f.reverse():f,mat,t)},put=(x,y,z,a,f,...r)=>b.at(x,y,z,a,g=>f(g,...r))
+ b.shade=(p,n)=>(n[2]<-.4?.86:1)-.12*Math.exp(-max(0,p[2]-G)/.7)
+ flat(X-w,y0,X+w,y1,G+.01,'Marble','fff4e0')
+ // A long carpet, and a compass where the door's way crosses the nave.
+ const rug=(x,y,w,d,z=G,c='2f5f9e')=>{b.box(x,y,z+.014,w,d,.012,'Cloth',c,{skip:'b'});b.box(x,y,z+.022,w-.22,d-.22,.01,'Cloth','e8c878',{skip:'b'});b.box(x,y,z+.030,w-.32,d-.32,.01,'Cloth',c,{skip:'b'})}
+ rug(X,-3.1,2.9,5.4);rug(X,7.0,2.9,8.2);P.disc(b,X,1.2,G+.018,1.52,1.64,'Gilt','ffffff',48);P.star(b,X,1.2,G+.02,1.42,{hi:'3f78b8',lo:'24508c'})
+ // The galleries along both sides and across the north end.
+ const deck=(x0,a,x1,c)=>{flat(x0,a,x1,c,U+.01,'Wood','f0cda6');flat(x0,a,x1,c,U-.25,'Wood','e2bd92',true);b.solid((x0+x1)/2,(a+c)/2,U-.25,x1-x0,c-a,.25)}
+ for(const s of [-1,1])deck(s>0?X+e:X-w,ys,s>0?X+w:X-e,y1);deck(X-e,yn,X+e,y1)
+ const edge=(p,q)=>{const m=[(p[0]+q[0])/2,(p[1]+q[1])/2],v=p[0]===q[0];b.box(...m,U-.42,v?.3:abs(q[0]-p[0])+.3,v?abs(q[1]-p[1])+.3:.3,.46,'Trim',T.trim,{chamfer:.03});b.box(...m,U-.30,v?.34:abs(q[0]-p[0])+.34,v?abs(q[1]-p[1])+.34:.34,.06,'Gold','ffffff',{chamfer:.01});P.balustrade(b,[...p,U+.04],[...q,U+.04],{h:.78,step:.3,pier:3.325})}
+ for(const s of [-1,1]){edge([X+s*e,ys+.02],[X+s*e,yn]);b.box(X+s*(e+w)/2,ys+.05,U-.42,w-e,.2,.42,'Trim',T.trim);const i=X+s*(e+.02),o=X+s*(w-1.62);P.balustrade(b,[min(i,o),ys+.1,U+.04],[max(i,o),ys+.1,U+.04],{h:.78,step:.3,pier:3})}edge([X-e,yn],[X+e,yn])
+ for(const s of [-1,1])for(const y of [ys+.15,...bays.slice(2,7).map(y=>y+1.6625),yn])P.column(b,X+s*e,y,G,U-.42-G,.17);for(const s of [-1,1])for(const y of bays.slice(2,8))b.box(X+s*(e+w)/2,y+1.6625,U-.45,w-e,.2,.2,'Wood','b98a5c',{skip:'t'})
+ // A stair on either side of the great window.
+ for(const s of [-1,1]){const x=X+s*(w-.82),x1=X+s*(w-1.62),run=5.6,a=ys-run;P.stairs(b,x,a,G,1.5,U-G,run,{under:.3,tint:'f4d4ae',mat:'Wood',side:'Wood',sideTint:'c99a6c'});P.balustrade(b,[x1,a+.15,G],[x1,ys-.05,U-.05],{h:.78,step:.3,pier:2.7,solid:false});for(let i=0;i<7;i++)b.solid(x1,a+.4+i*.8,G+i*.55,.2,.82,1.35);P.lamp(b,x1,a-.02,G+1.02,.16,{light:false});b.box(x1,a-.02,G,.3,.3,1.02,'Trim',T.trim,{skip:'b',chamfer:.03})}
+ // The open roof: boards between the rafters, glass where the skylights are, and arches of green iron that end in gilt rings.
+ const zw=8.45,k=.98,xc=1.0,zc=zw+(w-xc)*k,S0=u=>zw+(w-u)*k
+ for(const s of [-1,1]){const q=[[X+s*w,y0,zw],[X+s*w,y1,zw],[X+s*xc,y1,zc],[X+s*xc,y0,zc]];b.face(s>0?q.slice().reverse():q,'Wood','e8c398')
+  for(const [a,c] of [[-11.4,-3.6],[-2.0,5.8]]){const n=5;for(let i=0;i<n;i++){const u=lerp(a,c,i/n)+.07,v=lerp(a,c,(i+1)/n)-.07,f=[[X+s*3.5,u,S0(3.5)-.05],[X+s*3.5,v,S0(3.5)-.05],[X+s*1.3,v,S0(1.3)-.05],[X+s*1.3,u,S0(1.3)-.05]];b.face(s>0?f.slice().reverse():f,'GlowTeal','ffffff')}
+   for(let i=0;i<=n;i++){const y=lerp(a,c,i/n);b.bar([X+s*3.55,y,S0(3.55)-.06],[X+s*1.25,y,S0(1.25)-.06],.14,.12,'Iron',frame)}for(const u of [1.25,2.4,3.55])b.bar([X+s*u,a,S0(u)-.06],[X+s*u,c,S0(u)-.06],.12,.12,'Iron',frame)}
+  // The wall's head, and its gable over the windows of the ends.
+  b.box(X+s*(w-.12),(y0+y1)/2,zw-.22,.24,y1-y0,.3,'Trim',T.trim,{skip:'ns'})}
+ flat(X-xc,y0,X+xc,y1,zc,'Wood','e8c398',true)
+ for(const [y,d] of [[y0,1],[y1,-1]]){const f=[[X-w,y,zw-.2],[X+w,y,zw-.2],[X+w,y,zw],[X+xc,y,zc],[X-xc,y,zc],[X-w,y,zw]].map(p=>[p[0],p[1]+d*.015,p[2]]);b.face(d>0?f.slice().reverse():f,'Trim','fff1d6')}
+ for(const y of bays.slice(1,8)){for(const s of [-1,1]){b.bar([X+s*(w-.05),y,zw-.12],[X+s*xc,y,zc-.12],.24,.26,'Wood','a87850');b.hoop([X+s*2.55,y,S0(2.55)-.98],.30,.045,[1,0,0],[0,0,1],'Gold','ffffff',24,6)
+   F.tube(b,Array.from({length:9},(_,i)=>{const a=PI/2*i/8;return [X+s*(w-.1)*cos(a),y,7.1+4.2*sin(a)]}),Array(9).fill(.075),8,frame,'Iron');b.box(X+s*(w-.12),y,6.85,.26,.34,.34,'Trim',T.trim,{chamfer:.04})}
+  b.box(X,y,zc-.26,2*xc+.2,.24,.26,'Wood','a87850',{skip:'t'});b.ball(X,y,11.24,.13,'Gold','ffffff',12,8)}
+ // Lamps over the nave and below the galleries.
+ for(const y of [-5.45,-2.125,4.525,11.175])P.hanging(b,X,y,11.2,3.6,.34,{range:12,power:.9});for(const s of [-1,1])for(const y of [-.46,6.19,12.6])P.hanging(b,X+s*(e+w)/2,y,U-.25,.7,.17,{range:6,power:.5,light:!(s<0&&y<0)})
+ // The great orrery over the crossing, and the books that go round it by themselves.
+ b.bar([X,1.2,zc],[X,1.2,9.2],.05,.05,'Brass','ffffff');P.armillary(b,X,1.2,8.1,1.15)
+ for(let i=0;i<30;i++){const a=i*2.399963,r=1.75+.75*hash(i,3),z=6.6+3.3*hash(i,7),t=hash(i,11);b.at(X+r*cos(a),1.2+r*sin(a),z,a*D+90+40*(t-.5),g=>g.life(q=>S.openbook(q,i,.35*(t-.3))))}
+ // Tables down the nave, each with six chairs; the keeper's counter at the north.
+ for(const y of [-4.4,-1.85,4.5,7.1,9.7]){put(X,y,G,0,S.study);for(const s of [-1,1])for(const d of [-.62,0,.62])b.at(X+s*.66,y+d,G,s*90,S.chair)}
+ put(X,13.2,G,180,S.counter);put(X,14.75,G,0,S.bookcase,71);for(const s of [-1,1]){put(X+s*1.55,14.75,G,0,S.bookcase,73+s);put(X+s*1.9,12.0,G,0,S.potplant,1)}put(X-1.2,-11.2,G,0,S.globe);put(X+1.2,-11.2,G,0,S.potplant,2);put(X,-9.9,G,90+90,S.sofa,tint);put(X,-8.9,G,90,S.lowtable);for(const s of [-1,1])put(X+s*1.05,-8.4,G,s*-60,S.armchair,tint)
+ // Nooks by the windows of the east.
+ for(const y of [-3.79,2.86,9.5]){put(X+w-.75,y+.55,G,-35,S.armchair,tint);put(X+w-.75,y-.55,G,-145,S.armchair,'c8913a');put(X+w-1.35,y,G,90,S.lowtable)}for(const y of [-.46,6.19])put(X+w-1.1,y,G,90,S.desk,round(y)+4);for(const y of [-3.1,5.5])put(X-w+1.1,y,G,90,S.desk,round(y)+5)
+ // On the galleries: an armchair in the light, here and there a globe.
+ for(const [s,y] of [[1,-3.79],[1,6.19],[-1,-3.1],[-1,9.5]])put(X+s*(w-.62),y,U,-s*90,S.armchair,y>0?tint:'c8913a');put(X,14.2,U,0,S.globe);for(const s of [-1,1])P.banner(b,X+s*(w-.95),y0+.02,8.3,.9,2.6,{off:.12,still:true})
+}
+module.exports={residence,household,ember,archive,library,lib,SKY,TOWER,around,post}
