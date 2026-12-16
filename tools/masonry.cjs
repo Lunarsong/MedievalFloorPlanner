@@ -1,6 +1,6 @@
 // Legacy compact recipes are seeds only. All geometry consumes solved grid
 // edges, decks and roof regions from plan.cjs, in local metres.
-const {uses,furnish}=require('./campus-rooms.cjs')
+const {uses,furnish,casework}=require('./campus-rooms.cjs')
 const hallWork=require('./hall-work.cjs')
 const castle=require('./castle-work.cjs')
 const profile=require('./tower-profile.cjs')
@@ -144,7 +144,6 @@ function fit(spec,pool,output,emit){
     deck(p,[1,1],f)
     put(f,'WingFlags',...p,f*H,0,()=>K.slab(2,2))
    }
-   rooms.push(furnish(n,s,f,put,K,lamps))
    place('Landing@'+[type,R,core.shape,!!s.turret,f?f===floors-1?'top':'mid':'base'],(g,s,C,t,c)=>flight.slab(g,s,type,R,f,C,t,c,core.polygon))
    if(f<floors-1)place('Stair@'+[s.w,s.x0,s.y0,f===0],(g,s,C,t,c)=>flight.stair(g,s,C,t,c,!f))
   }
@@ -157,6 +156,10 @@ function fit(spec,pool,output,emit){
    put('Roof','Vault@'+[core.shape,R,r.vault],0,0,(floors-1)*H,0,()=>K.shape(g=>vault(g,K,core.polygon,H,r.vault)))
  }
  fitRuns(spec,out,at,grouped)
+ if(landing){
+  const fitCase=casework(core,out)
+  for(let f=0;f<floors;f++)rooms.push(furnish(n,wells[0],f,put,K,lamps,fitCase))
+ }
  if(tower&&!r.loft&&!r.jetty&&!r.jetties.length&&!r.hearths.length&&!r.turrets.length){
   for(const roof of roofs)if(roof.level===floors&&!roof.lights.length&&!roof.edges.some(e=>e.gable)){
    if(facets){

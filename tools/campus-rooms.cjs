@@ -13,7 +13,7 @@ const usesFor=(type,id,f)=>{
 const wood='Chestnut',paint='Pigment',metal='Metal',oak='dca76d',dark='87503e',edge='efc384',ink='3b2430'
 const colors=['954545','315c71','8d5835','386253','70416d','303453','b2723b','9a3a2a','4a6a78']
 const pi=Math.PI
-function furnishing(g,key,{C,gold,trim}){
+function furnishing(g,key,{C,gold,trim},fit){
  const {bar,box,drum,band,hoop,face,star}=g
  const timber=(x,y,z,w,d,h,c=oak)=>box(x,y,z,w,d,h,c,wood)
  function candle(x,y,z,h=.24){
@@ -61,43 +61,71 @@ function furnishing(g,key,{C,gold,trim}){
    const x=a*(w/2-.126),y=s*(d/2-.105)
    timber(x,y,0,.102,.102,h-.093,dark)
    timber(x,y,.037,.145,.145,.105)
-   box(x,y,h-.27,.116,.116,.061,gold,metal)
+   box(x,y,h-.27,.13,.13,.058,gold,metal)
   }
   timber(0,0,h-.212,w-.136,d-.142,.126,dark)
   timber(0,0,h-.112,w,d,.112)
   box(0,0,h-.081,w+.01,d+.01,.021,gold,metal)
  }
  if(key==='Bookcase'){
-  // Six hand-coloured rows. Only the visible spines and top edges
-  // need geometry, the recessed backing closes the gaps between them.
-  timber(0,.19,.095,1.89,.097,2.98,dark)
-  for(const s of [-1,1]){
-   timber(s*.903,0,0,.115,.57,3.126)
-   timber(s*.903,-.295,.14,.06,.042,2.81,edge)
-   for(const z of [.12,2.86])box(s*.903,-.022,z,.166,.666,.093,gold,metal)
+  const [l,r,rows]=fit,mid=(l+r)*.5,w=r-l
+  // Full-height presses have a pediment. A low sill gets a book bench
+  // or a padded chest, using the same solid joinery and brass edge.
+  const shelf=row=>.114+row*.458
+  const top=rows?shelf(rows)+.043:.233
+  timber(mid,0,0,w-.048,.66,.121,dark)
+  timber(mid,.209,.106,w-.156,.099,top-.106,dark)
+  for(const side of [-1,1]){
+   const x=mid+side*(w/2-.111)
+   timber(x,0,.103,.109,.569,top-.102)
+   if(rows)timber(x,-.294,.119,.064,.043,top-.124,edge)
+   for(const z of [.113,top-.084])box(x,-.023,z,.143,.638,.062,gold,metal)
   }
-  for(const [z,w,d,h,c] of [[0,1.99,.63,.17,dark],[2.99,1.98,.644,.129,dark],[3.12,2.087,.73,.114,edge]])
-   timber(0,0,z,w,d,h,c)
-  for(let row=0;row<=6;row++){
-   const z=.164+row*.464
-   timber(0,0,z,1.74,.527,.059)
-   if(row===6)break
-   let x=-.839
-   for(let i=0;x<.785;i++){
-    const k=row*53+i*13,dx=Math.min(.832-x,.071+.078*(.5+.5*Math.sin(k*1.72))),h=.273+.114*Math.cos(k*.38)**2
-    const y=-.234+.049*Math.sin(k*3.88),b=z+.06,top=b+h,r=x+dx-.006
-    face([[x,y,b],[r,y,b],[r,y,top],[x,y,top]],paint,colors[(i*5+row*7+(k%7))%colors.length])
-    face([[x,y,top],[r,y,top],[r,.087,top],[x,.087,top]],paint,'e8cca4')
-    if(i%3!==1)for(const t of [.16,.83]){
-     const a=b+t*h
-     face([[x,y-.003,a],[r,y-.003,a],[r,y-.003,a+.014],[x,y-.003,a+.014]],metal,gold)
+  timber(mid,0,top,w,.718,.073,edge)
+  if(!rows){
+   timber(mid,-.19,.102,w-.33,.188,.16)
+   box(mid,0,top+.071,w-.048,.68,.052,C.cloth,paint)
+   box(mid,-.296,.159,.106,.04,.082,gold,metal)
+   return
+  }
+  for(let row=0;row<rows;row++){
+   const z=shelf(row)
+   timber(mid,0,z,w-.295,.525,.054)
+   let x=l+.178
+   for(let i=0;x<r-.202;i++){
+    const k=row*53+i*13,dx=Math.min(r-.174-x,.071+.078*(.5+.5*Math.sin(k*1.72)))
+    const h=.273+.112*Math.cos(k*.38)**2
+    const y=-.227+.041*Math.sin(k*3.88),b=z+.054,t=b+h,end=x+dx-.006
+    const col=colors[(i*5+row*7+(k%7))%colors.length]
+    face([[x,y,b],[end,y,b],[end,y,t],[x,y,t]],paint,col)
+    face([[x,y,t],[end,y,t],[end,.181,t],[x,.181,t]],paint,'e8cca4')
+    // Close the exposed sides of staggered spines at oblique angles.
+    for(const [u,v] of [[.18,y],[y,.18]]){
+     const p=u===y?end:x
+     face([[p,u,b],[p,v,b],[p,v,t],[p,u,t]],paint,col)
+    }
+    if(i%3!==1)for(const f of [.16,.83]){
+     const a=b+f*h
+     face([[x,y-.004,a],[end,y-.004,a],[end,y-.004,a+.014],[x,y-.004,a+.014]],metal,gold)
     }
     x+=dx
    }
   }
-  g.prism([[-.85,3.234],[.85,3.234],[.41,3.52],[0,3.73],[-.41,3.52]],-.21,.39,dark,wood)
-  for(const s of [-1,1])bar([0,-.215,3.743],[s*.897,-.215,3.23],.078,.087,edge,wood)
-  star(0,-.224,3.427,.16)
+  if(rows<6){
+   box(mid,0,top+.067,w-.087,.644,.034,C.cloth,paint)
+   for(const u of [l+.111,r-.111])box(u,0,top+.072,.043,.649,.032,gold,metal)
+  }else{
+   const a=w*.428,base=top+.201,h=.11+w*.193
+   timber(mid,0,top+.069,w-.096,.565,.133,dark)
+   box(mid,0,top+.126,w-.063,.608,.032,gold,metal)
+   g.prism([[mid-a,base],[mid+a,base],[mid,base+h]],-.215,.43,dark,wood)
+   // Mitre the two fillets at the centre and cut both feet level.
+   for(const s of [-1,1]){
+    const strip=[[mid,base+h-.04],[mid+s*(a-.044),base],[mid+s*(a+.044),base],[mid,base+h+.04]]
+    g.prism(s>0?strip:strip.reverse(),-.249,.064,edge,wood)
+   }
+   star(mid,-.217,base+h*.344,h*.302)
+  }
  }else if(key==='Desk'||key==='Laboratory'){
   table(1.72,.755,.842)
   candle(-.667,.143,.842,.31)
@@ -210,7 +238,59 @@ function furnishing(g,key,{C,gold,trim}){
   }
  }
 }
-function furnish(n,s,f,put,K,lamps){
+// A straight bookcase in a round room can cut through a diagonal pier
+// or cover the only light. Project the actual pane and doorway intervals
+// onto each case. Keep its component anchor when only the end cut changes.
+function casework(core,{plan,surfaces}){
+ const ends=core.N?require('./tower-fit.cjs').facets(core):[]
+ const windows=new Map()
+ for(const [layer,key,x,y,z,turn] of plan){
+  const openings=surfaces[key].openings
+  if(!openings?.length||!layer.startsWith('Floor'))continue
+  const a=turn*pi/180,c=Math.cos(a),s=Math.sin(a),f=z/5
+  if(!windows.has(f))windows.set(f,[])
+  for(const [u,v,r,foot] of openings)
+   windows.get(f).push({x:x+c*u-s*v,y:y+s*u+c*v,c,s,r,foot})
+ }
+ return (f,x,y,angle)=>{
+  const c=Math.cos(angle*pi/180),s=Math.sin(angle*pi/180)
+  let l=-1.04,r=1.04
+  // Keep a backing gap behind the coping, even on chamfered plans.
+  for(const {d,v:[a,b]} of ends){
+   const t=a*c+b*s
+   const limit=d-.649-a*x-b*y-.365*Math.abs(b*c-a*s)
+   if(t>.0001)r=Math.min(r,limit/t)
+   else if(t<-.0001)l=Math.max(l,limit/t)
+   else if(limit<0)return null
+  }
+  if(r-l<.63)return null
+  const cuts=[]
+  for(const w of windows.get(f)||[]){
+   const along=w.c*c+w.s*s,across=w.s*c-w.c*s
+   const depth=(x-w.x)*-w.s+(y-w.y)*w.c
+   if(depth<0||depth>2.47||along>-.24)continue
+   const t=(x-w.x)*w.c+(y-w.y)*w.s
+   const extent=w.r+.365*Math.abs(across)+(w.foot ? .038 : .126)
+   const a=(-t+extent)/along,b=(-t-extent)/along
+   if(a<r&&b>l)cuts.push({a,b,foot:w.foot})
+  }
+  // Where a full-height press would hide a window, keep a narrow
+  // one on the pier, or a low bank of shelves under the sill.
+  const free=h=>{
+   let spans=[[l,r]]
+   for(const {a,b,foot} of cuts)if(foot<h)
+    spans=spans.flatMap(([u,v])=>[[u,Math.min(a,v)],[Math.max(u,b),v]].filter(([i,j])=>j-i>=.63))
+   return spans.sort(([a,b],[c,d])=>d-c-(b-a))[0]
+  }
+  for(const [rows,h] of [[6,3.83],[2,1.18],[1,.719],[0,.364]]){
+   const span=free(h)
+   if(span)return [Math.ceil(span[0]*100)/100,Math.floor(span[1]*100)/100,rows]
+  }
+  return null
+ }
+}
+
+function furnish(n,s,f,put,K,lamps,fitCase){
  const {id,at:[x,y],half:[R],type}=n,defaultUse=usesFor(type,id,f)
  const use=n.rooms?.[f]||defaultUse,dir=s.sign,large=R>6
  const place=(key,u,v,a=0)=>{
@@ -222,7 +302,10 @@ function furnish(n,s,f,put,K,lamps){
    const along=(a-X)*dx+(b-Y)*dy-p
    return along<4.1&&Math.abs((a-X)*dy-(b-Y)*dx)<(key==='Bed'?2.19:1.69)
   }))return
-  put(f,key+'@interior',X,Y,5*f,a+(dir===1?0:180),()=>K.shape(g=>furnishing(g,key,K)))
+  const angle=a+(dir===1?0:180)
+  const fit=key==='Bookcase'?fitCase(f,X,Y,angle):null
+  if(key==='Bookcase'&&!fit)return
+  put(f,key+'@interior'+(fit?','+fit:''),X,Y,5*f,angle,()=>K.shape(g=>furnishing(g,key,K,fit)))
   const height={Bedside:1.19,Desk:1.355,Chart:1.48,Laboratory:1.36,Throne:1.97,Brazier:2.22,Chandelier:3.16,Globe:1.9}[key]
   if(height)lamps.push([X,Y,5*f+height,key==='Globe'&&K.C.tile!=='Slates'?'blue':'warm',key==='Brazier'?62:key==='Chandelier'?31:key==='Bedside'?16:6])
  }
@@ -246,7 +329,7 @@ function furnish(n,s,f,put,K,lamps){
    if(!large){
     place('Desk',-2.61,1.48,90)
     place('Globe',-2.69,-1.595)
-   }else place('Globe',-near-2.18,-1.94)
+   }else place('Globe',-Math.min(near+2.18,far-1.34),R===7?-1.21:-1.94)
   }else if(use==='study'||use==='alchemy'){
    book(2.029)
    place(use==='alchemy'?'Laboratory':'Desk',-far+.415,-1.953,90)
@@ -288,4 +371,4 @@ function furnish(n,s,f,put,K,lamps){
  }
  return {id,at:n.at,f,use,defaultUse,sign:s.sign}
 }
-module.exports={uses,usesFor,furnish}
+module.exports={uses,usesFor,furnish,casework}

@@ -107,6 +107,8 @@ for(const [id,file,eye,look,lens,range] of [
  ['Hall gable','Warden',[28,-57,18],[20,-36,16],29,28],
  ['Meeting stiles','Warden',[38,-15,15],[29,-18,13.5],20,20],
  ['Clock face','Zenith',[14,-29.3,55.22],[13,-21.5,56.235],23,17],
+ ['Library pier','Zenith',[18.546,-8.661,6.68],[20.3,-8.74,6.315],26,8],
+ ['Press pediment','Zenith',[18.57,-9.42,7.93],[20.3,-9.35,8.34],32,6],
  ['Stacked transom','Zenith',[15,-27,38],[13,-22,36.9],20,15],
  ['Tower light','Zenith',[14.3,-19.6,36.9],[13,-24,37.9],22,8],
  ['Astral ribs','Astrology',[21,-9,30],[15,-9.57,30.36],22,16],

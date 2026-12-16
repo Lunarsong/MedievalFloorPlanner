@@ -25,6 +25,7 @@ function kit(recipe,localGlass=()=>null){
   C.tile==='RoyalSlate'?'royal':C.tile==='ClayTile'?'clay':'slate',trimWidth:custom?recipe.trimWidth:54,bands:'none',carving:recipe.carving}
  const shade=C.edge,trim=C.trim,real=recipe.palette==='ashlar',gold=real?'b8a28b':'f4b658'
  function shape(fn,returns=[],scale=1){
+  const openings=[]
   const mesh=make(g=>{
    const {face,loft,bar}=g
    const box=(x,y,z,w,d,h,col=trim,mat=stone)=>{
@@ -110,6 +111,7 @@ function kit(recipe,localGlass=()=>null){
    }
    function lancet(x,y,b,w,h,r,sill,rise,glazed=false,grand=false,d=grand?.78:.44,traced=false,mitre=0,stacked=false){
     const t=grand?.39:glazed?.126:.245
+    openings.push([x,y,r,b+sill])
     const foot=b+sill,top=b+h,spring=top-(grand?.88:.58)-rise
     const rect=(l,a,u,c)=>wall([[l,a],[u,a],[u,c],[l,c]],y,d)
     for(const s of [-1,1]){
@@ -206,7 +208,11 @@ function kit(recipe,localGlass=()=>null){
     loft(poly(.63,-.09),poly(.47,.41),'Aether','b5ffff')
     loft(poly(.47,.41),poly(.02,1.17),'Aether','69caff')
    }
-   const transom=(points,warm)=>pane(points,warm&&!real,localGlass('turretGlass'),3)
+   const transom=(points,warm)=>{
+    const [[l,y,z],[r]]=points
+    openings.push([(l+r)/2,y,(r-l)/2,z])
+    pane(points,warm&&!real,localGlass('turretGlass'),3)
+   }
    fn({face,bar,loft,drum,band,box,prism,wall,pennant,banner,star,lancet,hoop,jewel,transom})
   })
   // A clock stage uses one proportional order at every radius. Scale
@@ -218,6 +224,8 @@ function kit(recipe,localGlass=()=>null){
   if(rock==='Limestone')for(let i=0;i<mesh.materials.length;i++){
    if(mesh.materials[i]===stone&&parseInt(mesh.tints[i].slice(0,2),16)>=224)mesh.materials[i]='Limewash'
   }
+  // The furnishing pass needs the aperture even if the pane was removed.
+  if(openings.length)Object.defineProperty(mesh,'openings',{value:openings.map(q=>q.map(v=>v*scale))})
   return metric(mesh)
  }
  function lantern(g,x,y,z,r){
