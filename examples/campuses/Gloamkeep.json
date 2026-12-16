@@ -42,7 +42,8 @@
       "levels": 6,
       "style": {
         "portal": "carved",
-        "towerWindows": "lancet"
+        "towerWindows": "lancet",
+        "keepRoof": "lantern"
       }
     },
     {

@@ -25,7 +25,7 @@ function resolve(input){
  const r={...profile.defaults,version:1,kind:'building',name:names[type],type,floors:fixed(type)||4,storeyHeight:type==='hall'?16.6:5,
   palette:'midnight',sweep:64,cover:'auto',trim:'auto',trimWidth:42,carving:'plain',shade:100,glazing:'auto',fortified:false,
   rooms:{},turretRooms:{},overrides:{},facing:[1,-1],phase:0,ports:[],abutments:[]}
- for(const field of ['hallUse','hallFront','gateFront','crownStyle'])if(Object.hasOwn(input,field))r[field]=input[field]
+ for(const field of ['hallUse','hallFront','gateFront','crownStyle','keepRoof'])if(Object.hasOwn(input,field))r[field]=input[field]
  if(Object.hasOwn(input,"ridgeWidth"))r.ridgeWidth=input.ridgeWidth
  for(const k of Object.keys(input))check(Object.hasOwn(r,k),'Unknown building field '+k)
  Object.assign(r,input)
@@ -54,6 +54,7 @@ function toPlan(input){
   ...(Object.hasOwn(m,'gateFront')?{gateFront:m.gateFront}:{}),
   ...(Object.hasOwn(m,'hallFront')?{hallFront:m.hallFront}:{}),
   ...(Object.hasOwn(m,'hallUse')?{hallUse:m.hallUse}:{}),
+  ...(Object.hasOwn(m,'keepRoof')?{keepRoof:m.keepRoof}:{}),
   ...(Object.hasOwn(m,'crownStyle')?{crownStyle:m.crownStyle}:{}),
   ...(m.ridgeWidth!=null?{ridgeWidth:m.ridgeWidth}:{}),cover,trim,trimWidth,carving,shade,overrides,palette:palettes[stone].frame,
   glazing:m.glazing==='auto'?(real?'clear':'amber'):m.glazing,shutters:'none',windowShape:'lancet',masonry:'dressed',
@@ -61,6 +62,7 @@ function toPlan(input){
   gables:type==='hall'?[[x+w/2,y+d-1,'S'],[x+w/2,y,'N']]:[]}
 }
 function validateFinishes(r){
+ if(Object.hasOwn(r,'keepRoof'))check(typeof r.keepRoof==='string'&&Object.hasOwn(require('./keep-roof.cjs').styles,r.keepRoof),'Choose a keep roof.')
  if(Object.hasOwn(r,'gateFront'))check(typeof r.gateFront==='string'&&Object.hasOwn(require('./gate-front.cjs').styles,r.gateFront),'Choose a gate front.')
  if(Object.hasOwn(r,'hallFront'))check(typeof r.hallFront==='string'&&Object.hasOwn(require('./hall-front.cjs').styles,r.hallFront),'Choose a hall front.')
  if(Object.hasOwn(r,'crownStyle'))check(typeof r.crownStyle==='string'&&Object.hasOwn(require('./clock-tower.cjs').styles,r.crownStyle),'Choose a crown finish.')
@@ -370,9 +372,14 @@ function fitCrown(spec,roof,{K,put},at,facets,core){
   const lantern=!!(roof.flanked&&lanternGate(spec))
   put('Roof','Barbican@'+[a,b,z,r.pitch,flanked,r.fortified]+(lantern?',lantern':''),...mid,z,0,()=>K.gateTop(a,b,flanked,lantern))
   for(const {x,y,r} of drums)put(0,'GateDrum@'+r,x,y,0,0,()=>K.gateDrum(r))
+ }else if(type==='keep'&&full&&half.every(t=>t>=9)&&z>=8&&r.keepRoof&&r.keepRoof!=='classic'){
+  // The cap follows the entire painted wall, even when the stair core
+  // has stayed put after an extension of just one side of the keep.
+  const mid=bounds(roof.cells).at.map((v,i)=>v-at[i])
+  require('./keep-roof.cjs').build({K,put},r,mid,half,z,roof.style.pitch)
  }else if(type==='keep'&&square&&R>=9&&z>=8){
   put('Roof','Citadel@'+[R,r.fortified],x,y,z,0,()=>K.keepCap(R))
-  if(z>=20)put('Roof','Belfry@'+r.pitch,x+R*.48,y+R*.32,z+1.22,0,()=>K.lanternTower(false))
+  if(z>=20)put('Roof','Belfry@deck,'+r.pitch,x+R*.48,y+R*.32,z+1.22,0,()=>K.lanternTower(false))
  }else if(facets&&type==='orrery'&&R>=8){
   require('./clock-tower.cjs').build({K,put},r,core,R,x,y,z,roof.style.pitch)
  }else if(facets&&(type==='dome'||type==='orrery'&&R<8)){

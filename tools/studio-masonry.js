@@ -1,13 +1,14 @@
 import {names,types,toPlan} from './masonry.cjs'
 import {palettes} from './college.cjs'
 import {styles as crownStyle} from './clock-tower.cjs'
+import {styles as keepRoof} from './keep-roof.cjs'
 import {styles as gateFront} from './gate-front.cjs'
 import {styles as hallFront} from './hall-front.cjs'
 import {uses as hallUse} from './hall-work.cjs'
 import {defaults,options as towerSettings,supports,turretUses,turretStops} from './tower-profile.cjs'
 import {uses} from './campus-rooms.cjs'
 
-const settings={...towerSettings,hallUse,hallFront,gateFront,crownStyle}
+const settings={...towerSettings,hallUse,hallFront,gateFront,crownStyle,keepRoof}
 export const masonryPlans=Object.fromEntries(types.map(type=>[type,toPlan({type})]))
 const $=id=>document.getElementById(id)
 const options=(id,object)=>$(id).replaceChildren(...Object.entries(object).map(([id,label])=>new Option(label,id)))
@@ -16,7 +17,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
  for(const [key,choices] of Object.entries(settings)){
   options(key,choices)
   $(key).onchange=e=>{
-   const focus=key==='crownStyle'?'seeCrown':key==='hallFront'?'seeFront':key==='gateFront'?'seeGate':null
+   const focus=({keepRoof:'seeKeep',crownStyle:'seeCrown',hallFront:'seeFront',gateFront:'seeGate'})[key]
    edit(()=>{
     const r=current().r
     r[key]=e.target.value
@@ -115,6 +116,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('hallUse').parentNode.hidden=r.type!=='hall'
   $('gateFront').parentNode.hidden=r.type!=='gate'
   $('hallFront').parentNode.hidden=r.type!=='hall'
+  $('keepRoof').parentNode.hidden=r.type!=='keep'
   $('crownStyle').parentNode.hidden=!['dome','orrery'].includes(r.type)
   $('vault').parentNode.hidden=!tower&&r.type!=='hall'
   const has=kind=>data?.components.some(c=>c.kind===kind)
@@ -127,6 +129,9 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
    else if(!fitted.some(([,key])=>key.includes(','+r.hallFront)))messages.push('Leave 18 m of automatic bays around a gabled door and set the wall height to at least 11.5 m. A narrower span keeps the classic rose.')
    else if(fitted.some(([,key])=>key.includes(',linked')))messages.push('A linked doorway uses the roof and floor of its crossing in place of the porch.')
   }
+  $('seeKeep').disabled=!has('Citadel')
+  if(r.type==='keep'&&r.keepRoof&&r.keepRoof!=='classic'&&!has('Pavilion'))
+   messages.push('A keep roof needs a rectangular top at least 18 m each way, on walls at least 8 m high. Leave the roof free of gables, dormers, chimneys, loft, jetties and turrets.')
   $('seeCrown').disabled=!has('Zenith')&&!has('Cap')
   if(!$('crownStyle').parentNode.hidden){
    if($('seeCrown').disabled)messages.push('A crown needs an unobstructed top floor at least 8 m across. Clear the gables, attic and chimney.')

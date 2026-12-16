@@ -352,6 +352,27 @@ function kit(recipe,localGlass=()=>null){
    if(!door&&!blank)g.banner(0,-.641,H-.5,Math.min(2.74,H*.6),H-.79)
   }
  })
+ // Unroll all eight facets together. A separate bar on every short
+ // section would leave overlapping caps at each bend of the hip rolls.
+ function octagonalSpire(g,at,ts,rot,width){
+  let course=0
+  for(let i=1;i<ts.length;i++){
+   const a=ts[i-1],b=ts[i],p=at(0,a),q=at(0,b)
+   const uv=spireUV(8,repeats[C.tile],p[0],q[0],q[2]-p[2],course)
+   for(let j=0;j<8;j++){
+    const u=rot+PI*j/4,v=u+PI/4
+    g.face([at(u,a),at(v,a),at(v,b),at(u,b)],C.tile,C.roof,uv)
+   }
+   course=uv[2][1]
+  }
+  if(!real)for(let i=0;i<8;i++){
+   const u=rot+i*PI/4
+   sweep(g,ts.map(t=>{
+    const [x,y,z]=at(u,t),w=Math.min(width,.254*Math.hypot(x,y))
+    return section(w,w).map(([a,b])=>[x+a,y+b,z])
+   }),gold,iron)
+  }
+ }
  // A corner turret sits on a corbel. Keep the band courses level while
  // the cap changes pitch, with a wider bell on the painted variants.
  const bartizan=(flag,proportion=1)=>shape(g=>{
@@ -369,45 +390,33 @@ function kit(recipe,localGlass=()=>null){
    const r=2.673*(1-t)*(1-lift*(real?.5:1.03)*t)+.052
    return [cos(a)*r,sin(a)*r,4.055+t*height]
   }
-  const unit=repeats[C.tile],ts=[0,.083,.206,.39,.61,.81,1]
-  let distance=0
-  for(let i=1;i<ts.length;i++){
-   const a=ts[i-1],b=ts[i],p=at(0,a),q=at(0,b)
-   const next=distance+Math.hypot(p[0]-q[0],p[2]-q[2])
-   for(let j=0;j<8;j++){
-    const u=TAU*j/8,v=TAU*(j+1)/8
-    const coords=[at(u,a),at(v,a),at(v,b),at(u,b)]
-    const uv=coords.map(([x,y],k)=>[(k===0||k===3?-1:1)*Math.hypot(x,y)*sin(PI/8)/unit,(k<2?distance:next)/unit])
-    g.face(coords,C.tile,C.roof,uv)
-    if(!real)g.bar(coords[0],coords[3],.094,.106,gold,iron)
-   }
-   distance=next
-  }
+  octagonalSpire(g,at,[0,.083,.206,.39,.61,.81,1],0,.056)
   g.band(0,0,4,2.758,.135,gold,iron,8)
   g.drum(0,0,4+height,.177,.017,1.07,gold,iron,6)
   if(flag&&!real)g.pennant(0,0,4.53+height,1.298)
  })
- const keepCap=R=>shape(g=>{
+ const keepCap=(R,D=R,flag=true)=>shape(g=>{
   if(recipe.fortified){
-   g.box(0,0,-.29,2*R+.63,2*R+.63,.39)
-   castle.crest(g,{C,trim},R,R)
-   g.pennant(0,0,.09,3.27)
+   g.box(0,0,-.29,2*R+.63,2*D+.63,.39)
+   castle.crest(g,{C,trim},R,D)
+   if(flag)g.pennant(0,0,.09,3.27)
    return
   }
-  g.box(0,0,-.35,2*R+1.19,2*R+1.19,.44)
+  g.box(0,0,-.35,2*R+1.19,2*D+1.19,.44)
   for(const s of [-1,1])for(let k=0;k<2;k++){
+   const span=k?R:D,offset=k?D:R
    const part=(x,y,z,w,d,h,c,m)=>k?g.box(x,y*s,z,w,d,h,c,m):g.box(y*s,x,z,d,w,h,c,m)
-   part(0,R+.16,.06,R*2,.74,1.07,C.stone,rock)
-   part(0,R+.16,1.08,R*2,.91,.181,trim)
-   const n=Math.round(R*.84)
+   part(0,offset+.16,.06,span*2,.74,1.07,C.stone,rock)
+   part(0,offset+.16,1.08,span*2,.91,.181,trim)
+   const n=Math.round(span*.84)
    for(let i=0;i<n;i++){
-    const x=R*((i+.5)*2/n-1)
-    part(x,R+.15,1.23,1.31,.723,.85,C.stone,rock)
-    part(x,R+.15,2.05,1.49,.908,.182,'f1d6aa')
-    part(x,R+.08,-1.26,.46,.73,.97,trim)
+    const x=span*((i+.5)*2/n-1)
+    part(x,offset+.15,1.23,1.31,.723,.85,C.stone,rock)
+    part(x,offset+.15,2.05,1.49,.908,.182,'f1d6aa')
+    part(x,offset+.08,-1.26,.46,.73,.97,trim)
    }
   }
-  g.pennant(0,0,.08,3.27)
+  if(flag)g.pennant(0,0,.08,3.27)
  })
  const watch=()=>shape(g=>{
   g.drum(0,0,-.3,2.61,2.1,2.89,trim,stone,12,PI/12)
@@ -534,22 +543,21 @@ function kit(recipe,localGlass=()=>null){
   }
   drum(4.307,2.031,2.033,.33,trim)
   drum(4.643,2.173,2.173,.252,shade,oak)
-  drum(2.119,.921,.813,.169,gold,iron)
-  drum(2.282,.814,.476,.725,C.metal,iron)
-  drum(2.998,.476,.388,.57,gold,iron)
-  drum(3.56,.389,.116,.184,C.metal,iron)
-  drum(1.83,.118,.123,2.502,shade,iron)
-  drum(1.748,.058,.175,.193,gold,iron)
+  // Flare the sound bow out from the waist, with two cast fillets,
+  // a recessed mouth and a separate clapper under the bell.
+  const profile=[[.142,3.779],[.577,3.597],[.618,3.438],[.551,3.416],
+   [.6,2.968],[.743,2.563],[.884,2.396],[.934,2.37],[.954,2.309],
+   [1.076,2.206],[1.074,2.119],[.925,2.125],[.592,2.52],[.263,3.373]]
+  const rim=([r,h])=>ring(r,h,16,PI/16).reverse()
+  for(let j=1;j<profile.length;j++)g.loft(rim(profile[j-1]),rim(profile[j]),iron,
+   j>11?shade:[2,3,7,8,10].includes(j)?gold:C.metal,false)
+  drum(1.863,.083,.118,2.53,shade,iron)
+  drum(1.726,.072,.191,.131,gold,iron)
+  drum(1.857,.191,.094,.139,C.metal,iron)
   const h=(real?5.46:7.82)*(recipe.pitch||47)/47
   const roof=t=>.098+2.485*(1-t)*(1-lift*.84*t)
-  for(let i=0;i<7;i++){
-   const t=i/7,b=(i+1)/7,z=4.84+h*t
-   drum(z,roof(t),roof(b),h/7,C.roof,C.tile)
-   if(!real)for(let j=0;j<8;j++){
-    const a=(2*j+1)*PI/8
-    g.bar(point(a,roof(t),z),point(a,roof(b),z+h/7),.072,.062,gold,iron)
-   }
-  }
+  drum(4.792,2.648,2.608,.141,gold,iron)
+  octagonalSpire(g,(a,t)=>point(a,roof(t),4.84+h*t),steps(9,t=>t),PI/8,.041)
   drum(h+4.833,.168,.02,1.15,gold,iron)
  })
  const crown=(type,R,H,flag,bell=-1)=>shape(g=>{
@@ -1217,7 +1225,7 @@ function kit(recipe,localGlass=()=>null){
    if(!real&&i%3===0)g.drum(x,y,.41+h,.134,.061,.17,i%2?'e5ae48':'ca5543',paint,5)
   }
  })
- return {shape,C,trim,gold,lantern,armillary,lanternTower,keepWall,keepCap,bartizan,drumBay,drumCap,watch,zenith,dial,swallow,beacon,path,towerWall,crown,gateWall,gateTop,gateDrum,passage,run,runRoof,facade,rib,feast,chandelier,dais,island,causeway,garden,
+ return {shape,C,trim,gold,roofTrim,lantern,armillary,lanternTower,keepWall,keepCap,bartizan,drumBay,drumCap,watch,zenith,dial,swallow,beacon,path,towerWall,crown,gateWall,gateTop,gateDrum,passage,run,runRoof,facade,rib,feast,chandelier,dais,island,causeway,garden,
   slab:(w,d)=>shape(g=>{g.box(0,0,-.31,w,d,.31,'ffeacc','Flags')}),
   standard:()=>shape(g=>g.banner(0,-.284,0,2.61,6.53))}
 }

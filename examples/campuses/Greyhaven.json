@@ -37,7 +37,8 @@
       "levels": 5,
       "style": {
         "portal": "carved",
-        "towerWindows": "slit"
+        "towerWindows": "slit",
+        "keepRoof": "paired"
       }
     },
     {

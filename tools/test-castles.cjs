@@ -48,6 +48,50 @@ assert.equal(count(stronghold,'CornerPier'),keep.floors*4)
 assert.equal(count(stronghold,'Bartizan'),4)
 assert.equal(count(edited,'CornerPier'),keep.floors*3)
 assert.equal(count(edited,'Bartizan'),3)
+// The keep roof follows the top rectangle. The square stair core can
+// stay in its original position when the plan grows along one axis.
+const {keepRoof,...openKeep}=keep
+assert.equal(keepRoof,'lantern')
+assert.deepEqual(compile(openKeep).plan,compile({...openKeep,keepRoof:'classic'}).plan)
+assert.throws(()=>compile({...keep,keepRoof:'stepped'}),/keep roof/)
+assert.throws(()=>layout({...historic,nodes:historic.nodes.map(n=>n.id==='Keep'?{...n,style:{keepRoof:null}}:n)}),/keep roof/)
+const historicKeep=layout(historic).blocks.find(b=>b.id==='Keep').design
+assert.equal(historicKeep.keepRoof,'paired')
+assert.equal(count(compile(historicKeep),'Pavilion'),1)
+const roomPlan=d=>d.plan.filter(p=>p[0]!=='Roof')
+assert.deepEqual(roomPlan(compile(openKeep)),roomPlan(stronghold))
+const {repeats}=require('./campus-uv.cjs')
+const basePlan={...keep,ports:[],abutments:[]}
+const distance=(p,q)=>Math.hypot(...p.map((v,i)=>v-q[i]))
+for(const [width,depth] of [[9,9],[16,11],[10,21]])for(const keepRoof of ['lantern','paired']){
+ const rows=Array(depth).fill('#'.repeat(width))
+ const d=compile({...basePlan,rows,keepRoof,curve:depth===9?100:0,pitch:depth===9?28:60,cover:'slate',fortified:depth!==21})
+ assert.equal(count(d,'Pavilion'),1)
+ assert.equal(count(d,'Belfry'),keepRoof==='lantern'?1:0)
+ const [,name,x,y,z,a]=d.plan.find(([,k])=>k.startsWith('Pavilion@'))
+ assert.deepEqual([x,y,z,a],[width,-depth,30,depth>width?90:0])
+ const m=d.surfaces[name]
+ assert(m.verts.every(([u,v,h])=>Math.abs(u)<Math.max(width,depth)&&Math.abs(v)<Math.min(width,depth)&&h>=0))
+ assert(m.materials.includes('Slates'))
+ for(const [layer,key] of d.plan){
+  if(layer!=='Roof'||!/^(Pavilion|Belfry|Bartizan)@/.test(key))continue
+  const mesh=d.surfaces[key]
+  assert(mesh.uvs.flat(2).every(Number.isFinite),key)
+  for(const [i,f] of mesh.faces.entries()){
+   const p=f.map(j=>mesh.verts[j])
+   const [u,v,w]=p[1].map((a,j)=>a-p[0][j]),[l,t,h]=p[2].map((a,j)=>a-p[0][j])
+   assert(Math.hypot(v*h-w*t,w*l-u*h,u*t-v*l)>1e-10,key+' degenerate face '+i)
+   if(mesh.materials[i]!=='Slates')continue
+   const uv=mesh.uvs[i]
+   for(let j=0;j<3;j++){
+    const k=(j+1)%3
+    assert(Math.abs(distance(p[j],p[k])-repeats.Slates*distance(uv[j],uv[k]))<1e-6,key+' stretched slate '+i)
+   }
+  }
+ }
+}
+for(const rows of [Array(10).fill('########'),['.#########',...Array(9).fill('##########')]])
+ assert.equal(count(compile({...basePlan,rows}),'Pavilion'),0)
 // The two underlying plans clear one another, the projecting drum doesn't.
 const entry=fantasy.nodes.find(n=>n.id==='Gate')
 const lower={id:'Lower',at:[-4,-46],type:'drum',levels:3}
@@ -79,4 +123,4 @@ const [,base,,station]=seated.plan.find(t=>t[1]==='Dais')
 const peak=Math.max(...seated.surfaces[base].verts.map(v=>v[2]))
 for(const [,key,,y] of seated.plan)if(key.startsWith('Chandelier')&&Math.abs(y-station)<4.72)
  assert(seated.surfaces[key].verts.every(v=>v[2]>peak+.15),'Pendant enters the instrument')
-console.log('Castle courts, fortified gate clearances, window rules, keep corners and hall lighting passed.')
+console.log('Castle courts, fortified gate clearances, window rules, keep corners, fitted roofs and hall lighting passed.')

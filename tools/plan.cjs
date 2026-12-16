@@ -85,7 +85,7 @@ function prepare(input){
   ...components.defaults,overrides:{},postWidth:23,studWidth:15,joistWidth:11,girderWidth:24}
  if(input.stone)Object.assign(recipe,require('./tower-profile.cjs').defaults,{stone:'ashlar',type:'plain',rooms:{},turretRooms:{},fortified:false,facing:[1,-1],phase:0,ports:[],abutments:[]})
  else if(input.ports||input.abutments)Object.assign(recipe,{ports:[],abutments:[]})
- if(input.stone)for(const field of ['hallUse','hallFront','gateFront','crownStyle'])if(Object.hasOwn(input,field))recipe[field]=input[field]
+ if(input.stone)for(const field of ['hallUse','hallFront','gateFront','crownStyle','keepRoof'])if(Object.hasOwn(input,field))recipe[field]=input[field]
  if(Object.hasOwn(input,"ridgeWidth"))recipe.ridgeWidth=input.ridgeWidth
  for(const k of Object.keys(input))expect(Object.hasOwn(recipe,k),'Unknown field '+k)
  expect(input.family===undefined||typeof input.family==='string'&&Object.hasOwn(components.families,input.family),'Choose village or starfall for the family.')

@@ -167,7 +167,7 @@ $('seeGate').onclick=$('seeFront').onclick=()=>{
  presentation()
  view?.focusFront()
 }
-$('seeCrown').onclick=()=>{
+$('seeKeep').onclick=$('seeCrown').onclick=()=>{
  display.mode='orbit';display.roof=true;display.painting=false
  presentation()
  view?.focusCrown()
