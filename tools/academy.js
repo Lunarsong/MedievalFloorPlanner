@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {lightRoomAt} from './room-lights.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {assemble,instance,relief,prepare,dispose,download} from './surface.js'
 import {compileCampus,layout,approachView,size,replaceDesign,ways} from './campus.cjs'
@@ -36,15 +37,7 @@ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00016;su
 const lamps=Array.from({length:4},()=>new T.PointLight(0xffc275,0,7.6))
 scene.add(sky,sun,sun.target,lamp,...lamps)
 function lightRoom(){
- if(!person){for(const l of lamps)l.intensity=0;return}
- const {x,y,z}=person
- const near=doc.lamps.map(a=>[Math.hypot(x-a[0],y-a[1],z+1.64-a[2]),a]).filter(([d,a])=>d<10&&Math.abs(a[2]-z-1.66)<3.86).sort((a,b)=>a[0]-b[0])
- lamps.forEach((l,j)=>{
-  if(!near[j]){l.intensity=0;return}
-  const [d,[u,v,h,t,power]]=near[j]
-  l.position.set(u,h,-v);l.color.set(t==='warm'?0xffb86a:0x54dfff)
-  l.intensity=power*Math.min(1,(10-d)/4)
- })
+ lightRoomAt(lamps,doc?.lamps,person&&[person.x,person.y,person.z+1.64])
 }
 const horizon=new T.Mesh(new T.SphereGeometry(1520,32,16),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,uniforms:{noon:{value:1}},
@@ -429,11 +422,20 @@ function camera(mode,target){
  }else{
   cut=false;roofs=true
   let p=target
-  if(mode==='gate')p=doc.gate?{x:doc.gate[0],y:doc.lo[1]+approachView(recipe),f:0,pitch:recipe.approachStyle==='processional'?.135:.19}:visitPoint(recipe.nodes[0])
-  if(mode==='hall')p=visitPoint(recipe.nodes.find(n=>n.type==='hall'))
+  if(mode==='gate'){
+   const gate=recipe.nodes.find(n=>n.type==='gate'&&doc.gate?.every((v,i)=>v===n.at[i]))
+   pick((gate||recipe.nodes[0]).id)
+   p=gate?{x:doc.gate[0],y:doc.lo[1]+approachView(recipe),f:0,pitch:recipe.approachStyle==='processional'?.135:.19}:visitPoint(node())
+  }
+  if(mode==='hall'){
+   const hall=node()?.type==='hall'?node():recipe.nodes.find(n=>n.type==='hall')
+   pick(hall.id)
+   p=visitPoint(hall)
+  }
   if(mode==='bridge'){
    const paths=layout(recipe).paths
    const path=paths[selected]?.type==='bridge'?paths[selected]:paths.find(p=>p.type==='bridge')
+   pick(paths.indexOf(path))
    p=visitPoint(path)
    p[path.k?'y':'x']-=path.L*.391
    p.pitch=.185
@@ -466,6 +468,11 @@ function visitPoint(o){
 }
 for(const id of ['orbit','frontage','top','hall','gate','bridge'])$(id).onclick=()=>camera(id)
 function visit(key){
+ if(['hall','gate','bridge'].includes(key)){
+  if($(key).hidden)return false
+  camera(key)
+  return true
+ }
  if(key==='court'){
   if(!doc.court)return false
   const {x,start,parts}=doc.court,orb=parts.find(p=>p.kind==='Sphere')

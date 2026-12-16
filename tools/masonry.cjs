@@ -2,6 +2,7 @@
 // edges, decks and roof regions from plan.cjs, in local metres.
 const {uses,furnish,casework}=require('./campus-rooms.cjs')
 const hallWork=require('./hall-work.cjs')
+const wagon=require('./wagon-vault.cjs')
 const castle=require('./castle-work.cjs')
 const profile=require('./tower-profile.cjs')
 const stonework=require('./tower-work.cjs')
@@ -71,7 +72,7 @@ function validatePlan(r){
  validateFinishes(r)
  if(Object.hasOwn(r,'hallUse'))check(typeof r.hallUse==='string'&&Object.hasOwn(hallWork.uses,r.hallUse),'Choose a hall arrangement.')
  for(const [key,choices] of Object.entries(profile.options))
-  check(Object.hasOwn(choices,r[key]),'Invalid tower setting '+key)
+  check(Object.hasOwn(choices,r[key])||key==='vault'&&r.type==='hall'&&Object.hasOwn(wagon.styles,r[key]),'Invalid tower setting '+key)
  check(Object.hasOwn(palettes,r.stone)&&[...types,'plain'].includes(r.type),'Choose a stone finish and architectural detail.')
  check(typeof r.fortified==='boolean'&&between(r.phase,0,4)&&Array.isArray(r.facing)&&r.facing.length===2&&r.facing.every(x=>x===1||x===-1),'Invalid masonry details.')
  check(r.rooms&&typeof r.rooms==='object'&&!Array.isArray(r.rooms)&&Object.entries(r.rooms).every(([f,use])=>
@@ -439,7 +440,9 @@ function fitRuns(spec,out,at,grouped){
  const order=grand&&r.portal==='carved'&&r.hallFront!=='classic'?r.hallFront:null
  const room=hall&&H>=10&&r.floors===1?banquetRoom(spec):null
  const limits=room&&bounds(spec.cells)
- const vaulted=room&&r.vault!=='none'&&limits.full&&room.D===limits.half[1]&&room.R===limits.half[0]?hallOrder(room,H):null
+ const full=room&&r.vault!=='none'&&limits.full&&room.D===limits.half[1]&&room.R===limits.half[0]
+ const barrel=full&&Object.hasOwn(wagon.styles,r.vault)?wagon.order(room,H,r.vault):null
+ const vaulted=barrel||(full?hallOrder(room,H):null)
  const byStart=new Map(),remaining=new Set()
  const previous=new Map(wall.filter(e=>e.outer).map(e=>[[e.f,...e.b].join(),e]))
  const next=new Map(wall.filter(e=>e.outer).map(e=>[[e.f,...e.a].join(),e]))
@@ -507,9 +510,15 @@ function fitRuns(spec,out,at,grouped){
     // The crossing supplies its own roof and paving at a linked door.
     const front=order&&size>=18?order:null
     const corners=front?returns(run.slice(l,u)):[]
-    const flanks=front&&vaulted?require('./hall-front.cjs').shoulders(size,H,atDoor,rot,vaulted):null
-    const key='Rose@'+[size,H,carved]+(front?','+[front,...corners,...(flanks||[])]+(port?',linked':''):'')
-    put(f,key,...atDoor,z,rot,()=>K.facade(size,H,carved,front,!!port,corners,flanks),course(atDoor))
+    const ends=vaulted&&(front||barrel)?require('./hall-front.cjs').shoulders(size,H,atDoor,rot,vaulted):null
+    const key='Rose@'+[size,H,carved]+(front?','+[front,...corners,...(ends||[])]+(port?',linked':''):ends?'@limits'+ends:'')
+    put(f,key,...atDoor,z,rot,()=>K.facade(size,H,carved,front,!!port,corners,ends),course(atDoor))
+    if(front&&room){
+     // The outside porch and linked passage both face away from
+     // the nave. Seat the inner order against the back of the reveal.
+     const inward=atDoor.map((v,k)=>v-.746*compass[rot/90][k])
+     put(f,'InnerPortal',...inward,z,(rot+180)%360,()=>K.shape(g=>gothic.portal(g,K,2.34,5.42,2.41,1)))
+    }
     // Paved links leave room for a shallow portal. A roofed link
     // needs the full width for the arcade meeting the entrance.
     if(front==='sunburst'){
@@ -560,6 +569,7 @@ function fitRuns(spec,out,at,grouped){
   }
   // A single glass light can occupy several consecutive automatic bays.
   // Keep subdivisions on grid lines so a later manual edit is local.
+  let previousLight=false
   for(let i=0;i<run.length;){
    const a=run[i],door=a.kind==='door',n=run.length-i
    let count=1
@@ -573,7 +583,7 @@ function fitRuns(spec,out,at,grouped){
    const corners=returns(run.slice(i,i+count))
    const radius=rich?Math.min(span*.29,1.73):count>1?1.23:door?.646:.49
    const rise=rich?2.34:Math.min(H*.205,1.46)
-   const height=vaulted&&light?vaulted.headroom(mid,rot,radius,rise,rich):H
+   const height=vaulted&&(light||barrel&&door)?vaulted.headroom(mid,rot,radius,rise,rich):H
    const key=kind+'@'+[H,span,rich,!!f,...corners]+(order&&rich&&light?',slender':'')+(height<H?'@head'+height:'')
    put(f,key,...mid,z,rot,()=>K.shape(g=>{
     if(light||door){
@@ -588,6 +598,12 @@ function fitRuns(spec,out,at,grouped){
     g.box(0,.122,H-.26,span,.662,.231,K.trim)
     g.box(0,-.187,H-.19,span,.114,.067,K.gold,'Metal')
    },corners),course(mid))
+   // Only consecutive full-width lancets leave a pier wide enough
+   // for a hanging. A painted door or an oriel splits the run.
+   const fullLight=barrel&&barrel.style==='painted'&&rot%180&&light&&count===3
+   if(fullLight&&previousLight)put(f,'Hanging@'+barrel.bed,...locate(a,0),z,(rot+180)%360,
+    ()=>K.shape(g=>wagon.hanging(g,K,barrel)))
+   previousLight=fullLight
    if(grand&&i>0&&count>=2&&!gable&&!a.abut&&!run[i-1].abut&&!port?.portal?.every((v,k)=>v===a.a[k]))
     put(f,'Buttress@'+H+(order?','+order:''),...locate(a,0),z,rot,()=>K.rib(H,order))
    else if(!i||count>1){
@@ -621,7 +637,14 @@ function fitRuns(spec,out,at,grouped){
  }
  if(room){
   const {x,y,D,R}=room
-  if(vaulted){
+  if(barrel){
+   put('Roof','Lining@wagon'+[R,D,H,r.vault],x,y,0,0,()=>K.shape(g=>wagon.lining(g,K,barrel)))
+   const rib=(offset,end=false)=>put('Roof','Vault@hallFrame'+[R,H,r.vault,end],x,y+offset,0,0,
+    ()=>K.shape(g=>wagon.truss(g,K,barrel,end)))
+   rib(1.31-D,true)
+   for(let i=-barrel.count;i<=barrel.count;i++)rib(i*4.5)
+   rib(D-1.31,true)
+  }else if(vaulted){
    const {count,q}=vaulted
    const polygon=[[-R,-q],[R,-q],[R,q],[-R,q]]
    for(let i=0;i<count;i++)
@@ -631,7 +654,17 @@ function fitRuns(spec,out,at,grouped){
   // extension. Each pendant ends on its tie and hides with the roof.
   let daisY
   const beam=(station,light=false)=>{
-   if(light){
+   if(barrel&&light){
+    put('Roof','Chandelier@paired'+[barrel.R,H,r.vault],x,station,0,0,()=>K.shape(g=>wagon.pendants(g,K,barrel)))
+    // Approximate the bounced light above each pair of adjacent lanterns.
+    // Group by twos so a long row needs only four lights near the camera.
+    const row=Math.round(Math.abs(station-y)/4.5)
+    if(row%2){
+     const center=station+(row<barrel.count?Math.sign(station-y)*2.25:0)
+     const k=barrel.scale
+     for(const s of [-1,1])lamps.push([x+s*4.18,center,barrel.lampZ+1.54*k,'warm',155*k*k,'pendant'])
+    }
+   }else if(light){
     // The floor-mounted armillary reaches past head height. Hang a
     // shallow wheel above it instead of passing a pendant through it.
     const high=daisY!==undefined&&Math.abs(station-daisY)<4.72
@@ -677,13 +710,14 @@ function fitRuns(spec,out,at,grouped){
     }))
    }else daisY=end-4.5
    put(0,'AisleRose',x,y,0,0,()=>K.shape(g=>hallWork.medallion(g,K)))
-   put('Roof','Standards@'+[R,H],x,end-1.55,0,0,()=>K.shape(g=>hallWork.standards(g,K,R,H)))
+   const bay=hallWork.standardBay(out,room,H)
+   if(bay)put('Roof','Standards@'+[R,H,...bay,!!barrel],x,end-1.55,0,0,()=>K.shape(g=>hallWork.standards(g,K,...bay,H,barrel)))
   }
   if(daisY!==undefined)put(0,'Dais',x,daisY,0,0,K.dais)
   beam(y)
   for(let j=4.5;j<=D-4;j+=4.5)for(const sign of [-1,1]){
    const station=y+sign*j
-   lamps.push([x,station,3.74,'warm',38])
+   if(!barrel)lamps.push([x,station,3.74,'warm',38])
    if(use==='classic')put(0,'Banquet',x,station,0,0,K.feast)
    else if(use!=='open'){
     const seats=use==='assembly'

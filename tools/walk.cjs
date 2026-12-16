@@ -185,7 +185,10 @@ function walk(doc){
   const a=doors[0],[u,v]=dirs[a.side]
   const p={x:a.center[0]+u*2.12,y:-a.center[1]+v*2.12,h:-.30,yaw:Math.atan2(u,v),pitch:0}
   if(recipe.stone||recipe.ports?.length)p.h=0
-  if(label==='entry')return p
+  if(label==='entry'){
+   if(recipe.type==='hall'&&doc.plan.some(([,key])=>key.startsWith('Vault@hall')))p.pitch=.253
+   return p
+  }
   if(label==='vault'){
    const bays=doc.plan.filter(([,key])=>key.startsWith('Vault@hall'))
    if(bays.length){

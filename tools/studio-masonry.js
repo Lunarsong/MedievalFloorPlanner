@@ -4,6 +4,7 @@ import {styles as crownStyle} from './clock-tower.cjs'
 import {styles as keepRoof} from './keep-roof.cjs'
 import {styles as gateFront} from './gate-front.cjs'
 import {styles as hallFront} from './hall-front.cjs'
+import {styles as wagon} from './wagon-vault.cjs'
 import {uses as hallUse} from './hall-work.cjs'
 import {defaults,options as towerSettings,supports,turretUses,turretStops} from './tower-profile.cjs'
 import {uses} from './campus-rooms.cjs'
@@ -60,6 +61,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
  $('footprint').onchange=e=>edit(()=>{
   const {r}=current()
   r.type=e.target.value
+  if(r.type!=='hall'&&Object.hasOwn(wagon,r.vault))r.vault='rib'
   if(!supports(r.type)&&r.towerWindows==='stacked')r.towerWindows='great'
  },true)
  $('towerFloors').onchange=e=>{
@@ -103,6 +105,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('towerFort').checked=r.fortified
   $('footprint').value=r.type
   $('towerRules').hidden=!supports(r.type)
+  options('vault',r.type==='hall'?{...towerSettings.vault,...wagon}:towerSettings.vault)
   for(const key of Object.keys(settings))$(key).value=r[key]??defaults[key]??'classic'
   for(const key of ['stairTurret','gallery'])for(const opt of $(key).options){
    const side=['S','E','N','W'].indexOf(opt.value)
@@ -162,7 +165,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
    else if(!has('Gatefront'))messages.push('Use two matching rectangular storeys, 12–24 m each way and 4.5–6 m high. Keep the south bays automatic and unlinked, with a clear roof.')
    else messages.push('The lantern towers flank an open arch. The upper room is lit from the sides and court.')
   }else if(!r.fortified&&r.portal==='carved'&&r.type==='gate'&&!has('Gatefront'))messages.push('Twin spires need two full storeys, an automatic south front and no fortifications.')
-  if(r.vault&&r.vault!=='none'&&!$('vault').parentNode.hidden)messages.push(has('Vault')?(tower?'Vault over the top floor.':'Vaults replace the hall ties.'):(tower?'Vaults need a fitted tower.':'Vaults need a clear rectangular hall at least 18 × 20 m and 10 m high.'))
+  if(r.vault&&r.vault!=='none'&&!$('vault').parentNode.hidden)messages.push(has('Vault')?(tower?'Vault over the top floor.':Object.hasOwn(wagon,r.vault)?'Timber arches carry paired lanterns above the side aisles.':'Vaults replace the hall ties.'):(tower?'Vaults need a fitted tower.':'Vaults need a clear rectangular hall at least 18 × 20 m and 10 m high.'))
   $('gothicFit').hidden=!messages.length
   $('gothicFit').textContent=messages.join(' ')
   $('seeGallery').hidden=!has('Loggia')

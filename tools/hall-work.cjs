@@ -28,11 +28,11 @@ function settings(g,K){
     if(width>1)for(const sign of [-1,1])bar([axis,t*1.68,.19],[axis+sign*.62,t*1.68,h-.196],.094,.112,timber,wood)
    }
   }
-  box(x,0,.94,.5,4.377,.016,colour(K),cloth)
+  box(x,0,.94,.5,4.398,.016,colour(K),cloth)
   for(const j of [-1,1]){
-   box(x+.21*j,0,.956,.027,4.377,.006,K.gold,metal)
-   box(x,2.19*j,.41,.5,.018,.542,colour(K),cloth)
-   box(x,2.19*j,.429,.5,.026,.042,K.gold,metal)
+   box(x+.21*j,0,.956,.027,4.398,.006,K.gold,metal)
+   box(x,2.19*j,.41,.5,.018,.53,colour(K),cloth)
+   box(x,2.19*j,.429,.512,.026,.042,K.gold,metal)
    const y=j*1.14
    drum(x,y,.958,.128,.042,.11,K.gold,metal,8)
    band(x,y,1.068,.036,.243,K.gold,metal,8)
@@ -95,15 +95,44 @@ function medallion(g,K){
   face([mid,tip,point(i+1,.34)],metal,cream)
  }
 }
-function standards(g,K,w,h){
+// Fold both sides of the north wall together. A mirrored pair fits
+// only where both brackets clear the window tracery and the end rose.
+function standardBay({plan,surfaces},{x,y,D,R},h){
+ const blocked=[]
+ for(const [,key,u,v,z,a] of plan){
+  if(z||a!==180||Math.abs(v-y-D)>.01)continue
+  function opening(offset,r){
+   const centre=Math.abs(u-x-offset)
+   blocked.push([centre-r,centre+r])
+  }
+  for(const [offset,,r] of surfaces[key]?.openings||[])opening(offset,r)
+  if(key.startsWith('Rose@'))opening(0,Math.min(4.43,(h-6.3)*.43))
+ }
+ let left=1.25,best,score=-Infinity
+ const preferred=R*.47
+ for(const [lo,hi] of [...blocked.sort((a,b)=>a[0]-b[0]),[R,R]]){
+  const right=Math.min(lo,R-.8)
+  const width=Math.min(R*.182,2.1,(right-left-.34)/1.24)
+  if(width>=.73){
+   const gap=.17+width*.62
+   const d=Math.max(left+gap,Math.min(preferred,right-gap))
+   const rank=width-.063*Math.abs(d-preferred)
+   if(rank>score){best=[d,width];score=rank}
+  }
+  left=Math.max(left,hi)
+ }
+ return best
+}
+function standards(g,K,d,width,h,barrel){
  for(const s of [-1,1]){
-  const x=s*w*.47,width=Math.min(w*.182,2.1),top=h*.66
-  g.banner(x,0,top,width,h*.295)
+  const x=s*d,top=h*.66
+  g.banner(x,0,top,width,Math.min(h*.295,4*width))
   for(const sign of [-1,1]){
    const u=x+sign*.45*width
-   g.bar([u,.87,top],[u,.87,h-.08],.051,.051,K.gold,metal)
+   const anchor=barrel?barrel.axis+Math.sqrt(barrel.radius**2-u*u):h-.08
+   g.bar([u,.87,top],[u,.87,anchor],.051,.051,K.gold,metal)
    g.band(u,.87,top+.05,.091,.194,K.gold,metal,8)
   }
  }
 }
-module.exports={uses,settings,chairs,obstructed,medallion,standards}
+module.exports={uses,settings,chairs,obstructed,medallion,standardBay,standards}

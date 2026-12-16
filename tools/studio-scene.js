@@ -1,6 +1,7 @@
 import {path} from './bend.cjs'
 import {fireplaces} from './firelight.js'
 import * as T from 'three'
+import {lightRoomAt} from './room-lights.js'
 import {walk} from './walk.cjs'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {bounds} from './bridge.cjs'
@@ -316,7 +317,8 @@ export async function studio(stage,onPick){
   if(mode!=='inside')return
   e.preventDefault();back=T.MathUtils.clamp(back+e.deltaY*.002,-.39,1.44);paint()
  },{passive:false})
- const turretLights=[]
+ const turretLights=[],pendantLights=[]
+ let pendants=[]
  let dirty=false,building,lines,box,center,size,span=0,mode='orbit',level=0
  function paint(){
   if(dirty||(!building&&!grid.visible))return
@@ -331,6 +333,8 @@ export async function studio(stage,onPick){
     const f=eyeMode()?Math.floor(cam.position.y/5):stack.display
     lamp.position.y=5*T.MathUtils.clamp(f,stack.first,stack.last)+2.82
    }
+   if(pendantLights.length)lightRoomAt(pendantLights,pendants,
+    eyeMode()&&[cam.position.x,-cam.position.z,cam.position.y])
    clearTimeout(flameTimer)
    if(mode==='walk'&&effects.tick(performance.now()*.001,cam)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)flameTimer=setTimeout(paint,55)
    renderer.render(scene,mode==='plan'?ortho:cam)
@@ -448,7 +452,15 @@ export async function studio(stage,onPick){
    turretLights.push(light)
    building.add(light)
   }
-  if(data.lamps)for(const h of new Set(data.lamps.map(l=>Math.floor(l[2]/5)))){
+  pendantLights.length=0
+  pendants=(data.lamps||[]).filter(a=>a[5]==='pendant').map(a=>chart.map(a))
+  if(pendants.length){
+   for(let i=0;i<Math.min(4,pendants.length);i++){
+    const light=new T.PointLight(0xffc275,0,7.6)
+    pendantLights.push(light)
+    building.add(light)
+   }
+  }else if(data.lamps)for(const h of new Set(data.lamps.map(l=>Math.floor(l[2]/5)))){
    const light=new T.PointLight(0xffbf87,6,10,2)
    light.position.copy(world(chart.map([...data.origin,h*5+2.7])));light.userData.room=h
    building.add(light)

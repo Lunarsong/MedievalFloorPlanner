@@ -94,7 +94,7 @@ function kit(recipe,localGlass=()=>null){
      bar([x+s*w*.45,y,z],[x+s*w*.45,y+.88,z],.084,.088,shade,iron)
     }
     star(x,y-.206,z-.41*h,.37*w)
-    if(!real)hoop([x,y-.2,z-.41*h],.287*w,.012*w,[1,0,0],[0,0,1],gold,iron,16)
+    if(!real)hoop([x,y-.163,z-.41*h],.287*w,.012*w,[1,0,0],[0,0,1],gold,iron,16)
    }
    function star(x,y,z,r){
     const p=(i,a)=>[x+cos(i*PI/8)*a*r,y,z+sin(i*PI/8)*a*r]
@@ -755,18 +755,21 @@ function kit(recipe,localGlass=()=>null){
     return p(j,half/Math.max(Math.abs(cos(a)),Math.abs(sin(a))))
    }
    const a=[p(i,r),outer(i),outer(i+1),p(i+1,r)]
-   g.loft(a.map(([x,v,h])=>[x,v+.78,h]),a,rock,C.stone)
+   // A continuous reveal, without the radial end plates of 32 wedges.
+   const back=a.map(([x,v,h])=>[x,v+.78,h])
+   g.face(a,rock,C.stone)
+   g.face([a[0],a[3],back[3],back[0]],rock,C.stone)
+   g.face(back.reverse(),rock,C.stone)
    const q=[[0,y+.35,z],p(i,r,.35),p(i+1,r,.35)]
    const m=localGlass()||recipe.glazing
-   if(m!=='open'){
-    const glass=m==='clear'||real?'ClearGlass':m==='lit'?'Aether':i%4<2?'Aether':'HoneyGlass'
-    g.face(q,glass,'ede6c0');g.face(q.map(([x,v,h])=>[x,v+.01,h]).reverse(),glass,'ede6c0')
-   }
-   if(i%2===0){
-    g.bar(p(i,r*.21,.32),p(i,r,.32),.34,.122,shade,iron)
-    for(const s of [-1,1])g.bar(p(i,r*.48,.312),p(i+s,r*.8,.312),.38,.11,gold,iron)
-   }
+   require('./glass.cjs').paneFace(g,q,real&&m==='amber'?'clear':m,i%4<2)
+   if(i%2===0)gothic.moulding(g,[p(i,r*.21),p(i,r)].map(([x,,h])=>[x,h]),y+.472,.122,.292,shade,false,iron)
   }
+  // Mitre the star as a single strip, standing proud of the radial bars.
+  gothic.moulding(g,Array.from({length:32},(_,i)=>{
+   const [x,,h]=p(i,i%2?r*.8:r*.48)
+   return [x,h]
+  }),y+.502,.11,.378,gold,true,iron)
   for(const [a,b,c,d] of [[1.051,.061,trim,stone],[.98,.032,gold,iron],[.814,.021,shade,iron],[.255,.041,gold,iron]])
    g.hoop([0,y+.12,z],r*a,r*b,[1,0,0],[0,0,1],c,d,32)
   // Foiled petal lights sit in front of the leadwork of the rose.
@@ -797,7 +800,9 @@ function kit(recipe,localGlass=()=>null){
   for(const s of [-1,1]){
    const w=width/2-5
    if(w>=4){
-    g.lancet(s*(5+w/2),0,0,w,h,Math.min(w*.235,1.62),2.85,3.86,true,true)
+    const top=flanks?Math.min(h,flanks[s>0?1:0]+.25):h
+    g.lancet(s*(5+w/2),0,0,w,top,Math.min(w*.235,1.62),2.85,Math.min(3.86,top-4.45),true,true)
+    if(top<h)g.wall(s===1?[[5,top],[5+w,top],[5+w,h],[5,h]]:[[-5-w,top],[-5,top],[-5,h],[-5-w,h]],0,.78)
     if(w>=6)g.banner(s*6.23,-.47,h-2.5,1.54,h*.414)
    }else g.box(s*(5+w/2),.39,0,w,.78,h,C.stone,rock)
    for(const x of w>=4?[5,width/2-.53]:[5]){
@@ -822,8 +827,8 @@ function kit(recipe,localGlass=()=>null){
   g.box(0,-2.13,-.175,6.34,.61,.157,trim)
   for(const s of [-1,1]){
    const x=s*3.74,w=width/2-2.412
-   g.box(s*(2.412+w/2),.14,-.219,w,.916,.68,trim)
-   g.box(s*(2.412+w/2),.09,.438,w,1.06,.15,'f8e6c7')
+   g.box(s*(2.412+w/2),.14,-.219,w,.916,.657,trim)
+   g.box(s*(2.412+w/2),.09,.438,w+.06,1.06,.15,'f8e6c7')
    // Stepped springers, capitals and mouldings return into the jamb.
    g.drum(x,-1.53,.12,.474,.361,4.19,trim,stone,8)
    for(const [z,r,t,b] of [[-.18,.741,.741,.73],[.54,.74,.51,.257],[.81,.568,.568,.145],
