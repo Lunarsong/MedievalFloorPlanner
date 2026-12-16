@@ -25,7 +25,7 @@ function resolve(input){
  const r={...profile.defaults,version:1,kind:'building',name:names[type],type,floors:fixed(type)||4,storeyHeight:type==='hall'?16.6:5,
   palette:'midnight',sweep:64,cover:'auto',trim:'auto',trimWidth:42,carving:'plain',shade:100,glazing:'auto',fortified:false,
   rooms:{},turretRooms:{},overrides:{},facing:[1,-1],phase:0,ports:[],abutments:[]}
- for(const field of ['hallUse','hallFront','crownStyle'])if(Object.hasOwn(input,field))r[field]=input[field]
+ for(const field of ['hallUse','hallFront','gateFront','crownStyle'])if(Object.hasOwn(input,field))r[field]=input[field]
  if(Object.hasOwn(input,"ridgeWidth"))r.ridgeWidth=input.ridgeWidth
  for(const k of Object.keys(input))check(Object.hasOwn(r,k),'Unknown building field '+k)
  Object.assign(r,input)
@@ -51,6 +51,7 @@ function toPlan(input){
  const stone=m.palette,real=stone==='ashlar'
  return {version:1,name,rows,type,stone,floors,storeyHeight,rooms,turretRooms:m.turretRooms,fortified,phase,facing,ports,abutments,
   ...Object.fromEntries(Object.keys(profile.options).map(k=>[k,m[k]])),
+  ...(Object.hasOwn(m,'gateFront')?{gateFront:m.gateFront}:{}),
   ...(Object.hasOwn(m,'hallFront')?{hallFront:m.hallFront}:{}),
   ...(Object.hasOwn(m,'hallUse')?{hallUse:m.hallUse}:{}),
   ...(Object.hasOwn(m,'crownStyle')?{crownStyle:m.crownStyle}:{}),
@@ -60,6 +61,7 @@ function toPlan(input){
   gables:type==='hall'?[[x+w/2,y+d-1,'S'],[x+w/2,y,'N']]:[]}
 }
 function validateFinishes(r){
+ if(Object.hasOwn(r,'gateFront'))check(typeof r.gateFront==='string'&&Object.hasOwn(require('./gate-front.cjs').styles,r.gateFront),'Choose a gate front.')
  if(Object.hasOwn(r,'hallFront'))check(typeof r.hallFront==='string'&&Object.hasOwn(require('./hall-front.cjs').styles,r.hallFront),'Choose a hall front.')
  if(Object.hasOwn(r,'crownStyle'))check(typeof r.crownStyle==='string'&&Object.hasOwn(require('./clock-tower.cjs').styles,r.crownStyle),'Choose a crown finish.')
 }
@@ -295,6 +297,17 @@ function terrace(roof,inside,at,put,K,z){
 }
 // Reserve these projections in Layout using the same seats as the mesh.
 // An authored opening or a link on the outer face takes precedence.
+function lanternGate(spec){
+ const {recipe:r,levels,wall,roofs}=spec
+ if(r.type!=='gate'||r.gateFront!=='lantern'||r.portal!=='carved'||r.fortified||r.floors!==2||
+  r.storeyHeight<4.5||r.storeyHeight>6||r.jetty||r.jetties.length||r.loft||r.hearths.length||
+  r.turrets.length||r.ports.some(p=>p.startsWith('0-'))||wall.some(e=>e.side==='S'&&(e.authored||e.abut||e.portal)))return null
+ const roof=roofs.find(o=>o.level===2)
+ if(!roof||roof.lights.length||roof.edges.some(e=>e.gable)||levels.some(l=>l.cells.length!==roof.cells.length))return null
+ const {half:[a,b],full}=bounds(roof.cells)
+ if(!full||a<6||a>12||b<6||b>12)return null
+ return require('./gate-front.cjs').seat(a,b)
+}
 function gateDrums(spec){
  const {recipe:r,levels,wall,roofs}=spec
  if(r.type!=='gate'||!r.fortified||r.floors!==2||r.storeyHeight!==5||r.ports.includes('0-used')||
@@ -351,7 +364,8 @@ function fitCrown(spec,roof,{K,put},at,facets,core){
   const mid=bounds(roof.cells).at.map((v,i)=>v-at[i])
   const drums=gateDrums(spec)
   const flanked=!!roof.flanked||drums.length>0
-  put('Roof','Barbican@'+[a,b,z,r.pitch,flanked,r.fortified],...mid,z,0,()=>K.gateTop(a,b,flanked))
+  const lantern=!!(roof.flanked&&lanternGate(spec))
+  put('Roof','Barbican@'+[a,b,z,r.pitch,flanked,r.fortified]+(lantern?',lantern':''),...mid,z,0,()=>K.gateTop(a,b,flanked,lantern))
   for(const {x,y,r} of drums)put(0,'GateDrum@'+r,x,y,0,0,()=>K.gateDrum(r))
  }else if(type==='keep'&&square&&R>=9&&z>=8){
   put('Roof','Citadel@'+[R,r.fortified],x,y,z,0,()=>K.keepCap(R))
@@ -409,6 +423,7 @@ function fitCrown(spec,roof,{K,put},at,facets,core){
 function fitRuns(spec,out,at,grouped){
  const {recipe:r,wall,roofs}=spec,{K,put,lamps}=out
  const {storeyHeight:H,type}=r
+ const approach=lanternGate(spec)
  const hall=type==='hall',grand=hall&&H>=11.5
  const order=grand&&r.portal==='carved'&&r.hallFront!=='classic'?r.hallFront:null
  const room=hall&&H>=10&&r.floors===1?banquetRoom(spec):null
@@ -495,10 +510,20 @@ function fitRuns(spec,out,at,grouped){
    if(gate||end&&!f)opening(p.map((v,i)=>v+at[i]),end&&!f?2.52:1.56)
    const ornate=r.portal==='carved'&&end&&!f&&rot===0&&!port
    const corners=returns(run)
-   place('Gate@'+[end,f,gate,w,H,ornate,r.fortified,r.towerWindows,...corners],()=>K.gateWall(end,f,gate,w,H,ornate,corners))
+   const lantern=rot===0&&end&&approach
+   const blindHead=lantern&&f===1
+   place('Gate@'+[end,f,gate,w,H,ornate,r.fortified,r.towerWindows,...corners]+(blindHead?',lantern':'')+(blind?',abut':''),()=>K.gateWall(end,f,gate,w,H,ornate,corners,blindHead,blind))
    if(ornate&&!r.fortified&&r.floors===2&&H>=4.5){
-    place('Gatefront@'+[w,H],()=>K.shape(g=>require('./fronts.cjs').gatefront(g,K,w,H)))
-    put(f,'Archivolt@procession'+H,p[0],p[1]-2.14,z,rot,()=>K.shape(g=>gothic.portal(g,K,2.59,H-.72,1.92,1)))
+    if(lantern){
+     spec.gateApron={at:[at[0]+p[0],at[1]+p[1]-8],half:[4,8]}
+     place('Gatefront@'+[w,H,'lantern'],()=>K.shape(g=>require('./gate-front.cjs').build(g,K,approach,H,r.curve)))
+    }else if(r.gateFront!=='lantern'){
+     place('Gatefront@'+[w,H],()=>K.shape(g=>require('./fronts.cjs').gatefront(g,K,w,H)))
+     put(f,'Archivolt@procession'+H,p[0],p[1]-2.14,z,rot,()=>K.shape(g=>gothic.portal(g,K,2.59,H-.72,1.92,1)))
+    }else{
+     place('Archivolt@gate'+H,()=>K.shape(g=>gothic.portal(g,K,2.52,H-.88,Math.min(1.92,H*.388),1)))
+     return
+    }
     for(const roof of spec.roofs)if(roof.level===2&&roof.cells.some(([x,y])=>x===e.x&&y===e.y))roof.flanked=true
    }else if(ornate&&r.fortified&&r.floors===2&&H===5&&!wall.some(b=>b.side==='S'&&b.authored)){
     place('Foregate@'+H,()=>K.shape(g=>castle.foregate(g,K,H)))
@@ -673,4 +698,4 @@ function banquetRoom({cells,levels,chimneys,wall,flights}){
  }
  return best
 }
-module.exports={gateDrums,contact,resolve,toPlan,validatePlan,connections,fit,size,types,names,fixed,bounds}
+module.exports={lanternGate,gateDrums,contact,resolve,toPlan,validatePlan,connections,fit,size,types,names,fixed,bounds}

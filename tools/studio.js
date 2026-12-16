@@ -162,7 +162,7 @@ for(const [label,isMasonry] of [['Timber plans',false],['Masonry plans',true]]){
 $('preset').prepend(new Option('Custom plan',''))
 $('preset').options[0].disabled=true
 const syncMasonry=masonryControls(()=>({r,data}),display,edit,presentation,startWalk,resizeFloors,note)
-$('seeFront').onclick=()=>{
+$('seeGate').onclick=$('seeFront').onclick=()=>{
  display.mode='orbit';display.roof=true;display.painting=false
  presentation()
  view?.focusFront()
@@ -659,7 +659,7 @@ function startWalk(location='entry'){
  const count=data?.stacks.reduce((n,s)=>n+s.fire.length,0)||0
  const span=/^(under|over):(\d+)$/.exec(location)
  const lookout=turretStops(data).find(stop=>'lookout:'+stop.id===location)
- const allowed=lookout||(location==='gallery'&&data?.levels[0].core?.gallery)||(location==='vault'&&data?.components.some(c=>c.kind==='Vault'))||(/^turret:\d+$/.test(location)&&data?.wells?.[0]?.turret&&+location.slice(7)<r.floors)||(/^deck:\d+$/.test(location)&&+location.slice(5)<r.floors+Number(r.loft))||['entry','room'].includes(location)||(span?data?.recipe.bridges[span[2]]:Number.isInteger(+location)&&+location>=0&&+location<count)
+ const allowed=lookout||(location==='approach'&&data?.gateApron)||(location==='gallery'&&data?.levels[0].core?.gallery)||(location==='vault'&&data?.components.some(c=>c.kind==='Vault'))||(/^turret:\d+$/.test(location)&&data?.wells?.[0]?.turret&&+location.slice(7)<r.floors)||(/^deck:\d+$/.test(location)&&+location.slice(5)<r.floors+Number(r.loft))||['entry','room'].includes(location)||(span?data?.recipe.bridges[span[2]]:Number.isInteger(+location)&&+location>=0&&+location<count)
  if(!data||!allowed)throw Error('Choose an available walk location.')
  Object.assign(display,{location:String(location),mode:'walk',doors:true,seams:false,roof:true,flues:false})
  $('location').value=display.location
@@ -828,6 +828,7 @@ function refresh(frame=false){
   $('location').replaceChildren(new Option('Entrance','entry'),new Option('Across the room','room'),...labels.map((s,i)=>new Option(s,String(i))))
   if(r.stone)for(let i=0;i<=data.last;i++)$('location').add(new Option(floorNames[i]+' floor','deck:'+i))
   for(const stop of turretStops(data))$('location').add(new Option('Turret '+stop.label,'lookout:'+stop.id))
+  if(data.gateApron)$('location').add(new Option('Gate approach','approach'))
   if(data.levels[0].core?.gallery)$('location').add(new Option('Upper gallery','gallery'))
   if(data.components.some(c=>c.kind==='Vault'))$('location').add(new Option('Beneath the vault','vault'))
   if(data.wells?.[0]?.turret)for(let f=0;f<data.recipe.floors;f++)$('location').add(new Option('Stair turret · '+floorNames[f],'turret:'+f))

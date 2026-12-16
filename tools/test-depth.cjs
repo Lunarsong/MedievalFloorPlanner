@@ -95,6 +95,12 @@ for(const [file,views] of [
 // Inspect the exterior slab seams, carved passage and the inside of
 // the upper wall immediately behind the projecting drums.
 for(const [id,file,eye,look,lens,range] of [
+ ['Gate archivolts','Dawngate',[10.5,-24,5],[12.4,-19,4.3],26,17],
+ ['Gate soffit','Dawngate',[10,-18,1.68],[9,-18.5,5.5],18,14],
+ ['Gate eaves','Dawngate',[24,-26,1.68],[16,-19,10],18,26],
+ ['Gate beacon','Dawngate',[6,-25,11.3],[3.5,-18,11.5],26,16],
+ ['Gate crossing','Dawngate',[8,-9,6.68],[2,-10,7.7],19,14],
+ ['Gate profile','Dawngate',[-10,-12,11],[2,-10,11.7],27,18],
  ['Wheel petals','Refectory',[24,-49,12],[20,-36,11],26,20],
  ['Rose porch','Refectory',[21,-45,1.68],[20,-36,2.5],18,12],
  ['Vault spring','Refectory',[38,-15,15],[29,-18,13.5],20,20],

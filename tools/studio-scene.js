@@ -239,7 +239,7 @@ export async function studio(stage,onPick){
  // Prefer the free entrance to the end joined to a gallery. Work in
  // its own plane so a north or side gable also faces the camera.
  function focusFront(){
-  const fronts=assembly.plan.filter(([,key])=>key.startsWith('Rose@'))
+  const fronts=assembly.plan.filter(([,key])=>/^(Rose|Gatefront|Foregate)@/.test(key))
   if(!fronts.length)return
   const [,key,x,y,z,turn]=fronts.find(([,k])=>!k.includes(',linked'))||fronts[0]
   const a=turn*Math.PI/180,c=Math.cos(a),s=Math.sin(a)

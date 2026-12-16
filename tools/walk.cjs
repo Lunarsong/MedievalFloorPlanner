@@ -1,9 +1,14 @@
 // Lightweight preview navigation. X and Y follow the plan, h is height above
 // ground floor. Use a conservative body radius and a ramp over each flight.
 const {dirs,has}=require('./plan.cjs')
+function approach({at:[x,y]}){
+ return {x,y:7-y,h:0,yaw:0,pitch:.291}
+}
 function walkMasonry(doc){
- const nav=require('./campus-walk.cjs').navigation(doc)
+ const nav=require('./campus-walk.cjs').navigation(doc.gateApron?
+  {...doc,decks:[...doc.decks,{...doc.gateApron,floor:0}]}:doc)
  function spawn(label='entry'){
+  if(label==='approach'&&doc.gateApron)return approach(doc.gateApron)
   const f=Number(label.split(':')[1])||0
   const s=doc.wells[0],core=doc.levels[0].core
   const room=core.lookouts?.[f],floor=Number(label.split(':')[2]??s.levels-1)
@@ -56,7 +61,7 @@ function walk(doc){
  // The grid wall stops at its face. Share the actual stone slices
  // for porches and flying buttresses out beyond that boundary.
  const {clearance,projects}=require('./campus-walk.cjs')
- const apron=recipe.stone&&recipe.type==='hall'&&clearance(doc.plan.filter(([,key])=>projects(key)),doc.surfaces)
+ const apron=recipe.stone&&['hall','gate'].includes(recipe.type)&&clearance(doc.plan.filter(([,key])=>projects(key)),doc.surfaces)
  const radius=.235,roofs=new Map()
  // Locate obstacles from the same placements in the standalone and site walk.
  const furniture=doc.plan.filter((_,i)=>['Banquet','Dais','Assembly'].includes(doc.components?.[i]?.kind))
@@ -121,7 +126,11 @@ function walk(doc){
   return -.30
  }
  function valid(x,y,z,open=true){
-  if(z===null||x< -4||y< -4||x>2*recipe.rows[0].length+4||y>2*recipe.rows.length+4)return false
+  if(z===null)return false
+  if(x< -4||y< -4||x>2*recipe.rows[0].length+4||y>2*recipe.rows.length+4){
+   const q=doc.gateApron
+   if(!q||z!==0||Math.abs(x-q.at[0])>q.half[0]||Math.abs(y+q.at[1])>q.half[1])return false
+  }
   if(apron&&z<2&&!apron(x,-y))return false
   if(z<2)for(const seat of furniture){
    const a=Math.abs(x-seat.x),b=Math.abs(y-seat.y)
@@ -172,6 +181,7 @@ function walk(doc){
   return {...p,x,y,h}
  }
  function spawn(label='entry'){
+  if(label==='approach'&&doc.gateApron)return approach(doc.gateApron)
   const a=doors[0],[u,v]=dirs[a.side]
   const p={x:a.center[0]+u*2.12,y:-a.center[1]+v*2.12,h:-.30,yaw:Math.atan2(u,v),pitch:0}
   if(recipe.stone||recipe.ports?.length)p.h=0

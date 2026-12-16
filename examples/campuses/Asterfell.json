@@ -165,8 +165,43 @@
         -52
       ],
       "levels": 2,
-      "style": {
-        "portal": "carved"
+      "plan": {
+        "version": 1,
+        "name": "Dawngate",
+        "rows": [
+          "..........",
+          "..........",
+          ".########.",
+          ".########.",
+          ".########.",
+          ".########.",
+          ".########.",
+          ".########.",
+          "..........",
+          ".........."
+        ],
+        "stone": "ivory",
+        "type": "gate",
+        "floors": 2,
+        "storeyHeight": 5,
+        "phase": 1,
+        "facing": [
+          1,
+          1
+        ],
+        "portal": "carved",
+        "gateFront": "lantern",
+        "trimWidth": 42,
+        "curve": 93,
+        "pitch": 47,
+        "bow": 26,
+        "glazing": "amber",
+        "storybook": true,
+        "shutters": "none",
+        "windowShape": "lancet",
+        "masonry": "dressed",
+        "palette": "blue",
+        "relative": true
       }
     },
     {

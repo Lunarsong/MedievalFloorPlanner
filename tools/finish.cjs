@@ -81,11 +81,14 @@ function ceiling(plan,surfaces,r,ids){
    const name=members.get(shape)||'Ceiling'+floor+(n?'_'+kind+n:'')
    members.set(shape,name)
    surfaces[name]??=make(g=>{
+    // Automatic masonry runs sit wholly inside the painted boundary.
+    // Bed both beam ends inside their reveals, clear of the outer face.
+    const inset=r.stone?.014:0
     if(!cfg.beamBend&&!v){
      const h=(top+bottom)/2
-     g.bar([0,0,h],[len,0,h],width,top-bottom,joist?'d59a70':'b98161')
-     if(!joist)g.bar([0,0,bottom],[len,0,bottom],width*.77,.033,'dfa674')
-    }else beam(g,0,len,0,bottom,top,width,cfg.beamBend/100,v,joist?'da9a70':'b98161',joist?'joist':'summer')
+     g.bar([inset,0,h],[len-inset,0,h],width,top-bottom,joist?'d59a70':'b98161')
+     if(!joist)g.bar([inset,0,bottom],[len-inset,0,bottom],width*.77,.033,'dfa674')
+    }else beam(g,inset,len-inset,0,bottom,top,width,cfg.beamBend/100,v,joist?'da9a70':'b98161',joist?'joist':'summer')
    })
    ids.push(id);plan.push([group,name,x,y,0,joist?90:0])
   }

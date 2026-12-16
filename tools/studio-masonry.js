@@ -1,12 +1,13 @@
 import {names,types,toPlan} from './masonry.cjs'
 import {palettes} from './college.cjs'
 import {styles as crownStyle} from './clock-tower.cjs'
+import {styles as gateFront} from './gate-front.cjs'
 import {styles as hallFront} from './hall-front.cjs'
 import {uses as hallUse} from './hall-work.cjs'
 import {defaults,options as towerSettings,supports,turretUses,turretStops} from './tower-profile.cjs'
 import {uses} from './campus-rooms.cjs'
 
-const settings={...towerSettings,hallUse,hallFront,crownStyle}
+const settings={...towerSettings,hallUse,hallFront,gateFront,crownStyle}
 export const masonryPlans=Object.fromEntries(types.map(type=>[type,toPlan({type})]))
 const $=id=>document.getElementById(id)
 const options=(id,object)=>$(id).replaceChildren(...Object.entries(object).map(([id,label])=>new Option(label,id)))
@@ -15,10 +16,14 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
  for(const [key,choices] of Object.entries(settings)){
   options(key,choices)
   $(key).onchange=e=>{
-   const focus=key==='crownStyle'?'seeCrown':key==='hallFront'?'seeFront':null
+   const focus=key==='crownStyle'?'seeCrown':key==='hallFront'?'seeFront':key==='gateFront'?'seeGate':null
    edit(()=>{
     const r=current().r
     r[key]=e.target.value
+    if(key==='gateFront'){
+     r.portal='carved'
+     r.fortified=false
+    }
     if(key==='hallFront'&&r[key]!=='classic')r.portal='carved'
    },!focus)
    if(focus&&display.mode==='orbit'&&!display.painting)$(focus).click()
@@ -28,6 +33,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('level').value=e.target.value
   $('level').dispatchEvent(new Event('change'))
  }
+ $('walkGate').onclick=()=>walk('approach')
  $('seeGallery').onclick=()=>walk('gallery')
  $('seeVault').onclick=()=>walk('vault')
  options('lookoutUse',turretUses)
@@ -107,6 +113,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('apex').parentNode.hidden=!['spire','dome'].includes(r.type)
   $('portal').parentNode.hidden=!tower&&!['gate','keep','hall'].includes(r.type)
   $('hallUse').parentNode.hidden=r.type!=='hall'
+  $('gateFront').parentNode.hidden=r.type!=='gate'
   $('hallFront').parentNode.hidden=r.type!=='hall'
   $('crownStyle').parentNode.hidden=!['dome','orrery'].includes(r.type)
   $('vault').parentNode.hidden=!tower&&r.type!=='hall'
@@ -140,17 +147,23 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
    messages.push(count+' of '+requested+' turrets · '+stops.length+' connected rooms.'+(lookouts.some(q=>q.start>q.target)?' Some rooms stop above occupied walls.':'')+(count<requested?' Leave more faces clear of wings, stairs and crossings.':''))
   }
   if(tower&&r.gallery&&r.gallery!=='none')messages.push(has('Loggia')?'Gallery on the highest floor.':'A gallery needs a fitted tower.')
-  if(r.portal==='carved'&&!$('portal').parentNode.hidden&&!has('Archivolt')&&r.type!=='hall')messages.push('Leave an automatic, unlinked entrance for the carved arch.')
+  if(r.portal==='carved'&&!$('portal').parentNode.hidden&&!has('Archivolt')&&!has('Gatefront')&&r.type!=='hall')messages.push('Leave an automatic, unlinked entrance for the carved arch.')
   if(r.portal==='carved'&&r.type==='hall')messages.push('Stone gables follow the roof pitch. A gabled entrance at least 16 m wide frames the rose.')
   if(r.fortified&&r.type==='gate'&&!has('GateDrum'))messages.push('Gate drums need two full 5 m storeys, a centred rectangular footprint 12–24 m across and a free south front.')
   if(r.fortified&&r.type==='keep')messages.push('Fortified windows fit automatic walls at least 18 m wide. Full-height corners support the turrets.')
-  if(!r.fortified&&r.portal==='carved'&&r.type==='gate'&&!has('Gatefront'))messages.push('Twin spires need two full storeys, an automatic south front and no fortifications.')
+  $('seeGate').disabled=!(has('Gatefront')||has('Foregate'))
+  if(r.type==='gate'&&r.gateFront==='lantern'){
+   if(r.fortified||r.portal!=='carved')messages.push('Choose Carved Gothic and turn off Fortified stonework to restore the lantern towers.')
+   else if(!has('Gatefront'))messages.push('Use two matching rectangular storeys, 12–24 m each way and 4.5–6 m high. Keep the south bays automatic and unlinked, with a clear roof.')
+   else messages.push('The lantern towers flank an open arch. The upper room is lit from the sides and court.')
+  }else if(!r.fortified&&r.portal==='carved'&&r.type==='gate'&&!has('Gatefront'))messages.push('Twin spires need two full storeys, an automatic south front and no fortifications.')
   if(r.vault&&r.vault!=='none'&&!$('vault').parentNode.hidden)messages.push(has('Vault')?(tower?'Vault over the top floor.':'Vaults replace the hall ties.'):(tower?'Vaults need a fitted tower.':'Vaults need a clear rectangular hall at least 18 × 20 m and 10 m high.'))
   $('gothicFit').hidden=!messages.length
   $('gothicFit').textContent=messages.join(' ')
   $('seeGallery').hidden=!has('Loggia')
   $('seeVault').hidden=!has('Vault')
-  $('gothicViews').hidden=!has('Loggia')&&!has('Vault')
+  $('walkGate').hidden=!data?.gateApron
+  $('gothicViews').hidden=!has('Loggia')&&!has('Vault')&&!data?.gateApron
   $('towerFloors').value=r.floors
   $('stoneLoft').checked=r.loft
   const room=data?.rooms?.[f]

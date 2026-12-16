@@ -45,7 +45,8 @@
       ],
       "levels": 2,
       "style": {
-        "portal": "carved"
+        "portal": "carved",
+        "gateFront": "lantern"
       }
     },
     {

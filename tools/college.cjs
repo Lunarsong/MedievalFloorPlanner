@@ -41,7 +41,7 @@ function kit(recipe,localGlass=()=>null){
    function wall(poly,y,d,col=C.stone,mat=rock){
     // Bed horizontal joints inside the slab. The previous wall head
     // must never occupy the same plane as a walkable threshold.
-    const q=v=>poly.map(([x,h])=>[x,v,h===5?h-.018:h]),a=q(y),b=q(y+d)
+    const q=v=>poly.map(([x,h])=>[x,v,h===(recipe.storeyHeight??5)?h-.018:h]),a=q(y),b=q(y+d)
     // At an outside turn the adjacent wall owns the exposed face.
     // Rebate the back edge into the joint so the cap cannot share it.
     for(const p of b)if(returns.includes(p[0]))p[0]-=Math.sign(p[0])*.145
@@ -589,7 +589,7 @@ function kit(recipe,localGlass=()=>null){
   }
  })
  // Ridge along X. The soffit, verge and gables share the slate profile.
- function roof(g,L,D,H,z,ends=false){
+ function roof(g,L,D,H,z,ends=false,flags=false){
   const m=ends?10:5,w=D/2+.59
   const at=(s,i,x)=>[x,s*w*(1-i/m),z+H*i/m*(1-lift*.68*(1-i/m))]
   const slant=[0],unit=repeats[C.tile]
@@ -611,7 +611,7 @@ function kit(recipe,localGlass=()=>null){
     const x=e*L/2,a=at(s,i,x),b=at(s,i+1,x)
     if(ends){
      const f=t=>[x-e*.71,t[1],t[2]-.14]
-     const base=t=>[x-e*.71,t[1],z-.01]
+     const base=t=>[x-e*.71,t[1],z-(recipe.type==='gate'?.149:.01)]
      let pts=[base(a),base(b),f(b),f(a)]
      if(i===0)pts[3]=[x-e*.71,a[1],z+.001]
      if(s*e>0)pts.reverse()
@@ -623,7 +623,7 @@ function kit(recipe,localGlass=()=>null){
   for(const s of [-1,1]){
    g.box(0,s*w,z-.33,L,.36,.27,shade,oak)
    g.box(0,s*w,z-.06,L,.41,.112,gold,iron)
-   if(ends)g.pennant(L/2*s,0,z+H,1.7)
+   if(flags)g.pennant(L/2*s,0,z+H,1.7)
   }
   if(!real||custom){
    const t=L/2
@@ -925,8 +925,19 @@ function kit(recipe,localGlass=()=>null){
   armillary(g,4.39,2.47)
  })
  const gateDrum=r=>shape(g=>castle.twin(g,{C,trim,gold},r,real,battlements,lantern))
- const gateWall=(end,up,door,width=12,H=5,carved=false,returns)=>shape(g=>{
-  if(end&&!up){
+ const gateWall=(end,up,door,width=12,H=5,carved=false,returns,blindHead=false,abut=false)=>shape(g=>{
+  if(blindHead){
+   // The porch roof and solid drums back onto the upper room. Retain
+   // side and court lights, with no glass looking into a stone backing.
+   g.wall([[-width/2,0],[width/2,0],[width/2,H],[-width/2,H]],0,.44)
+  }else if(abut&&!door){
+   // A crossing roof climbs the middle of this wall. Reserve its
+   // widest eave and leave the outer bays lit on both flanks.
+   const half=width/2,n=Math.max(1,Math.round((half-4)/3.6)),w=(half-4)/n
+   g.wall([[-4,0],[4,0],[4,H],[-4,H]],0,.44)
+   for(const s of [-1,1])for(let i=0;i<n;i++)
+    g.lancet(s*(4+w*(i+.5)),0,0,w,H,Math.min(.71,w*.239),1.117,H*.26,true)
+  }else if(end&&!up){
    g.lancet(0,0,0,width,H,2.52,0,Math.min(1.92,H*.388),false,true)
    if(!carved)for(const s of [-1,1]){
     g.banner(s*3.91,-.35,H-.07,1.38,H-1.26)
@@ -955,7 +966,7 @@ function kit(recipe,localGlass=()=>null){
   }
   g.box(0,.054,H-.319,width,.86,.318)
  },returns)
- const gateTop=(R=6,D=6,flanked=false)=>shape(g=>{
+ const gateTop=(R=6,D=6,flanked=false,lantern=false)=>shape(g=>{
   g.box(0,0,-.29,R*2+.81,D*2+.81,.34)
   if(recipe.fortified&&flanked){
    castle.crest(g,{C,trim},R,D)
@@ -981,7 +992,12 @@ function kit(recipe,localGlass=()=>null){
    }
    return
   }
-  roof(g,2*R+.26,D*2-1.3,D*.85*(recipe.pitch||47)/47,.17,true)
+  const rise=D*.85*(recipe.pitch||47)/47
+  roof(g,2*R+.26,D*2-1.3,rise,.17,true,!lantern)
+  if(lantern){
+   require('./gate-front.cjs').rear(g,{C,trim,gold},R,D,rise)
+   return
+  }
   const foot=Math.max(-8.65,-recipe.storeyHeight*recipe.floors+.55)
   for(const s of [-1,1])for(const t of [-1,1]){
    if(flanked&&t<0)continue
@@ -1168,7 +1184,7 @@ function kit(recipe,localGlass=()=>null){
    if(!real&&i%3===0)g.drum(x,y,.41+h,.134,.061,.17,i%2?'e5ae48':'ca5543',paint,5)
   }
  })
- return {shape,C,trim,gold,armillary,lanternTower,keepWall,keepCap,bartizan,drumBay,drumCap,watch,zenith,dial,swallow,beacon,path,towerWall,crown,gateWall,gateTop,gateDrum,passage,run,runRoof,facade,rib,feast,chandelier,dais,island,causeway,garden,
+ return {shape,C,trim,gold,lantern,armillary,lanternTower,keepWall,keepCap,bartizan,drumBay,drumCap,watch,zenith,dial,swallow,beacon,path,towerWall,crown,gateWall,gateTop,gateDrum,passage,run,runRoof,facade,rib,feast,chandelier,dais,island,causeway,garden,
   slab:(w,d)=>shape(g=>{g.box(0,0,-.31,w,d,.31,'ffeacc','Flags')}),
   standard:()=>shape(g=>g.banner(0,-.284,0,2.61,6.53))}
 }

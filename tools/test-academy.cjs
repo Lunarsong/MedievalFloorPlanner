@@ -67,7 +67,7 @@ assert.throws(()=>layout({...site,approach:7}),/bridge/)
 assert.throws(()=>layout({...site,approachStyle:'unrecognised'}),/parapet/)
 for(const [stone,material,H,w] of [['ivory','Limestone',4.5,6],['ashlar','Quarry',5,8],['midnight','Freestone',6,12]]){
  const rows=Array.from({length:16},(_,j)=>j<5||j>=11?'.'.repeat(16):'.'.repeat(8-w/2)+'#'.repeat(w)+'.'.repeat(8-w/2))
- const d=compile({...require('../examples/buildings/Dawngate.json'),rows,ports:[],abutments:[],storeyHeight:H,stone})
+ const d=compile({...require('../examples/buildings/Dawngate.json'),gateFront:'classic',rows,ports:[],abutments:[],storeyHeight:H,stone})
  const face=d.surfaces['Gatefront@'+[w*2,H]]
  assert(face.materials.includes(material))
  // Keep a four metre corridor through the narrowest pointed reveal.

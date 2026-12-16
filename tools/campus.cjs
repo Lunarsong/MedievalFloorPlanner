@@ -1,7 +1,7 @@
 // Campus coordinates are metres east and north, relative to a common datum.
 // A link owns two ports. Its direction, clear span and bay spacing are derived.
 const {assembly}=require('./assembly.cjs')
-const {toPlan,size,types,gateDrums}=require('./masonry.cjs')
+const {toPlan,size,types,lanternGate,gateDrums}=require('./masonry.cjs')
 const {vault}=require('./campus-vault.cjs')
 const arcades=require('./arcades.cjs')
 const {palettes}=require('./college.cjs')
@@ -63,6 +63,8 @@ function replaceDesign(site,id,design){
 function projectionsFor(spec){
  if(!spec.recipe.stone)return []
  const parts=[]
+ const porch=lanternGate(spec)
+ if(porch)parts.push({name:' lantern gate',offset:[0,-porch.depth-3],half:[porch.x+porch.radius*1.2,3],porch:true})
  for(const {x,y,r} of gateDrums(spec)){
   // Include the coping, eaves and lamp, excluding the flying flag.
   parts.push({name:x<0?' west drum':' east drum',offset:[x,y-.12],half:[r+1.08,r+1.21],drum:true})
@@ -135,7 +137,7 @@ function layout(input){
   const seed=n.plan||toPlan({name:n.id,type:n.type,floors:n.levels,palette,rooms:n.rooms??{},sweep,...n.style})
   if(n.rooms===null)throw Error('Choose valid rooms for '+n.id+'.')
   const site=plot(seed)
-  if(n.style)check(Object.keys(n.style).every(k=>['name','facing','phase','cover','trim','trimWidth','ridgeWidth','carving','shade','glazing','overrides','palette','sweep','fortified','hallUse','hallFront','crownStyle','turretRooms',...Object.keys(require('./tower-profile.cjs').options)].includes(k)),'Invalid building style.')
+  if(n.style)check(Object.keys(n.style).every(k=>['name','facing','phase','cover','trim','trimWidth','ridgeWidth','carving','shade','glazing','overrides','palette','sweep','fortified','hallUse','hallFront','gateFront','crownStyle','turretRooms',...Object.keys(require('./tower-profile.cjs').options)].includes(k)),'Invalid building style.')
   n.levels=seed.floors||1
   check(between(n.levels,1,12),n.id+' needs a valid storey count.')
   const b={...n,...site,ports:new Set(),abutments:new Set()}
@@ -206,12 +208,12 @@ function layout(input){
   delete b.levelsSolved
   b.design=designFor(recipe,b,center)
   if(!b.design.stone)continue
-  const flanking=b.design.type==='gate'&&b.design.fortified
+  const flanking=b.design.type==='gate'&&(b.design.fortified||b.design.gateFront==='lantern')
   if(!flanking&&b.design.cluster==='none')continue
   for(const p of projectionsFor(require('./plan.cjs').solve(b.design))){
    const room={id:b.id+p.name,...projectPart(b.at,p)}
-   const remedy=p.drum?'switch off Fortified stonework':'reduce the cluster'
-   for(const o of [...blocks,...projections,...paths])if(o!==b&&(p.drum||!o.id.split('~').includes(b.id)))
+   const remedy=p.porch?'choose the classic gate front':p.drum?'switch off Fortified stonework':'reduce the cluster'
+   for(const o of [...blocks,...projections,...paths])if(o!==b&&(p.porch||p.drum||!o.id.split('~').includes(b.id)))
     check(!overlaps(room,o),room.id+' is too close to '+o.id+'. Move a building or '+remedy+'.')
    projections.push(room)
   }
