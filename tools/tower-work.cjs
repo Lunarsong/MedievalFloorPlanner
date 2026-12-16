@@ -88,7 +88,7 @@ function cap(g,{trim},w,N){
 // The setbacks are shared between successive storeys. An inclined
 // weathering stone drains each step, with a drip lip below its nose.
 function pier(g,K,r,f,pinnacle){
- const {trim,gold,C}=K,rock=r.stone==='ashlar'?'Quarry':'Freestone'
+ const {trim,gold,C}=K,rock=C.rock
  const section=(z,b,d)=>{
   const c=Math.min(.116,b*.3)
   return [[-b+c,-d,z],[b-c,-d,z],[b,-d+c,z],[b,.27,z],[-b,.27,z],[-b,-d+c,z]]

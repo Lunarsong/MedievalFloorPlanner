@@ -1,7 +1,7 @@
 // Masonry has a repeat distance in metres. Project each triangle into its own
 // tangent plane, keeping the first axis horizontal on slopes. This also works
 // on nonplanar cliff quads and on tapered drums with varying cross sections.
-const repeats={Limewash:3,RoyalSlate:3.7,Quarry:10,Freestone:10,Stone:2.6,Earth:4.8,Fieldstone:3.6,Flags:3.1,Setts:3,Rubble:2.7,Slates:3.1,ClayTile:3,BlueTile:3}
+const repeats={Limewash:3,RoyalSlate:3.7,Quarry:10,Limestone:10,Freestone:10,Stone:2.6,Earth:4.8,Fieldstone:3.6,Flags:3.1,Setts:3,Rubble:2.7,Slates:3.1,ClayTile:3,BlueTile:3}
 // A curved roof is not developable. Preserve the direction and phase of
 // the roof designer's continuous courses while fitting a rigid triangle
 // at the requested texture scale. A new world origin per slope would

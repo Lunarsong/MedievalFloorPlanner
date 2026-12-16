@@ -1,4 +1,5 @@
 import {names,types,toPlan} from './masonry.cjs'
+import {palettes} from './college.cjs'
 import {uses as hallUse} from './hall-work.cjs'
 import {defaults,options as towerSettings,supports,turretUses,turretStops} from './tower-profile.cjs'
 import {uses} from './campus-rooms.cjs'
@@ -68,7 +69,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
    }
    if(!r.stone)Object.assign(r,defaults,{type:'plain',rooms:{},turretRooms:{},fortified:false,phase:0,facing:[1,-1],ports:r.ports||[],abutments:r.abutments||[],windowShape:'lancet',shutters:'none'})
    r.stone=stone
-   r.palette=({midnight:'blue',garnet:'clay',ashlar:'natural',frost:'copper'})[stone]
+   r.palette=palettes[stone].frame
   })
  }
  return data=>{

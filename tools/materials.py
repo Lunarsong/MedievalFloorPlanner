@@ -7,7 +7,7 @@ from functools import lru_cache
 
 ROOT=Path(__file__).resolve().parents[1]
 WOOD={OAK:'e2ad7f',DARK:'b48363',CUT:'ffca90',HONEY:'ffda9b','905834':'feb87b','a86d45':'ffda9a','9a623f':'f4c389','885031':'ebb483','a46c42':'ffcb98'}
-SCANS={'Patina':.85,'CutOak':.86,'SlateEdge':.83,'RoyalSlate':1.21,'Freestone':1.08,'Quarry':1.05,'Boards':.68,'Chestnut':.56,'Limewash':.45,'Fieldstone':.88,'BlueTile':1.03,'ClayTile':1.03,'Oak':.76,'Plaster':.67,'Slates':1.24,'Rubble':1.24,'Stone':.75,'Setts':1.29,'Flags':.96,'Earth':.84}
+SCANS={'Patina':.85,'CutOak':.86,'SlateEdge':.83,'RoyalSlate':1.21,'Limestone':.91,'Freestone':1.08,'Quarry':1.05,'Boards':.68,'Chestnut':.56,'Limewash':.45,'Fieldstone':.88,'BlueTile':1.03,'ClayTile':1.03,'Oak':.76,'Plaster':.67,'Slates':1.24,'Rubble':1.24,'Stone':.75,'Setts':1.29,'Flags':.96,'Earth':.84}
 def surface(c,name):
     if c in WOOD:return 'Oak',WOOD[c]
     if c==LIME:return 'Plaster','ffe4b8'

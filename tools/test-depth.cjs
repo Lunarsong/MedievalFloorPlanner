@@ -10,7 +10,7 @@ const width=110,height=78
 function inspect(doc,id){
  const [from,to,lens]=cameras[id],origin=new Vector3(...from)
  // The gate camera sits over eight metres from the entrance.
- const range=id==='CarvedGate'?10:7
+ const range=id==='Dawngate'?24:id==='CarvedGate'?10:7
  const forward=new Vector3(...to).sub(origin).normalize()
  const right=forward.clone().cross(up).normalize(),vertical=right.clone().cross(forward)
  const ray=new Ray(origin),p=new Vector3()
@@ -84,6 +84,7 @@ function thresholds(doc){
 thresholds(compile({...require('../examples/buildings/Moonwatch.json'),turretLevels:'full'}))
 let total=0,viewsChecked=0
 for(const [file,views] of [
+ ['buildings/Dawngate',['Dawngate']],
  ['buildings/Belfry',['LibraryWing','LibraryReturn','LibraryOriel']],
  ['plans/Starfall',['GalleryLight','GalleryRail','GalleryHearth']],
  ['buildings/Moonwatch',['ReadingNook','HerbRoom','StarChart']],

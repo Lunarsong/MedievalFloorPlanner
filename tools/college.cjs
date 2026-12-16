@@ -6,10 +6,11 @@ const caps=require('./caps.cjs')
 const gothic=require('./gothic.cjs')
 const {sin,cos,PI}=Math,TAU=2*PI
 const palettes={
- ashlar:{roof:'929995',tile:'Slates',cloth:'853c38',stone:'dbdcec',trim:'fff0d9',edge:'483e39',metal:'9f9077'},
- midnight:{roof:'c4d5ff',tile:'RoyalSlate',cloth:'076294',stone:'fff0db',trim:'fff5db',edge:'353253',metal:'edaa42'},
- garnet:{roof:'f4a49f',tile:'ClayTile',cloth:'99203b',stone:'e5c5a9',trim:'ffefdb',edge:'563b40',metal:'e4a34c'},
- frost:{roof:'669aaf',tile:'Slates',cloth:'414376',stone:'d7e5f8',trim:'a5b8c9',edge:'384065',metal:'66958b'}
+ ashlar:{rock:'Quarry',frame:'natural',roof:'929995',tile:'Slates',cloth:'853c38',stone:'dbdcec',trim:'fff0d9',edge:'483e39',metal:'9f9077'},
+ ivory:{rock:'Limestone',frame:'blue',roof:'9edfff',tile:'RoyalSlate',cloth:'562696',stone:'fffdf5',trim:'fffaeb',edge:'184659',metal:'f5b644'},
+ midnight:{rock:'Freestone',frame:'blue',roof:'c4d5ff',tile:'RoyalSlate',cloth:'076294',stone:'fff0db',trim:'fff5db',edge:'353253',metal:'edaa42'},
+ garnet:{rock:'Freestone',frame:'clay',roof:'f4a49f',tile:'ClayTile',cloth:'99203b',stone:'e5c5a9',trim:'ffefdb',edge:'563b40',metal:'e4a34c'},
+ frost:{rock:'Freestone',frame:'copper',roof:'669aaf',tile:'Slates',cloth:'414376',stone:'d7e5f8',trim:'a5b8c9',edge:'384065',metal:'66958b'}
 }
 const stone='Stone',iron='Metal',oak='Chestnut',paint='Pigment'
 const circle=(n,fn)=>Array.from({length:n},(_,i)=>fn(i*TAU/n,i))
@@ -17,13 +18,13 @@ const ring=(r,h,n=12,rot=0,x=0,y=0)=>circle(n,a=>[x+r*cos(a+rot),y+r*sin(a+rot),
 function kit(recipe,localGlass=()=>null){
  const C={...palettes[recipe.palette]},lift=recipe.sweep/100
  if(recipe.cover&&recipe.cover!=='auto')[C.tile,C.roof]=caps.tiles[recipe.cover]
- const rock=recipe.palette==='ashlar'?'Quarry':'Freestone'
+ const rock=C.rock
  const custom=recipe.trim&&recipe.trim!=='auto'
  const roofTrim={trim:custom?recipe.trim:'capped',cover:recipe.cover&&recipe.cover!=='auto'?recipe.cover:
   C.tile==='RoyalSlate'?'royal':C.tile==='ClayTile'?'clay':'slate',trimWidth:custom?recipe.trimWidth:54,bands:'none',carving:recipe.carving}
  const shade=C.edge,trim=C.trim,real=recipe.palette==='ashlar',gold=real?'b8a28b':'f4b658'
  function shape(fn){
-  return metric(make(g=>{
+  const mesh=make(g=>{
    const {face,loft,bar}=g
    const box=(x,y,z,w,d,h,col=trim,mat=stone)=>{
     const r=t=>[[x-w/2,y-d/2,t],[x+w/2,y-d/2,t],[x+w/2,y+d/2,t],[x-w/2,y+d/2,t]]
@@ -61,14 +62,27 @@ function kit(recipe,localGlass=()=>null){
    }
    function banner(x,y,z,w,h){
     bar([x-w*.62,y,z],[x+w*.62,y,z],.09,.09,gold,iron)
-    const q=(s,t)=>[x+s*w,y-.084*cos(s*6.28)-t*.06,z-t*(h-.69*w*Math.abs(s))]
+    const ribbon=recipe.palette==='ivory'
+    const q=(s,t)=>[x+s*w,y-.084*cos(s*6.28)*(ribbon?Math.min(1,t*4):1)-t*.06,z-t*(h-.69*w*Math.abs(s))]
     for(let j=0;j<6;j++){
      const a=j/6-.5,b=(j+1)/6-.5
-     face([q(a,1),q(b,1),q(b,0),q(a,0)],paint,C.cloth)
+     if(ribbon){
+      const hem=s=>.79-.063*cos(s*6.28)
+      const row=(l,u,material,tint)=>face([q(a,u(a)),q(b,u(b)),q(b,l(b)),q(a,l(a))],material,tint)
+      row(()=>0,()=>.25,paint,C.cloth)
+      row(()=>.25,hem,paint,C.cloth)
+      row(hem,s=>hem(s)+.025,iron,gold)
+      row(s=>hem(s)+.025,()=>1,paint,'088a92')
+     }else face([q(a,1),q(b,1),q(b,0),q(a,0)],paint,C.cloth)
      bar(q(a,1),q(b,1),.058,.054,gold,iron)
     }
     for(const s of [-1,1]){
-     bar(q(s*.478,0),q(s*.478,1),.056,.074,gold,iron)
+     if(ribbon){
+      const u=s*.491
+      bar(q(u,0),q(u,.25),.038,.044,gold,iron)
+      bar(q(u,.25),q(u,1),.038,.044,gold,iron)
+      drum(x+s*.585*w,y,z-.082,.072,.061,.173,gold,iron,6)
+     }else bar(q(s*.478,0),q(s*.478,1),.056,.074,gold,iron)
      bar([x+s*w*.45,y,z],[x+s*w*.45,y+.88,z],.084,.088,shade,iron)
     }
     star(x,y-.206,z-.41*h,.37*w)
@@ -182,7 +196,14 @@ function kit(recipe,localGlass=()=>null){
     loft(poly(.47,.41),poly(.02,1.17),'Aether','69caff')
    }
    fn({face,bar,loft,drum,band,box,prism,wall,pennant,banner,star,lancet,hoop,jewel})
-  }))
+  })
+  // The smooth faces of a pale stone order keep their cream finish.
+  // Use the existing chalk surface only on light carved stone, leaving
+  // darker plinths, shadow courses and rough foundations in their own finish.
+  if(rock==='Limestone')for(let i=0;i<mesh.materials.length;i++){
+   if(mesh.materials[i]===stone&&parseInt(mesh.tints[i].slice(0,2),16)>=224)mesh.materials[i]='Limewash'
+  }
+  return metric(mesh)
  }
  function lantern(g,x,y,z,r){
   const color=real?'392b28':shade
@@ -882,7 +903,7 @@ function kit(recipe,localGlass=()=>null){
  })
  const island=(w,d,entrance)=>shape(g=>{
   const points=[[-w,-d],[w,-d],[w,d],[-w,d]]
-  g.face(points.map(p=>[...p,-.086]),'Setts','c1b494',points.map(([x,y])=>[x/4,y/4]))
+  g.face(points.map(p=>[...p,-.086]),'Setts',recipe.palette==='ivory'?'fff8e7':'c1b494',points.map(([x,y])=>[x/4,y/4]))
   // Basalt ledges share their top rim with the paved court.
   for(let i=0;i<4;i++){
    const a=points[i],b=points[(i+1)%4],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/6)
@@ -948,7 +969,7 @@ function kit(recipe,localGlass=()=>null){
    g.banner(.92*s,0,4.78,.93,2.47)
   }
  })
- const causeway=(spans=4)=>shape(g=>{
+ const causeway=(spans=4,apron=0)=>shape(g=>{
   const L=spans*11
   // One full-depth masonry arch between every pair of viaduct piers.
   for(let j=0;j<spans;j++){
@@ -968,8 +989,14 @@ function kit(recipe,localGlass=()=>null){
    }
   }
   for(let j=0;j<=spans;j++)g.box(0,-L*j/spans,-23.8,7.3,1.87,16.68,trim,rock)
-  g.box(0,-L/2,-.81,8,L,.788,'f1e1d3','Flags')
-  for(const s of [-1,1]){
+  const processional=recipe.approachStyle==='processional'
+  if(processional){
+   const {parapet,paving}=require('./procession.cjs')
+   g.box(0,(apron-L)/2,-.81,8,L+apron,.781,'c8a687')
+   parapet(g,{C,trim,gold},spans,lantern)
+   if(apron>0)paving(g,0,apron,gold)
+  }else g.box(0,-L/2,-.81,8,L,.788,'f1e1d3','Flags')
+  if(!processional)for(const s of [-1,1]){
    g.box(3.64*s,-L/2,-1.46,.67,L,2.36)
    g.box(3.64*s,-L/2,.86,.84,L,.19,'eed3ae')
    for(let j=0;j<spans;j++){
@@ -989,7 +1016,10 @@ function kit(recipe,localGlass=()=>null){
     g.drum(x,y,1.68,.87,.5,.84,shade,iron,8)
     lantern(g,x,y,2.51,.57)
     for(const h of [-9,-5.3,-2.1])g.drum(x,y,h,1.29,1.45,.42,trim,stone,8)
-    if(!real&&i>0&&i<spans){
+   }
+  }
+  if(!real)for(const s of [-1,1])for(let i=1;i<spans;i++){
+     const y=-11*i
      const cloth=[[0,-7.1],[-1.16,-5.54],[-1.16,.34],[1.16,.34],[1.16,-5.54]]
      const points=cloth.map(([u,h])=>[s*4.89,y+u,h])
      g.face(s>0?points.slice().reverse():points,paint,C.cloth)
@@ -997,8 +1027,6 @@ function kit(recipe,localGlass=()=>null){
      g.bar([s*4.92,y,-4.57],[s*4.92,y,-.46],.1,.154,gold,iron)
      for(const d of [-1,1])for(const h of [-1.36,-3.64])
       g.bar([s*4.92,y,h],[s*4.92,y+d*.81,-2.5],.14,.131,gold,iron)
-    }
-   }
   }
  })
  // Layered, overlapping sprays. Each branch folds down around its

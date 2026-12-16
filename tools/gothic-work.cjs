@@ -86,6 +86,7 @@ function gallery(g,K,w,d){
    const rect=a=>[[x-w/2,-depth,a],[x+w/2,-depth,a],[x+w/2,depth,a],[x-w/2,depth,a]]
    p.loft(rect(z),rect(z+h),stone,col)
   }
+  if(C.rock==='Limestone')return require('./procession.cjs').rail(p,length,trim,gold)
   bar(0,0,length,.18,.103,trim)
   bar(0,.922,length,.152,.122,pale)
   bar(0,.866,length,.063,.104,dark)
@@ -135,7 +136,7 @@ function lantern(g,K,r,radius,rank,pitch){
  band(-.59,-.506,1.59,1.59,gold,metal)
  band(-.51,-.346,1.598,1.598,pale)
  band(-.346,.047,1.606,1.06,C.roof,C.tile)
- band(.047,z,1.038,1.038,C.stone,r.stone==='ashlar'?'Quarry':'Freestone')
+ band(.047,z,1.038,1.038,C.stone,C.rock)
  band(.043,.138,1.104,1.104)
  const eave=z+2.74
  for(let i=0;i<8;i++){

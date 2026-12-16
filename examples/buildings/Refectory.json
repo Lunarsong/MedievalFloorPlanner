@@ -143,9 +143,8 @@
   "gallery": "none",
   "portal": "carved",
   "vault": "star",
-  "hallUse": "dining",
   "stairTurret": "inside",
-  "stone": "midnight",
+  "stone": "ivory",
   "type": "hall",
   "rooms": {},
   "turretRooms": {},
@@ -162,5 +161,6 @@
   "abutments": [
     "2-1"
   ],
+  "hallUse": "dining",
   "ridgeWidth": 112
 }

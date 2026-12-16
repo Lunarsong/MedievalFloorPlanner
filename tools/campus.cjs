@@ -4,6 +4,7 @@ const {assembly}=require('./assembly.cjs')
 const {toPlan,size,types}=require('./masonry.cjs')
 const {vault}=require('./campus-vault.cjs')
 const {palettes}=require('./college.cjs')
+const approachView=r=>r.approach===0?1:r.approachStyle==='processional'?-13:-10
 const ways=['wing','wall','bridge','arcade','path']
 const between=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max
 const check=(ok,msg)=>{if(!ok)throw Error(msg)}
@@ -103,6 +104,7 @@ function layout(input){
  check(typeof palette==='string'&&Object.hasOwn(palettes,palette)&&between(sweep,0,100)&&typeof gardens==='boolean','Check the palette, sweep and gardens.')
  check(Array.isArray(nodes)&&between(nodes.length,1,48)&&Array.isArray(links)&&links.length<=96,'Use 1–48 buildings and up to 96 connections.')
  check([0,4,6,8].includes(recipe.approach??4),'Choose no approach or a bridge of 4, 6 or 8 spans.')
+ check(recipe.approachStyle===undefined||['solid','processional'].includes(recipe.approachStyle),'Choose a solid or processional bridge parapet.')
  const blocks=[],paths=[],ids=new Map()
  for(const n of nodes){
   check(n&&typeof n.id==='string'&&/^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/.test(n.id)&&!ids.has(n.id),'Use distinct building IDs starting with a letter.')
@@ -195,7 +197,10 @@ function compileCampus(input){
   return ![...blocks,...paths].some(o=>o!==n&&o.type!=='bridge'&&overlaps(o,approach))
  })
  put('Island','Cliff',...center,0,0,()=>K.island(span[0]/2,span[1]/2,gate?gate.at[0]-center[0]:null))
- if(gate&&recipe.approach!==0)put('Island','Viaduct',gate.at[0],lo[1]+1,0,0,()=>K.causeway(recipe.approach))
+ if(gate&&recipe.approach!==0){
+  const start=lo[1]+1,apron=centre(gate,1)-radius(gate,1)-start
+  put('Island','Viaduct',gate.at[0],start,0,0,()=>K.causeway(recipe.approach,apron))
+ }
  const pools=new Map(),plots=[]
  for(const b of blocks){
   const r=b.design,grid=!r.stone
@@ -262,13 +267,21 @@ function compileCampus(input){
  }
  if(recipe.gardens){
   const walkways=[...blocks,...projections,...paths.filter(p=>p.type!=='bridge')]
+  const vistas=[]
+  const viewY=lo[1]+approachView(recipe)
   // Keep a broad forecourt in front of ceremonial entrances.
   for(const b of blocks)if(b.design.portal==='carved'&&b.type==='hall'){
    const d=lo[1],len=b.at[1]-b.half[1]-d
    walkways.push({at:[b.at[0],d+len/2],half:[b.half[0]+1,len/2]})
+   // Protect the sightline to the rose when approaching from an offset bridge.
+   if(gate&&recipe.approachStyle==='processional'&&recipe.approach!==0)vistas.push((x,y)=>{
+    const t=(y-viewY)/(d+len-viewY)
+    return t<1&&Math.abs(x-gate.at[0]-(b.at[0]-gate.at[0])*t)<b.half[0]*t+3.6
+   })
   }
   for(let x=lo[0]+5;x<hi[0]-3;x+=8)for(let y=lo[1]+5;y<hi[1]-3;y+=9){
    if(gate&&Math.abs(x-gate.at[0])<9)continue
+   if(vistas.some(inside=>inside(x,y)))continue
    if(gate&&y<gate.at[1]+13&&Math.abs(x-gate.at[0])<18)continue
    if(walkways.some(o=>overlaps(o,{at:[x,y],half:[3.6,3.6]})||
     (Math.abs(o.at[0]-x)<3.7&&Math.abs(o.at[1]-y)<o.half[1]+9)||
@@ -287,4 +300,4 @@ function compileCampus(input){
  Object.defineProperty(doc,'sites',{value:blocks.map(({id,half,extent,delta})=>({id,half,extent,delta}))})
  return doc
 }
-module.exports={compileCampus,layout,types,ways,size,replaceDesign,siteFromPlots}
+module.exports={compileCampus,layout,approachView,types,ways,size,replaceDesign,siteFromPlots}

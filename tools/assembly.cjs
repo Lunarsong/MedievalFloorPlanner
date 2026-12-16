@@ -21,11 +21,11 @@ function assembly(recipe,pool={}){
   // Keep the scale and slope of the planar UVs. Shift the origin of
   // each course along the wall and carry it through successive storeys.
   if(/^(Bay|Mural|Keep|Gallery|Gate|Ashlar|Lancet|Transept|Rose|Lookout)($|@)/.test(name)){
-   const unit=repeats.Freestone,du=offset%unit,dv=z%unit
+   const unit=repeats[K.C.rock],du=offset%unit,dv=z%unit
    name+='@uv'+du.toFixed(3)+','+dv
    if(!pool[name]){
     const m=make()
-    for(const [j,mat] of m.materials.entries())if(mat==='Quarry'||mat==='Freestone'){
+    for(const [j,mat] of m.materials.entries())if(mat===K.C.rock){
       const [a,b,c]=m.faces[j].map(i=>m.verts[i])
       const front=(b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0])
       const shift=front<0?-du:du

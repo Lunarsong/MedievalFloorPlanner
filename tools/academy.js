@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {assemble,instance,relief,prepare,dispose,download} from './surface.js'
-import {compileCampus,layout,size,replaceDesign,ways} from './campus.cjs'
+import {compileCampus,layout,approachView,size,replaceDesign,ways} from './campus.cjs'
 import {names as footprints} from './masonry.cjs'
 import {uses} from './campus-rooms.cjs'
 import {world} from './campus-stair.cjs'
@@ -121,6 +121,8 @@ function inspector(){
  $('link').disabled=!n||recipe.nodes.length<2
  $('approach').value=String(recipe.approach??4)
  $('approach').disabled=!doc.gate
+ $('approachStyle').disabled=!doc.gate||recipe.approach===0
+ $('approachStyle').value=recipe.approachStyle||'solid'
  $('palette').value=recipe.palette;$('sweep').value=recipe.sweep;$('amt').value=recipe.sweep+'%';$('gardens').checked=recipe.gardens;$('fortified').checked=!!recipe.fortified
  $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
  $('preset').value=preset||'custom'
@@ -319,6 +321,7 @@ $('kind').onchange=$('level').onchange=()=>{
  o.type=$('kind').value;o.levels=Math.max(1,+$('level').value)
  change(r)
 }
+$('approachStyle').onchange=e=>change({...recipe,approachStyle:e.target.value})
 $('approach').onchange=e=>change({...recipe,approach:Number(e.target.value)})
 $('sweep').oninput=e=>$('amt').value=e.target.value+'%'
 $('sweep').onchange=e=>change({...recipe,sweep:+e.target.value})
@@ -370,7 +373,7 @@ function camera(mode,target){
  }else{
   cut=false;roofs=true
   let p=target
-  if(mode==='gate')p=doc.gate?{x:doc.gate[0],y:doc.lo[1]+(recipe.approach===0?1:-10),f:0,pitch:.19}:visitPoint(recipe.nodes[0])
+  if(mode==='gate')p=doc.gate?{x:doc.gate[0],y:doc.lo[1]+approachView(recipe),f:0,pitch:recipe.approachStyle==='processional'?.135:.19}:visitPoint(recipe.nodes[0])
   if(mode==='hall')p=visitPoint(recipe.nodes.find(n=>n.type==='hall'))
   if(mode==='bridge'){
    const path=layout(recipe).paths.find(p=>p.type==='bridge')

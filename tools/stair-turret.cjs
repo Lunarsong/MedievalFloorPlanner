@@ -41,7 +41,7 @@ function build(out,s,r,{R}){
    g.box(side*2.135,R+1.79,1,.46,3.58,.145,'ebd8ad')
   }
   const y=R+5.84
-  g.band(0,y,.13,2.48,1.03,K.C.stone,r.stone==='ashlar'?'Quarry':'Freestone',8,Math.PI/8)
+  g.band(0,y,.13,2.48,1.03,K.C.stone,K.C.rock,8,Math.PI/8)
   g.band(0,y,1.14,2.69,.275,trim,'Stone',8,Math.PI/8)
   for(let j=0;j<8;j++){
    const a=(j+.5)*Math.PI/4

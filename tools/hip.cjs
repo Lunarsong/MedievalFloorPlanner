@@ -279,8 +279,9 @@ function hip(cells,edges,level,pitch,curve,lights=[],options={}){
      face([below(a),below(b),above(b),above(a)],'Oak','c58350')
     const inner=wall.map(p=>shift(p,-.073)),outer=wall.map(p=>shift(p,.073))
     const stone=large.get(e)?.stone
-    const fill=stone?(verge.stone==='ashlar'?'Quarry':'Freestone'):'Plaster'
-    const dye=stone?require('./college.cjs').palettes[verge.stone].stone:'ffdea5'
+    const palette=stone&&require('./college.cjs').palettes[verge.stone]
+    const fill=stone?palette.rock:'Plaster'
+    const dye=stone?palette.stone:'ffdea5'
     const plaster=(q,s)=>face(q,fill,dye,q.map(([x,y,h])=>[s*(tx*x+ty*y)/2,(h-z)/2]))
     plaster(outer,1)
     plaster(inner.slice().reverse(),-1)

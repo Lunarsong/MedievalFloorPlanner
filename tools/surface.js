@@ -64,7 +64,7 @@ export async function surface(m){
  if(key==='Patina'){m.metalness=1;m.metalnessMap=orm}
  m.aoMapIntensity=.73
  m.normalScale.setScalar(materials[key])
- if(images[key+'-height'])parallax(m,await map(key+'-height'),({Patina:.006,RoyalSlate:.021,Freestone:.00375,Quarry:.00405,Rubble:.013,Setts:.012,Flags:.009,Slates:.007,BlueTile:.014,ClayTile:.014,Fieldstone:.012})[key])
+ if(images[key+'-height'])parallax(m,await map(key+'-height'),({Patina:.006,RoyalSlate:.021,Limestone:.00285,Freestone:.00375,Quarry:.00405,Rubble:.013,Setts:.012,Flags:.009,Slates:.007,BlueTile:.014,ClayTile:.014,Fieldstone:.012})[key])
  m.needsUpdate=true
  return m
 }

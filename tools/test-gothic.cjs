@@ -9,8 +9,8 @@ const star=require('../examples/buildings/Starspire.json')
 const has=(d,k)=>d.components.some(c=>c.kind===k)
 const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' vs '+b)
 const tile=a=>near(a,Math.round(a))
-for(const towerShape of ['square','chamfer','round','octagon'])for(const gallery of 'SENW'){
- const d=compile({...star,towerShape,gallery,stairTurret:'inside'})
+for(const stone of [star.stone,'ivory'])for(const towerShape of ['square','chamfer','round','octagon'])for(const gallery of 'SENW'){
+ const d=compile({...star,towerShape,gallery,stairTurret:'inside',stone})
  const nav=navigation(d),c=d.levels[0].core,{dx,dy,depth}=c.gallery,f=d.recipe.floors-1
  const can=(dist,floor=f)=>nav.can(c.at[0]+(c.R+dist)*dx,c.at[1]+(c.R+dist)*dy,floor)
  for(let i=-10;i<18;i++)assert(can(i/10),[towerShape,gallery,i].join(' '))
@@ -110,4 +110,4 @@ for(const [key,m] of Object.entries(house.surfaces)){
  }
 }
 assert(matches>30)
-console.log('16 gallery thresholds, tower details, vaults,',corners,'flagstone corners, continuous plaster and flue charts passed')
+console.log('32 gallery thresholds, tower details, vaults,',corners,'flagstone corners, continuous plaster and flue charts passed')

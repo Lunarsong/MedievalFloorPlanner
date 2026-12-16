@@ -50,7 +50,7 @@ function toPlan(input){
  return {version:1,name,rows,type,stone,floors,storeyHeight,rooms,turretRooms:m.turretRooms,fortified,phase,facing,ports,abutments,
   ...Object.fromEntries(Object.keys(profile.options).map(k=>[k,m[k]])),
   ...(Object.hasOwn(m,'hallUse')?{hallUse:m.hallUse}:{}),
-  ...(m.ridgeWidth!=null?{ridgeWidth:m.ridgeWidth}:{}),cover,trim,trimWidth,carving,shade,overrides,palette:({midnight:'blue',garnet:'clay',frost:'copper',ashlar:'natural'})[stone],
+  ...(m.ridgeWidth!=null?{ridgeWidth:m.ridgeWidth}:{}),cover,trim,trimWidth,carving,shade,overrides,palette:palettes[stone].frame,
   glazing:m.glazing==='auto'?(real?'clear':'amber'):m.glazing,shutters:'none',windowShape:'lancet',masonry:'dressed',
   storybook:!real,relative:true,curve:m.sweep,pitch:47,bow:real?0:26,
   gables:type==='hall'?[[x+w/2,y+d-1,'S'],[x+w/2,y,'N']]:[]}
@@ -340,7 +340,7 @@ function fitCrown({recipe:r},roof,{K,put},at,facets,core){
      g.box(0,-.33,-.27,2,.24,.089,K.gold,'Metal')
      if(!pinnacle){
       g.box(0,0,.115,2,.54,.55,K.trim)
-      g.box(0,0,.66,1.12,.54,.78,K.C.stone,'Freestone')
+      g.box(0,0,.66,1.12,.54,.78,K.C.stone,K.C.rock)
       g.box(0,0,1.395,1.26,.678,.145,'eedcbb')
      }
     }))

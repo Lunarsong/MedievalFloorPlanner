@@ -3,7 +3,6 @@
 const fs=require('node:fs'),path=require('node:path')
 const jpeg=require(path.resolve(process.env.DEPS||'node_modules','jpeg-js'))
 const {floor,abs,min,max,sqrt}=Math
-const N=3072
 const clamp=x=>min(1,max(0,x))
 const smooth=x=>x*x*(3-2*x)
 const mix=(a,b,t)=>a+(b-a)*t
@@ -17,8 +16,9 @@ function field(x,y,n){
  const k=(i+1)%n,l=(j+1)%n
  return mix(mix(rnd(i,j),rnd(k,j),a),mix(rnd(i,l),rnd(k,l),a),b)-.5
 }
-function bake(real){
- const name=real?'Quarry':'Freestone',rows=real?30:24
+function bake(name){
+ const real=name==='Quarry',fine=name==='Limestone'
+ const rows=real?30:fine?20:24,N=fine?2048:3072
  const pixels=new Uint8ClampedArray(4*N*N),height=new Float32Array(N*N),grain=new Float32Array(N*N)
  const save=k=>{
   const file=path.resolve(__dirname,'../textures/'+name+'-'+k+'.jpg')
@@ -35,7 +35,7 @@ function bake(real){
   const x=i/N,y=j/N,k=i+j*N
   const haze=field(x,y,6),blot=field(x,y,35),chips=field(x,y,111)
   const grit=field(x,y,284),sand=field(x,y,673),speck=rnd(i,j)-.5
-  const wear=grit*.053+chips*.047+sand*.026+speck*.01
+  const wear=(grit*.053+chips*.047+sand*.026+speck*.01)*(fine?.47:1)
   const Y=y*rows+.023*blot+wear*.36,line=floor(Y),row=(line+rows)%rows,v=Y-line
   const {count,cuts}=bond[row]
   const X=x*count+.014*chips+.008*grit
@@ -46,7 +46,7 @@ function bake(real){
   const len=(cuts[q+1]-cuts[q])*rows/count
   const tone=rnd(a,row+85)-.5,warm=rnd(a+87,row)-.5
   const dx=min(u,1-u)*len,dy=min(v,1-v)
-  const bevel=(real?.079:.112)+tone*.038
+  const bevel=(real?.079:fine?.061:.112)+tone*.038
   const d=min(dx,dy,.705*(dx+dy)-bevel*.36)+wear-max(0,grit+chips-.38)*.172
   const fill=smooth(clamp((d-.009)*28)),lip=clamp((d-.024)/bevel)
   const plane=.052*(u-.5)*warm+.11*(v-.5)*tone
@@ -60,7 +60,13 @@ function bake(real){
    (real?27:17)*sand+(real?18:10)*speck-12*flake+tone*(real?40:32)
   const wash=clamp(.15-haze-.55*blot-.22*brush)*23
   const value=mix(real?117:126,(real?182:208)+light+top*(real?19:36)*(1-lip)-wash,fill)
-  rgb(k,value+warm*15+6,value-warm*3-(real?1:7),value-warm*24-(real?9:22)+wash*.39)
+  if(fine){
+   // Close-jointed pale blocks with a warm bed, a chalky upper bevel
+   // and a few small pockets of darker aggregate in the dressed face.
+   const fleck=clamp((sand+.58*grit-speck*.2-.56)*10)
+   const chalk=mix(166,234+light*.59+top*27*(1-lip)-wash*.36-fleck*28,fill)
+   rgb(k,chalk+6+warm*6,chalk-3-warm*3,chalk-21-warm*19)
+  }else rgb(k,value+warm*15+6,value-warm*3-(real?1:7),value-warm*24-(real?9:22)+wash*.39)
  }
  save('albedo')
  const sample=(i,j)=>height[(i+N)%N+((j+N)%N)*N]
@@ -76,4 +82,4 @@ function bake(real){
  save('height')
  console.log(name,'baked')
 }
-bake(false);bake(true)
+for(const name of ['Freestone','Quarry','Limestone'])if(!process.argv[2]||process.argv[2]===name)bake(name)
