@@ -1,7 +1,7 @@
 // Campus coordinates are metres east and north, relative to a common datum.
 // A link owns two ports. Its direction, clear span and bay spacing are derived.
 const {assembly}=require('./assembly.cjs')
-const {toPlan,size,types}=require('./masonry.cjs')
+const {toPlan,size,types,gateDrums}=require('./masonry.cjs')
 const {vault}=require('./campus-vault.cjs')
 const {palettes}=require('./college.cjs')
 const approachView=r=>r.approach===0?1:r.approachStyle==='processional'?-13:-10
@@ -57,13 +57,29 @@ function replaceDesign(site,id,design){
  if(plan.stone)r.nodes[i].rooms=plan.rooms||{}
  return r
 }
+// Local reservations used both by automatic spacing and by manual
+// placement. Only the projecting parts need extra clearance.
+function projectionsFor(spec){
+ if(!spec.recipe.stone)return []
+ const parts=[]
+ for(const {x,y,r} of gateDrums(spec)){
+  // Include the coping, eaves and lamp, excluding the flying flag.
+  parts.push({name:x<0?' west drum':' east drum',offset:[x,y-.12],half:[r+1.08,r+1.21],drum:true})
+ }
+ for(const q of spec.levels[0].core?.lookouts||[]){
+  const half=q.center.map((v,k)=>Math.max(...q.polygon.map(pt=>Math.abs(pt[k]-v)))+.35)
+  parts.push({name:' '+q.side+' turret',offset:q.center,half})
+ }
+ return parts
+}
+const projectPart=(at,p)=>({at:at.map((v,i)=>v+p.offset[i]),half:p.half})
 // Transfer a painted drawing as editable plans, preserving its centre offsets
 // wherever the site grid and the clearance used by Layout permit them.
 function siteFromPlots(buildings){
  const {name,stone}=buildings[0].recipe
  const site={version:1,kind:'campus',name,palette:stone||'midnight',sweep:60,gardens:false,approach:0,nodes:[],links:[]}
  const profiles=buildings.map(b=>plot(b.recipe))
- const placed=[]
+ const placed=[],reserved=[]
  let adjusted=false
  for(const [i,b] of buildings.entries()){
   const id='Building'+(i+1),plan={...b.recipe,name:name.slice(0,51)+' '+(i+1)}
@@ -72,10 +88,14 @@ function siteFromPlots(buildings){
   plan.overrides=Object.fromEntries(Object.entries(plan.overrides).filter(([key])=>ids.has(key)))
   const target=profiles[i].offset.map((v,k)=>profiles[0].offset[k]-v)
   const snap=target.map(v=>2*Math.round(v/2))
-  const block={...profiles[i],at:snap}
+  const block={...profiles[i],at:snap},parts=projectionsFor(b)
   // Search the closest free grid position. Prefer the original row or
   // column when moving a close neighbour to make room for roofs and links.
-  const fits=()=>placed.every(o=>!overlaps(o,block,3))
+  const fits=()=>placed.every(o=>!overlaps(o,block,3))&&reserved.every(o=>!overlaps(o,block))&&
+   parts.every(p=>{
+    const room=projectPart(block.at,p)
+    return placed.every(o=>!overlaps(o,room))&&reserved.every(o=>!overlaps(o,room))
+   })
   for(let d=2;!fits()&&d<=240;d+=2){
    const candidates=[]
    for(let dx=-d;dx<=d;dx+=2)for(const dy of [d-Math.abs(dx),Math.abs(dx)-d]){
@@ -89,6 +109,7 @@ function siteFromPlots(buildings){
   const at=block.at
   if(at.some((v,k)=>Math.abs(v-target[k])>.001))adjusted=true
   placed.push(block)
+  reserved.push(...parts.map(p=>projectPart(at,p)))
   const node={id,at,plan,type:plan.stone&&plan.type!=='plain'?plan.type:'plan',levels:plan.floors}
   if(plan.stone)node.rooms=plan.rooms
   site.nodes.push(node)
@@ -169,14 +190,14 @@ function layout(input){
  for(const b of blocks){
   delete b.levelsSolved
   b.design=designFor(recipe,b,center)
-  if(!b.design.stone||b.design.cluster==='none')continue
-  const core=require('./plan.cjs').solve(b.design).levels[0].core
-  for(const q of core?.lookouts||[]){
-   const at=b.at.map((x,k)=>x+q.center[k])
-   const half=at.map((_,k)=>Math.max(...q.polygon.map(pt=>Math.abs(pt[k]-q.center[k])))+.35)
-   const room={id:b.id+' '+q.side+' turret',at,half}
-   for(const o of [...blocks,...projections,...paths])if(o!==b&&!o.id.split('~').includes(b.id))
-    check(!overlaps(room,o),room.id+' is too close to '+o.id+'. Move a building or reduce the cluster.')
+  if(!b.design.stone)continue
+  const flanking=b.design.type==='gate'&&b.design.fortified
+  if(!flanking&&b.design.cluster==='none')continue
+  for(const p of projectionsFor(require('./plan.cjs').solve(b.design))){
+   const room={id:b.id+p.name,...projectPart(b.at,p)}
+   const remedy=p.drum?'switch off Fortified stonework':'reduce the cluster'
+   for(const o of [...blocks,...projections,...paths])if(o!==b&&(p.drum||!o.id.split('~').includes(b.id)))
+    check(!overlaps(room,o),room.id+' is too close to '+o.id+'. Move a building or '+remedy+'.')
    projections.push(room)
   }
  }
@@ -251,14 +272,14 @@ function compileCampus(input){
   }
   if(type==='wall'&&L>=18&&recipe.fortified){
    const sign=k?Math.sign(x-center[0])||1:Math.sign(center[1]-y)||1
-   put(0,'Watch',x+sign*k*3.36,y-sign*(1-k)*3.36,0,a+(sign<0?180:0),K.watch)
+   put(0,'Watch',x+sign*k*4.015,y-sign*(1-k)*4.015,0,a+(sign<0?180:0),K.watch)
   }
   if(type!=='wall')put('Roof','Gable@'+[type,L],x,y,5*(floor+count),a,()=>K.runRoof(type,L))
  }
  out.group('Garden')
  const hall=gate&&blocks.find(b=>['hall','keep'].includes(b.type)&&b.at[0]===gate.at[0])
  if(hall){
-  const [x,y]=gate.at,start=y+6,L=hall.at[1]-hall.half[1]-start
+  const [x,y]=gate.at,start=y+gate.delta[1]+gate.extent[1],L=hall.at[1]-hall.half[1]-start
   const avenue={at:[x,start+L/2],half:[6,L/2]}
   if(L>10&&![...paths,...blocks].some(o=>o.type!=='bridge'&&overlaps(avenue,o))){
    put('Island','Processional',...avenue.at,0,0,()=>K.path(L))
@@ -267,6 +288,12 @@ function compileCampus(input){
  }
  if(recipe.gardens){
   const walkways=[...blocks,...projections,...paths.filter(p=>p.type!=='bridge')]
+  // Keep the gatehouse, the inner court and the long front wall visible.
+  // Reserve the central aisle between each keep and the southern wall.
+  if(recipe.fortified&&gate)for(const b of blocks.filter(b=>b.type==='keep')){
+   const depth=b.at[1]-gate.at[1]
+   if(depth>0)walkways.push({at:[b.at[0],gate.at[1]+depth/2],half:[b.half[0]+4,depth/2]})
+  }
   const vistas=[]
   const viewY=lo[1]+approachView(recipe)
   // Keep a broad forecourt in front of ceremonial entrances.
@@ -280,6 +307,7 @@ function compileCampus(input){
    })
   }
   for(let x=lo[0]+5;x<hi[0]-3;x+=8)for(let y=lo[1]+5;y<hi[1]-3;y+=9){
+   if(gate&&recipe.fortified&&y<gate.at[1]+10)continue
    if(gate&&Math.abs(x-gate.at[0])<9)continue
    if(vistas.some(inside=>inside(x,y)))continue
    if(gate&&y<gate.at[1]+13&&Math.abs(x-gate.at[0])<18)continue

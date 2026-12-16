@@ -11,13 +11,13 @@
       "id": "Northwatch",
       "type": "drum",
       "at": [
-        -26,
-        26
+        -46,
+        38
       ],
       "levels": 3,
       "style": {
         "towerShape": "square",
-        "towerWindows": "great",
+        "towerWindows": "lancet",
         "buttresses": "stepped",
         "stairTurret": "inside",
         "cluster": "pair",
@@ -36,22 +36,23 @@
       "id": "Keep",
       "type": "keep",
       "at": [
-        0,
-        26
+        16,
+        38
       ],
-      "levels": 5,
+      "levels": 6,
       "style": {
-        "portal": "carved"
+        "portal": "carved",
+        "towerWindows": "lancet"
       }
     },
     {
       "id": "Beacon",
       "type": "spire",
       "at": [
-        34,
-        26
+        46,
+        38
       ],
-      "levels": 5,
+      "levels": 4,
       "plan": {
         "version": 1,
         "name": "Beacon",
@@ -76,10 +77,10 @@
         "type": "spire",
         "stone": "garnet",
         "palette": "clay",
-        "floors": 5,
+        "floors": 4,
         "storeyHeight": 5,
         "curve": 51,
-        "pitch": 49,
+        "pitch": 39,
         "relative": true,
         "bow": 39,
         "storybook": true,
@@ -130,7 +131,7 @@
           ]
         ],
         "towerShape": "auto",
-        "towerWindows": "great",
+        "towerWindows": "lancet",
         "buttresses": "pinnacle",
         "stairTurret": "N",
         "cluster": "pair",
@@ -143,20 +144,85 @@
       "id": "Gate",
       "type": "gate",
       "at": [
-        0,
-        -20
+        -12,
+        -30
       ],
       "levels": 2,
-      "style": {
-        "portal": "carved"
+      "plan": {
+        "version": 1,
+        "name": "Gate",
+        "rows": [
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          "...................."
+        ],
+        "type": "gate",
+        "stone": "garnet",
+        "floors": 2,
+        "storeyHeight": 5,
+        "rooms": {},
+        "turretRooms": {},
+        "fortified": true,
+        "phase": 0,
+        "facing": [
+          1,
+          1
+        ],
+        "ports": [],
+        "abutments": [],
+        "towerShape": "auto",
+        "towerWindows": "lancet",
+        "buttresses": "auto",
+        "turretLevels": "single",
+        "turretGlass": "auto",
+        "cluster": "none",
+        "apex": "centre",
+        "gallery": "none",
+        "portal": "carved",
+        "vault": "none",
+        "stairTurret": "inside",
+        "cover": "auto",
+        "trim": "auto",
+        "trimWidth": 42,
+        "carving": "plain",
+        "shade": 100,
+        "overrides": {},
+        "palette": "clay",
+        "glazing": "amber",
+        "shutters": "none",
+        "windowShape": "lancet",
+        "masonry": "dressed",
+        "storybook": true,
+        "relative": true,
+        "curve": 51,
+        "pitch": 47,
+        "bow": 26,
+        "gables": []
       }
     },
     {
       "id": "West",
       "type": "drum",
       "at": [
-        -26,
-        -20
+        -46,
+        -30
       ],
       "levels": 3,
       "style": {
@@ -174,26 +240,149 @@
       "id": "East",
       "type": "drum",
       "at": [
-        34,
-        -20
+        46,
+        -30
       ],
       "levels": 2,
       "style": {
         "towerShape": "round",
-        "towerWindows": "lancet",
+        "towerWindows": "slit",
         "buttresses": "plain",
         "stairTurret": "inside",
         "gallery": "S",
         "vault": "rib"
+      }
+    },
+    {
+      "id": "Emberhall",
+      "at": [
+        -12,
+        2
+      ],
+      "type": "hall",
+      "levels": 1,
+      "plan": {
+        "version": 1,
+        "name": "Emberhall",
+        "rows": [
+          "....................",
+          "....................",
+          "....................",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          "....................",
+          "....................",
+          "...................."
+        ],
+        "type": "hall",
+        "stone": "garnet",
+        "floors": 1,
+        "storeyHeight": 10.8,
+        "rooms": {},
+        "turretRooms": {},
+        "fortified": true,
+        "phase": 0,
+        "facing": [
+          1,
+          -1
+        ],
+        "ports": [],
+        "abutments": [],
+        "towerShape": "auto",
+        "towerWindows": "auto",
+        "buttresses": "auto",
+        "turretLevels": "single",
+        "turretGlass": "auto",
+        "cluster": "none",
+        "apex": "centre",
+        "gallery": "none",
+        "portal": "plain",
+        "vault": "none",
+        "stairTurret": "inside",
+        "cover": "auto",
+        "trim": "hewn",
+        "trimWidth": 39,
+        "carving": "compass",
+        "shade": 100,
+        "overrides": {},
+        "palette": "clay",
+        "glazing": "amber",
+        "shutters": "none",
+        "windowShape": "lancet",
+        "masonry": "dressed",
+        "storybook": true,
+        "relative": true,
+        "curve": 45,
+        "pitch": 42,
+        "bow": 26,
+        "gables": [
+          [
+            10,
+            16,
+            "S"
+          ],
+          [
+            10,
+            3,
+            "N"
+          ]
+        ],
+        "hallUse": "dining",
+        "ridgeWidth": 66
+      }
+    },
+    {
+      "id": "Vigil",
+      "type": "crown",
+      "levels": 3,
+      "at": [
+        -12,
+        38
+      ],
+      "style": {
+        "towerShape": "chamfer",
+        "towerWindows": "lancet",
+        "portal": "carved",
+        "buttresses": "stepped"
       }
     }
   ],
   "links": [
     {
       "from": "Northwatch",
+      "to": "Vigil",
+      "type": "wall",
+      "levels": 1
+    },
+    {
+      "from": "Vigil",
       "to": "Keep",
       "type": "wing",
-      "levels": 3
+      "levels": 2
+    },
+    {
+      "from": "Vigil",
+      "to": "Emberhall",
+      "type": "arcade",
+      "levels": 1
+    },
+    {
+      "from": "Gate",
+      "to": "Emberhall",
+      "type": "path",
+      "levels": 1
     },
     {
       "from": "Keep",

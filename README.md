@@ -44,6 +44,16 @@ Open **Academy.html** and choose **Approach**. Follow the six arches to Dawn Gat
 Recipes may omit `ridgeWidth` to inherit `trimWidth`. A roof's `Flashing` override applies to its ridges before the individual `Ridge` overrides. A run is keyed to its roof and endpoints in plan coordinates. Pitch and palette edits keep the selection. After changing the footprint or moving a ridge endpoint, check the diagram and reapply any local settings on the new run. Layout stores the number of gate bridge spans in `approach` and assumes four for older recipes. The optional `approachStyle` is `processional` or `solid` (default). The limestone finish uses `stone: "ivory"` on a plan and `palette: "ivory"` in a layout.
 
 
+### Castle courts
+
+Open **Academy.html#gloamkeep** for a red-roofed citadel with an offset keep and an open route through the gate to Emberhall. Try **Academy.html#greyhaven** for slate roofs, narrow windows and a long dining hall in the east wall. Select a building and choose **Edit building** to change its plan.
+
+- In **Style → Wall construction**, turn on **Fortified stonework** for a gatehouse or square keep. Under **Floor plan**, choose **Gothic windows** to change the automatic openings. **Carved Gothic** adds a recessed entrance. In Layout, **Fortified walls and defaults** applies to the connecting walls and default designs. Saved plans keep their own settings.
+- For two flanking drums, give the gatehouse a centred rectangular footprint 12–24 m in each direction, two matching 5 m storeys and a clear automatic south frontage. Keep 8 m clear in front for the projections. A custom bay or Layout link on that face takes priority. The drums are solid ornaments. The gate passage, stairs and upper chamber remain walkable.
+- Give a keep automatic walls at least 18 m long. At an uninterrupted corner the planner fits a stone pier and a projecting turret. Paint a window at that corner to remove the pier and its turret together. Choose a separate tower with **Tower cluster** for furnished turret rooms.
+
+In **Plan.html**, append `#fortressgate`, `#highkeep`, `#emberhall` or `#oakhall` to edit a single example. In the dining halls, watch the lighting and orrery adjust as you change the hall depth and open or close the north doorway.
+
 ### Inspection views
 
 Append a suffix to the address of Plan.html to open a specific view.

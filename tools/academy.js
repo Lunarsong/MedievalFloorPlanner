@@ -526,7 +526,7 @@ async function start(){
   preset=null
  }
  show(compileCampus(input),null,true)
- if(new URLSearchParams(location.search).has('spaced'))$('note').textContent='Spacing adjusted to the 2 m grid and roof clearances. Drag to reposition, or select a building and choose Connect.'
+ if(new URLSearchParams(location.search).has('spaced'))$('note').textContent='Spacing adjusted for the 2 m grid, roofs and projecting features. Drag to reposition, or select a building and choose Connect.'
  $('load').remove();$('export').disabled=false
  window.MedievalFloorLayout=window.AlderwickCampus={
   read:()=>copy(recipe),design:id=>copy(layout(recipe).blocks.find(b=>b.id===id)?.design),compile:compileCampus,apply:r=>change(r,null,true,null,true),

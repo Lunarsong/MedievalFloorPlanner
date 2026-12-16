@@ -7,7 +7,7 @@ const {chromium}=require(resolve(process.env.DEPS||'node_modules','playwright'))
  require('node:fs').mkdirSync('tmp',{recursive:true})
  const browser=await chromium.launch({channel:process.env.BROWSER||'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
  try{
-  const ctx=await browser.newContext({viewport:{width:1500,height:1000}})
+  const ctx=await browser.newContext({offline:true,viewport:{width:1500,height:1000}})
   ctx.setDefaultTimeout(90000)
   const errors=[]
   ctx.on('page',p=>p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack?.slice(0,400))}))
@@ -70,6 +70,18 @@ const {chromium}=require(resolve(process.env.DEPS||'node_modules','playwright'))
   assert.equal((await read()).nodes[0].plan.pitch,original.pitch)
   await edit.close()
   await site.close()
+  // Leave the painted gatehouses in place. Only their Layout placements
+  // should move to make room for the projecting gate drums.
+  const gate=require('../examples/buildings/Gate.json')
+  const pair={...gate,ports:[],abutments:[],rows:Array.from({length:20},(_,i)=>
+   i>=2&&i<8||i>=10&&i<16?'.......######.......':'....................')}
+  await p.evaluate(r=>MedievalFloorPlanner.apply(r),pair)
+  const [gates]=await Promise.all([p.waitForEvent('popup'),p.click('#placeDesign')])
+  await gates.waitForSelector('#export:enabled')
+  assert.deepEqual(await gates.evaluate(()=>MedievalFloorLayout.read().nodes.map(n=>n.at)),[[0,0],[0,-18]])
+  assert.match(await gates.textContent('#note'),/Spacing adjusted/)
+  assert.deepEqual(await p.evaluate(()=>MedievalFloorPlanner.read().rows),pair.rows)
+  await gates.close()
   // Global span number two is local span zero of the second building.
   await p.evaluate(()=>MedievalFloorPlanner.apply({
    floors:2,rows:Array(5).fill('##...##...##...##'),
@@ -82,6 +94,6 @@ const {chromium}=require(resolve(process.env.DEPS||'node_modules','playwright'))
   assert(crossing.x>24&&crossing.x<30&&crossing.h===3,JSON.stringify(crossing))
   assert.equal(await p.inputValue('#lotSelect'),'1')
   assert.deepEqual(errors,[])
-  console.log('Detached paint, undo, walk, GLB, recipe, path, skybridge, independent edit and second bridge walk passed.')
+  console.log('Detached paint, undo, walk, GLB, recipe, path, skybridge, independent edit, gate spacing and second bridge walk passed.')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

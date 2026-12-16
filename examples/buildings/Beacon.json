@@ -21,8 +21,8 @@
     "................"
   ],
   "storeyHeight": 5,
-  "floors": 5,
-  "pitch": 49,
+  "floors": 4,
+  "pitch": 39,
   "curve": 51,
   "bow": 39,
   "bias": 0,
@@ -105,10 +105,9 @@
   "joistWidth": 11,
   "girderWidth": 24,
   "towerShape": "auto",
-  "towerWindows": "great",
+  "towerWindows": "lancet",
   "buttresses": "pinnacle",
   "turretLevels": "single",
-  "turretRooms": {},
   "turretGlass": "auto",
   "cluster": "pair",
   "apex": "west",
@@ -122,6 +121,7 @@
     "1": "library",
     "2": "study"
   },
+  "turretRooms": {},
   "fortified": false,
   "facing": [
     -1,

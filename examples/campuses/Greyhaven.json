@@ -11,13 +11,13 @@
       "id": "Northwatch",
       "type": "drum",
       "at": [
-        -26,
-        26
+        -28,
+        28
       ],
       "levels": 4,
       "style": {
         "towerShape": "round",
-        "towerWindows": "great",
+        "towerWindows": "slit",
         "buttresses": "stepped",
         "stairTurret": "inside",
         "cluster": "pair",
@@ -31,11 +31,12 @@
       "type": "keep",
       "at": [
         0,
-        26
+        28
       ],
       "levels": 5,
       "style": {
-        "portal": "carved"
+        "portal": "carved",
+        "towerWindows": "slit"
       }
     },
     {
@@ -43,9 +44,9 @@
       "type": "crown",
       "at": [
         30,
-        26
+        28
       ],
-      "levels": 4,
+      "levels": 3,
       "plan": {
         "version": 1,
         "name": "Beacon",
@@ -70,10 +71,10 @@
         "type": "crown",
         "stone": "ashlar",
         "palette": "natural",
-        "floors": 4,
+        "floors": 3,
         "storeyHeight": 5,
         "curve": 7,
-        "pitch": 44,
+        "pitch": 32,
         "relative": true,
         "bow": 6,
         "storybook": false,
@@ -124,7 +125,7 @@
           ]
         ],
         "towerShape": "auto",
-        "towerWindows": "great",
+        "towerWindows": "slit",
         "buttresses": "stepped",
         "stairTurret": "N",
         "cluster": "pair",
@@ -137,19 +138,84 @@
       "type": "gate",
       "at": [
         0,
-        -20
+        -26
       ],
       "levels": 2,
-      "style": {
-        "portal": "carved"
+      "plan": {
+        "version": 1,
+        "name": "Gate",
+        "rows": [
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          "......########......",
+          "......########......",
+          "......########......",
+          "......########......",
+          "......########......",
+          "......########......",
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          "...................."
+        ],
+        "type": "gate",
+        "stone": "ashlar",
+        "floors": 2,
+        "storeyHeight": 5,
+        "rooms": {},
+        "turretRooms": {},
+        "fortified": true,
+        "phase": 0,
+        "facing": [
+          1,
+          1
+        ],
+        "ports": [],
+        "abutments": [],
+        "towerShape": "auto",
+        "towerWindows": "slit",
+        "buttresses": "auto",
+        "turretLevels": "single",
+        "turretGlass": "auto",
+        "cluster": "none",
+        "apex": "centre",
+        "gallery": "none",
+        "portal": "carved",
+        "vault": "none",
+        "stairTurret": "inside",
+        "cover": "auto",
+        "trim": "auto",
+        "trimWidth": 42,
+        "carving": "plain",
+        "shade": 100,
+        "overrides": {},
+        "palette": "natural",
+        "glazing": "clear",
+        "shutters": "none",
+        "windowShape": "lancet",
+        "masonry": "dressed",
+        "storybook": false,
+        "relative": true,
+        "curve": 7,
+        "pitch": 47,
+        "bow": 0,
+        "gables": []
       }
     },
     {
       "id": "West",
       "type": "drum",
       "at": [
-        -26,
-        -20
+        -28,
+        -26
       ],
       "levels": 2,
       "style": {
@@ -168,16 +234,106 @@
       "type": "drum",
       "at": [
         30,
-        -20
+        -26
       ],
-      "levels": 3,
+      "levels": 2,
       "style": {
         "towerShape": "square",
-        "towerWindows": "lancet",
+        "towerWindows": "slit",
         "buttresses": "stepped",
         "stairTurret": "inside",
         "gallery": "S",
         "vault": "rib"
+      }
+    },
+    {
+      "id": "OakHall",
+      "at": [
+        30,
+        0
+      ],
+      "type": "hall",
+      "levels": 1,
+      "plan": {
+        "version": 1,
+        "name": "OakHall",
+        "rows": [
+          "....................",
+          "....................",
+          "....................",
+          "....................",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          ".....##########.....",
+          "....................",
+          "....................",
+          "....................",
+          "...................."
+        ],
+        "type": "hall",
+        "stone": "ashlar",
+        "floors": 1,
+        "storeyHeight": 10,
+        "rooms": {},
+        "turretRooms": {},
+        "fortified": true,
+        "phase": 0,
+        "facing": [
+          1,
+          -1
+        ],
+        "ports": [],
+        "abutments": [],
+        "towerShape": "auto",
+        "towerWindows": "auto",
+        "buttresses": "auto",
+        "turretLevels": "single",
+        "turretGlass": "auto",
+        "cluster": "none",
+        "apex": "centre",
+        "gallery": "none",
+        "portal": "plain",
+        "vault": "none",
+        "stairTurret": "inside",
+        "cover": "auto",
+        "trim": "capped",
+        "trimWidth": 39,
+        "carving": "plain",
+        "shade": 100,
+        "overrides": {},
+        "palette": "natural",
+        "glazing": "clear",
+        "shutters": "none",
+        "windowShape": "lancet",
+        "masonry": "dressed",
+        "storybook": false,
+        "relative": true,
+        "curve": 5,
+        "pitch": 39,
+        "bow": 0,
+        "gables": [
+          [
+            10,
+            15,
+            "S"
+          ],
+          [
+            10,
+            4,
+            "N"
+          ]
+        ],
+        "hallUse": "dining",
+        "ridgeWidth": 66
       }
     }
   ],
@@ -186,7 +342,7 @@
       "from": "Northwatch",
       "to": "Keep",
       "type": "wing",
-      "levels": 3
+      "levels": 2
     },
     {
       "from": "Keep",
@@ -202,8 +358,14 @@
     },
     {
       "from": "Beacon",
+      "to": "OakHall",
+      "type": "wing",
+      "levels": 1
+    },
+    {
+      "from": "OakHall",
       "to": "East",
-      "type": "wall",
+      "type": "wing",
       "levels": 1
     },
     {

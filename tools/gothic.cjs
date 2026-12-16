@@ -33,7 +33,7 @@ function tracery(g,x,y,foot,spring,r,rise,grand,trim){
   // A pair of cusped lights meet beneath a quatrefoil eye.
   const side=(cusp-split)>r*1.6?
    [[-1,0],[-.93,.33],[-.68,.47],[-.5,.49],[-.49,.67],[-.35,.86],[0,1]]:
-   [[-1,0],[-.88,.38],[-.6,.57],[-.48,.539],[-.364,.78],[0,1]]
+   [[-1,0],[-.88,.38],[-.64,.57],[-.45,.547],[-.341,.78],[0,1]]
   const arch=side.concat(side.slice(0,-1).reverse().map(([u,h])=>[-u,h]))
   // Spring from opposite shoulders of the mullion. Starting both
   // fillets on its axis leaves a pair of coincident faces at the fork.

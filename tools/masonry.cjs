@@ -2,6 +2,7 @@
 // edges, decks and roof regions from plan.cjs, in local metres.
 const {uses,furnish}=require('./campus-rooms.cjs')
 const hallWork=require('./hall-work.cjs')
+const castle=require('./castle-work.cjs')
 const profile=require('./tower-profile.cjs')
 const stonework=require('./tower-work.cjs')
 const gothic=require('./gothic-work.cjs')
@@ -281,7 +282,22 @@ function terrace(roof,inside,at,put,K,z){
   }))
  }
 }
-function fitCrown({recipe:r},roof,{K,put},at,facets,core){
+// Reserve these projections in Layout using the same seats as the mesh.
+// An authored opening or a link on the outer face takes precedence.
+function gateDrums(spec){
+ const {recipe:r,levels,wall,roofs}=spec
+ if(r.type!=='gate'||!r.fortified||r.floors!==2||r.storeyHeight!==5||r.ports.includes('0-used')||
+  r.loft||r.jetty||r.jetties.length||r.hearths.length||r.turrets.length||wall.some(e=>e.side==='S'&&e.authored))return []
+ const roof=roofs.find(o=>o.level===2)
+ if(!roof||roof.lights.length||roof.edges.some(e=>e.gable)||levels.some(l=>l.cells.length!==roof.cells.length))return []
+ const {at,half:[a,b],full}=bounds(roof.cells)
+ const origin=levels[0].core?.at||bounds(spec.cells).at
+ if(!full||a<6||a>12||b<6||b>12||at.some((v,i)=>v!==origin[i]))return []
+ const seat=castle.twinSeat(a)
+ return [-1,1].map(s=>({x:s*seat.x,y:-b+seat.y,r:seat.r}))
+}
+function fitCrown(spec,roof,{K,put},at,facets,core){
+ const {recipe:r}=spec
  const {type,floors,storeyHeight:H}=r,z=floors*H
  const {half,full}=bounds(roof.cells),q=core?{radius:core.R,x:at[0],y:at[1]}:seat(roof.cells),x=q.x-at[0],y=q.y-at[1],R=q.radius
  const square=full&&half[0]===half[1]
@@ -305,18 +321,29 @@ function fitCrown({recipe:r},roof,{K,put},at,facets,core){
    corners.push(a)
    const flag=prev.side==='S'||e.side==='S'
    const scale=(a[0]<at[0])?(flag?1.37:.89):(flag?.92:1.15)
-   put('Roof','Bartizan@'+[flag,r.pitch,scale],a[0]-at[0],a[1]-at[1],z,0,()=>K.bartizan(flag,scale))
+   const x=a[0]-at[0],y=a[1]-at[1]
+   // Only carry corner shafts down over a continuous pair of exterior
+   // walls. Recesses or explicit openings retain their own trim.
+   const fullHeight=r.fortified&&H>=3.6&&spec.levels.every((_,f)=>
+    [e,prev].every(side=>spec.wall.some(b=>b.f===f&&b.outer&&b.side===side.side&&b.a.join()===side.a.join()&&!b.authored&&!b.portal)))
+   if(r.fortified&&!fullHeight)continue
+   if(fullHeight)for(let f=0;f<floors;f++)
+    put(f,'CornerPier@'+[H,!f],x,y,f*H,prev.rot,()=>K.shape(g=>castle.pier(g,K,H,!f)))
+   const offset=fullHeight?1.335:0
+   const [dx,dy]=compass[prev.rot/90],[u,v]=compass[e.rot/90]
+   const lift=scale*(fullHeight?.783:1)
+   put('Roof','Bartizan@'+[flag,r.pitch,lift],x+offset*(dx+u),y+offset*(dy+v),z,0,()=>K.bartizan(flag,lift))
   }
  }
  if(type==='gate'&&full&&half.every(d=>d>=6&&d<=12)){
   const [a,b]=half
   const mid=bounds(roof.cells).at.map((v,i)=>v-at[i])
-  const flanked=!!roof.flanked
-  put('Roof','Barbican@'+[a,b,z,r.pitch,flanked],...mid,z,0,()=>K.gateTop(a,b,flanked))
-  if(r.fortified&&!r.ports.includes('0-used')&&floors===2&&H===5&&bounds(roof.cells).at.join()===at.join())
-   for(const s of [-1,1])put(0,'GateDrum',(a-1.09)*s,-b-.27,0,0,K.watch)
+  const drums=gateDrums(spec)
+  const flanked=!!roof.flanked||drums.length>0
+  put('Roof','Barbican@'+[a,b,z,r.pitch,flanked,r.fortified],...mid,z,0,()=>K.gateTop(a,b,flanked))
+  for(const {x,y,r} of drums)put(0,'GateDrum@'+r,x,y,0,0,()=>K.gateDrum(r))
  }else if(type==='keep'&&square&&R>=9&&z>=8){
-  put('Roof','Citadel@'+R,x,y,z,0,()=>K.keepCap(R))
+  put('Roof','Citadel@'+[R,r.fortified],x,y,z,0,()=>K.keepCap(R))
   if(z>=20)put('Roof','Belfry@'+r.pitch,x+R*.48,y+R*.32,z+1.22,0,()=>K.lanternTower(false))
  }else if(facets&&(type==='dome'||type==='orrery'&&R<8)){
   put('Roof','Cap@'+[type,core.shape,R,floors,roof.style.pitch,r.curve,r.apex],0,0,z,0,
@@ -375,6 +402,13 @@ function fitRuns(spec,out,at,grouped){
  const hall=type==='hall',grand=hall&&H>=11.5
  const byStart=new Map(),remaining=new Set()
  const previous=new Map(wall.filter(e=>e.outer).map(e=>[[e.f,...e.b].join(),e]))
+ const next=new Map(wall.filter(e=>e.outer).map(e=>[[e.f,...e.a].join(),e]))
+ function returns(run){
+  const a=run[0],b=run.at(-1),q=[]
+  if(previous.get([a.f,...a.a].join())?.rot===(a.rot+270)%360)q.push(-run.length)
+  if(next.get([b.f,...b.b].join())?.rot===(b.rot+90)%360)q.push(run.length)
+  return q
+ }
  for(const e of wall){
   if(grouped.has(e)||e.projected||!e.outer||e.offset||e.style==='round'||e.style==='square'&&!e.portal||e.kind==='turret'||e.authored&&
    (['hatch','oriel','brace'].includes(e.kind)||e.kind==='door'&&!e.portal||e.kind==='window'&&r.windowShape!=='lancet'))continue
@@ -440,11 +474,15 @@ function fitRuns(spec,out,at,grouped){
    const end=rot%180===0&&!blind&&w===2*bounds(spec.levels[f].cells).half[0]
    if(gate||end&&!f)opening(p.map((v,i)=>v+at[i]),end&&!f?2.52:1.56)
    const ornate=r.portal==='carved'&&end&&!f&&rot===0&&!port
-   place('Gate@'+[end,f,gate,w,H,ornate],()=>K.gateWall(end,f,gate,w,H,ornate))
+   const corners=returns(run)
+   place('Gate@'+[end,f,gate,w,H,ornate,r.fortified,r.towerWindows,...corners],()=>K.gateWall(end,f,gate,w,H,ornate,corners))
    if(ornate&&!r.fortified&&r.floors===2&&H>=4.5){
     place('Gatefront@'+[w,H],()=>K.shape(g=>require('./fronts.cjs').gatefront(g,K,w,H)))
     put(f,'Archivolt@procession'+H,p[0],p[1]-2.14,z,rot,()=>K.shape(g=>gothic.portal(g,K,2.59,H-.72,1.92,1)))
     for(const roof of spec.roofs)if(roof.level===2&&roof.cells.some(([x,y])=>x===e.x&&y===e.y))roof.flanked=true
+   }else if(ornate&&r.fortified&&r.floors===2&&H===5&&!wall.some(b=>b.side==='S'&&b.authored)){
+    place('Foregate@'+H,()=>K.shape(g=>castle.foregate(g,K,H)))
+    put(f,'Archivolt@fort'+H,p[0],p[1]-1.73,z,rot,()=>K.shape(g=>gothic.portal(g,K,2.895,H-.305,2.19,1)))
    }else if(ornate)place('Archivolt@gate'+H,()=>K.shape(g=>gothic.portal(g,K,2.52,H-.88,Math.min(1.92,H*.388),1)))
    return
   }
@@ -453,7 +491,7 @@ function fitRuns(spec,out,at,grouped){
    const entry=front&&!port
    if((gate||front)&&!blind)opening(p.map((v,i)=>v+at[i]),1.56)
    const ornate=entry&&r.portal==='carved'
-   place('Keep@'+[w,gate||front,f,blind,entry,H,ornate],()=>K.keepWall(w/2,gate||front,f,blind,entry&&!ornate,H))
+   place('Keep@'+[w,gate||front,f,blind,entry,H,ornate,r.fortified,r.towerWindows,f===r.floors-1],()=>K.keepWall(w/2,gate||front,f,blind,entry&&!ornate,H))
    if(ornate)place('Archivolt@keep'+H,()=>K.shape(g=>gothic.portal(g,K,1.56,H-.58,Math.min(H*.305,1.41),1)))
    return
   }
@@ -469,7 +507,8 @@ function fitRuns(spec,out,at,grouped){
    const mid=locate(a,count),span=count*2
    const light=!door&&!a.abut&&(a.kind==='window'||hall&&a.kind==='brace'&&!a.authored)
    const rich=H>=8&&count>1,kind=light?'Lancet':door?'Transept':'Ashlar'
-   const key=kind+'@'+[H,span,rich,!!f]
+   const corners=returns(run.slice(i,i+count))
+   const key=kind+'@'+[H,span,rich,!!f,...corners]
    put(f,key,...mid,z,rot,()=>K.shape(g=>{
     if(light||door){
      const radius=rich?Math.min(span*.29,1.73):count>1?1.23:door?.646:.49
@@ -482,7 +521,7 @@ function fitRuns(spec,out,at,grouped){
     }else g.box(0,.03,-.143,span,.994,.161,K.trim)
     g.box(0,.122,H-.26,span,.662,.231,K.trim)
     g.box(0,-.187,H-.19,span,.114,.067,K.gold,'Metal')
-   }),course(mid))
+   },corners),course(mid))
    if(grand&&i>0&&count>=2&&!gable&&!a.abut&&!run[i-1].abut&&!port?.portal?.every((v,k)=>v===a.a[k]))
     put(f,'Buttress@'+H,...locate(a,0),z,rot,()=>K.rib(H))
    else if(!i||count>1){
@@ -527,11 +566,15 @@ function fitRuns(spec,out,at,grouped){
   }
   // Anchor the tie in the two walls at this station, even in a side
   // extension. Each pendant ends on its tie and hides with the roof.
+  let daisY
   const beam=(station,light=false)=>{
-   if(vaulted){
-    if(light)put('Roof','Chandelier@'+H,x,station,0,0,()=>K.chandelier(H))
-    return
+   if(light){
+    // The floor-mounted armillary reaches past head height. Hang a
+    // shallow wheel above it instead of passing a pendant through it.
+    const high=daisY!==undefined&&Math.abs(station-daisY)<4.72
+    put('Roof','Chandelier@'+H+(high?'@high':''),x,station,0,0,()=>K.chandelier(H,high))
    }
+   if(vaulted)return
    const row=levelsAt(station)
    let a=Math.floor((x+at[0])/2),b=a
    while(row.has(a-1))a--
@@ -542,11 +585,10 @@ function fitRuns(spec,out,at,grouped){
     g.box(0,0,-.153,R*2-.088,.612,.091,'f0bd79','Chestnut')
     for(const s of [-1,1]){
      g.bar([s*(R-.52),0,-4.57],[s*(R-4.5),0,-.43],.398,.504,'dc9c60','Chestnut')
-     g.box(s*(R-.55),0,-4.96,.69,.79,4.78,K.trim)
+     g.box(s*(R-.55),0,-4.77,.69,.79,4.59,K.trim)
      for(const h of [-4.96,-1.06])g.box(s*(R-.55),0,h,.868,.89,.229,'edd5ad')
     }
    }))
-   if(light)put('Roof','Chandelier@'+H,x,station,0,0,()=>K.chandelier(H))
   }
   function levelsAt(station){
    const v=Math.floor(-(station+at[1])/2)
@@ -555,20 +597,25 @@ function fitRuns(spec,out,at,grouped){
   const use=r.hallUse||'classic'
   // Keep the transverse passage between the side entrances clear. The
   // north end still has a route behind the plinth, even in a short room.
-  if(use==='classic')put(0,'Dais',x,y,0,0,K.dais)
+  if(use==='classic')daisY=y
   else if(use!=='open'){
    const end=y+D
    const passage=spec.doors.some(d=>d.center[1]>at[1]+end-8&&Math.abs(d.center[0]-at[0]-x)<4)
    if(passage){
-    put('Roof','SuspendedOrrery@'+H,x,end-2.5,0,0,()=>K.shape(g=>{
-     const z=H*.343,r=H*.115
+    // Leave clearance on both sides of the last hanging instrument
+    // when a new row of tables first fits below it.
+    const last=Math.floor((D-4)/4.5)*4.5
+    const depth=Math.min(2.5,D-last-2.42),r=Math.min(H*.115,depth-.81)
+    put('Roof','SuspendedOrrery@'+[H,r],x,end-depth,0,0,()=>K.shape(g=>{
+     const z=H*.343
      g.band(0,0,z,.047,H-z-.08,K.gold,'Metal',8)
      K.armillary(g,z,r)
     }))
-   }else put(0,'Dais',x,end-4.5,0,0,K.dais)
+   }else daisY=end-4.5
    put(0,'AisleRose',x,y,0,0,()=>K.shape(g=>hallWork.medallion(g,K)))
    put('Roof','Standards@'+[R,H],x,end-1.55,0,0,()=>K.shape(g=>hallWork.standards(g,K,R,H)))
   }
+  if(daisY!==undefined)put(0,'Dais',x,daisY,0,0,K.dais)
   beam(y)
   for(let j=4.5;j<=D-4;j+=4.5)for(const sign of [-1,1]){
    const station=y+sign*j
@@ -606,4 +653,4 @@ function banquetRoom({cells,levels,chimneys,wall,flights}){
  }
  return best
 }
-module.exports={contact,resolve,toPlan,validatePlan,connections,fit,size,types,names,fixed,bounds}
+module.exports={gateDrums,contact,resolve,toPlan,validatePlan,connections,fit,size,types,names,fixed,bounds}

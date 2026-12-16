@@ -119,12 +119,14 @@ function trusses(g,edges,point,pos,datum,style){
     const postAt=z=>u+offset(Math.max(0,Math.min(1,(z-start)/(end-start))))
     let joined=false
     for(const sign of [-1,1]){
-     const reach=Math.min(spacing*(skip&&j*sign<0?.695:.415),
+     // Leave two distinct shoulders where adjacent knees meet the
+     // same tie. At hall scale a thick brace can exceed half the gap.
+     const overRose=skip&&j*sign<0
+     const reach=Math.min(overRose?spacing*.695:Math.min(spacing*.415,spacing*.5-brace*.794*(1.06+variation*.09)-.018),
       sign*(side(high+rake*.77,sign)-u)-w*.54)
      if(reach<Math.max(.84,width*1.56)||end-base<1.09)continue
      const tip=u+sign*reach
      if(top(tip)<high+.04)continue
-     const overRose=skip&&j*sign<0
      const radius=Math.min(brace*(overRose?.94:.794),.22*reach,(end-base)*.151)
      const bend=Math.min(.79,Math.max(-.29,(fancy?.43:.16)+(style.braceBend||0)*.019+.13*lean(i,j+sign)))*(overRose?.76:1)
      const run=reach-width*.5+.061-sign*offset((foot-start)/(end-start))

@@ -7,10 +7,8 @@ const parts=require('../models/local-meshes.json')
 const cameras=require('./detail-views.json')
 const up=new Vector3(0,0,1)
 const width=110,height=78
-function inspect(doc,id){
- const [from,to,lens]=cameras[id],origin=new Vector3(...from)
- // The gate camera sits over eight metres from the entrance.
- const range=id==='Dawngate'?24:id==='CarvedGate'?10:7
+function inspect(doc,id,[from,to,lens]=cameras[id],range=id==='Dawngate'?24:id==='CarvedGate'?10:7){
+ const origin=new Vector3(...from)
  const forward=new Vector3(...to).sub(origin).normalize()
  const right=forward.clone().cross(up).normalize(),vertical=right.clone().cross(forward)
  const ray=new Ray(origin),p=new Vector3()
@@ -93,5 +91,19 @@ for(const [file,views] of [
  const doc=compile(require('../examples/'+file+'.json'))
  if(doc.levels[0].core?.lookouts?.length)thresholds(doc)
  for(const id of views){total+=inspect(doc,id);viewsChecked++}
+}
+// Inspect the exterior slab seams, carved passage and the inside of
+// the upper wall immediately behind the projecting drums.
+for(const [id,file,eye,look,lens,range] of [
+ ['Gate arch','Gate',[20,-36,1.68],[20,-26,3.62],30,14],
+ ['Gate return','Gate',[28,-22,6.68],[28,-26,6.58],26,7],
+ ['Gate drum','Gate',[33,-39,5.51],[29,-29,6.9],26,13],
+ ['Keep front','Keep',[18,-44,12.5],[14,-24,15],24,27],
+ ['Keep corbels','Keep',[29,-32,26],[24,-23,29],25,15],
+ ['Gate lantern','Gate',[29.466,-36.73,1.675],[29.466,-33.18,3.1],29,7],
+ ['Wheel and chain','Emberhall',[20,-32.55,4.195],[20,-29,5.62],29,7]
+]){
+ total+=inspect(compile(require('../examples/buildings/'+file+'.json')),id,[eye,look,lens],range)
+ viewsChecked++
 }
 console.log(total,'visible surface samples checked in',viewsChecked,'close-ups')
