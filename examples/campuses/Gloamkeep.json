@@ -382,6 +382,7 @@
       "from": "Gate",
       "to": "Emberhall",
       "type": "path",
+      "pathStyle": "lantern",
       "levels": 1
     },
     {

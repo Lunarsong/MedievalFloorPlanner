@@ -3,6 +3,7 @@
 const {assembly}=require('./assembly.cjs')
 const {toPlan,size,types,lanternGate,gateDrums}=require('./masonry.cjs')
 const {vault}=require('./campus-vault.cjs')
+const procession=require('./procession.cjs')
 const courtWork=require('./court.cjs')
 const arcades=require('./arcades.cjs')
 const {palettes}=require('./college.cjs')
@@ -153,6 +154,9 @@ function layout(input){
   check(a.at[t]===b.at[t],'Connections need buildings in one row or column.')
   if(a.at[k]>b.at[k])[a,b]=[b,a]
   const {type}=l,bridge=type==='bridge',wing=type==='wing',wall=type==='wall'
+  const pathStyle=l.pathStyle===undefined?'plain':l.pathStyle
+  check(pathStyle==='plain'||type==='path'&&typeof pathStyle==='string'&&Object.hasOwn(procession.pathStyles,pathStyle),
+   'Choose an available paving style on a ground path.')
   const arcadeStyle=l.arcadeStyle===undefined?'plain':l.arcadeStyle
   check(arcadeStyle==='plain'||arcadeStyle==='carved'&&(bridge||type==='arcade')||arcadeStyle==='viaduct'&&bridge,
    'Use carved stone for a cloister or skybridge. A viaduct needs a skybridge.')
@@ -197,6 +201,13 @@ function layout(input){
   at[k]=(start+end)/2;half[k]=L/2
   if(arcadeStyle!=='plain')half[t]=3.26
   const path={at,half,k,L,type,floor,count,arcadeStyle,id:a.id+'~'+b.id}
+  if(type==='path'){
+   // A door can be recessed behind a wing. Set the lamps out from
+   // the plot boundaries, while the paving runs all the way to the step.
+   const lo=Math.max(start,centre(a,k)+radius(a,k)),hi=Math.min(end,centre(b,k)-radius(b,k))
+   path.pathStyle=pathStyle
+   path.posts=pathStyle==='lantern'?procession.pathLights(lo,hi):[]
+  }
   for(const o of [...blocks,...paths])if(o!==a&&o!==b)check(!overlaps(o,path),path.id+' would intersect '+o.id+'.')
   paths.push(path)
  }
@@ -269,17 +280,15 @@ function compileCampus(input){
    for(const item of from||[])to.push({...item,id:b.id,at:shift(item.at)})
   for(const lamp of d.lamps||[])lamps.push(shift(lamp))
  }
- for(const {at:[x,y],half,k,L,type,floor,count,id,arcadeStyle} of paths){
+ for(const link of paths){
+  const {at:[x,y],half,k,L,type,floor,count,id,arcadeStyle}=link
   out.group(id)
-  const {arches,bays:n}=arcades.rhythm(L,arcadeStyle)
-  const a=k*90,w=L/n,carved=arcadeStyle!=='plain'
   if(type==='path'){
-   put(0,'Walk@'+L,x,y,0,a,()=>K.shape(g=>{
-    g.box(0,0,-.156,L,2.32,.17,'efdfcb','Flags')
-    for(const s of [-1,1])g.box(0,s*1.19,-.105,L,.125,.134,K.trim)
-   }))
+   procession.path(out,link)
    continue
   }
+  const {arches,bays:n}=arcades.rhythm(L,arcadeStyle)
+  const a=k*90,w=L/n,carved=arcadeStyle!=='plain'
   for(let f=floor;f<floor+count;f++){
    // The projecting ornaments reserve space, but the walkable slab
    // ends at the colonnade. Only the viaduct adds ground supports.

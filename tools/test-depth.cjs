@@ -124,6 +124,23 @@ for(const [id,file,eye,look,lens,range] of [
  total+=inspect(compile(require('../examples/buildings/'+file+'.json')),id,[eye,look,lens],range)
  viewsChecked++
 }
+// Follow the inlaid path at walking height. Keep a lower, plain
+// gabled hall in the sample to catch internal caps along the arch.
+{
+ const site=require('../examples/campuses/Gloamkeep.json')
+ const link=site.links.find(l=>l.type==='path')
+ const nodes=site.nodes.filter(n=>[link.from,link.to].includes(n.id)).map(n=>n.type!=='hall'?n:
+  {...n,plan:{...n.plan,storeyHeight:10.8,portal:'plain',hallFront:'classic',vault:'none'}})
+ const doc=compile({...site,nodes,links:[link],gardens:false,approach:0})
+ for(const [id,eye,target,lens,range] of [
+  ['Path compass',[-11.2,-16.6,1.68],[-12,-18,0],26,4],
+  ['Path light',[-12.4,-19.5,1.68],[-13.84,-21,1.56],29,4],
+  ['Door reveal',[-15.45,-20.21,1.668],[-16,-12,12.01],24,20]
+ ]){
+  total+=inspect(doc,id,[eye,target,lens],range)
+  viewsChecked++
+ }
+}
 // Inspect the shortest carved link with the actual end buildings in place.
 // Grazing views catch doubled traceries and exposed landing edges.
 {

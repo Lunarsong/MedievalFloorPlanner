@@ -2,6 +2,7 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {assemble,instance,relief,prepare,dispose,download} from './surface.js'
 import {compileCampus,layout,approachView,size,replaceDesign,ways} from './campus.cjs'
+import {pathStyles} from './procession.cjs'
 import {styles as courts} from './court.cjs'
 import {names as footprints} from './masonry.cjs'
 import {uses} from './campus-rooms.cjs'
@@ -108,6 +109,8 @@ function inspector(){
  $('kind').value=o.type
  const fixed=n||['wall','arcade','path'].includes(o.type)
  $('height').hidden=fixed
+ $('paving').hidden=!!n||o.type!=='path'
+ $('pathStyle').value=o.pathStyle||'plain'
  $('stonework').hidden=!!n||!['bridge','arcade'].includes(o.type)
  $('arcadeStyle').options[2].disabled=o.type!=='bridge'
  $('arcadeStyle').value=o.arcadeStyle||'plain'
@@ -127,7 +130,11 @@ function inspector(){
   $('storey').value=f;describe()
  }
  const half=n?doc.sites.find(b=>b.id===n.id).extent:null
- $('metric').textContent=n?half[0]*2+' × '+half[1]*2+' m  ·  '+n.at.join(', ')+' m':path.L+' m span · '+(o.type==='bridge'?o.levels*5+' m above court':o.levels*5+' m high')
+ if(n)$('metric').textContent=half[0]*2+' × '+half[1]*2+' m  ·  '+n.at.join(', ')+' m'
+ else if(path.type==='path'){
+  const text=path.pathStyle!=='lantern'?'':path.posts.length?' · '+path.posts.length*2+' lanterns':' · Lamps need 7 m clear'
+  $('metric').textContent=+path.L.toFixed(2)+' m path'+text
+ }else $('metric').textContent=path.L+' m span · '+(o.type==='bridge'?o.levels*5+' m above court':o.levels*5+' m high')
  $('remove').disabled=!!n&&recipe.nodes.length===1
  $('link').disabled=!n||recipe.nodes.length<2
  $('approach').value=String(recipe.approach??4)
@@ -189,6 +196,7 @@ $('planFile').onchange=async e=>{
   tool='add';hint('Click a free site to place '+(p.name||'the building')+'.')
  }catch(e){hint(e.message)}
 }
+$('pathStyle').replaceChildren(...Object.entries(pathStyles).map(([key,label])=>new Option(label,key)))
 $('courtStyle').replaceChildren(...Object.entries(courts).map(([key,label])=>new Option(label,key)))
 $('newKind').replaceChildren(new Option('Automatic',''),...ways.map(k=>new Option(names[k],k)))
 $('newKind').onchange=()=>{
@@ -310,13 +318,14 @@ function show(docNext,id,frame=false){
  $('gate').textContent=doc.gate?'Gate':'Walk'
  const stops=[]
  if(doc.court)stops.push('court')
+ if(recipe.links.some(l=>l.type==='path'))stops.push('path')
  if(doc.wells.length)stops.push('stairs')
  if(doc.wells.some(s=>s.turret))stops.push('turret')
  if(recipe.links.some(l=>!['wall','path'].includes(l.type)))stops.push('vault')
  if(recipe.links.some(l=>l.arcadeStyle==='viaduct'))stops.push('viaduct')
  stops.push(...new Set(doc.rooms.map(r=>r.use)))
  $('dest').hidden=!stops.length
- $('dest').innerHTML='<option value="">Walk to…</option>'+stops.map(k=>'<option value="'+k+'">'+(uses[k]||({court:'Inner court',stairs:'Staircase',turret:'Stair turret',vault:'Vaulted walk',viaduct:'Viaduct court'})[k])+'</option>').join('')
+ $('dest').innerHTML='<option value="">Walk to…</option>'+stops.map(k=>'<option value="'+k+'">'+(uses[k]||({court:'Inner court',path:'Paved path',stairs:'Staircase',turret:'Stair turret',vault:'Vaulted walk',viaduct:'Viaduct court'})[k])+'</option>').join('')
  pick(id??recipe.nodes[0].id)
  light()
  if(frame||person&&!nav.can(person.x,person.y,person.f))camera(doc.gate&&recipe.approach>=6?'frontage':'orbit')
@@ -344,7 +353,7 @@ $('remove').onclick=()=>{
  else r.links.splice(selected,1)
  change(r,r.nodes[0].id)
 }
-$('kind').onchange=$('level').onchange=$('arcadeStyle').onchange=()=>{
+$('kind').onchange=$('level').onchange=$('pathStyle').onchange=$('arcadeStyle').onchange=()=>{
  if(node())return
  const r=copy(recipe),o=r.links[selected]
  o.type=$('kind').value;o.levels=Math.max(1,+$('level').value)
@@ -352,6 +361,8 @@ $('kind').onchange=$('level').onchange=$('arcadeStyle').onchange=()=>{
  if(o.type==='bridge'&&style!=='plain')o.arcadeStyle=style
  else if(o.type==='arcade'&&style!=='plain')o.arcadeStyle='carved'
  else delete o.arcadeStyle
+ if(o.type==='path'&&$('pathStyle').value!=='plain')o.pathStyle=$('pathStyle').value
+ else delete o.pathStyle
  change(r)
 }
 $('courtStyle').onchange=e=>change({...recipe,courtStyle:e.target.value})
@@ -428,7 +439,16 @@ function camera(mode,target){
 function visitPoint(o){
  const [x,y]=o.at
  if(doc.plots.some(p=>p.b.id===o.id))return nav.entry(o.id)
- if(o.k!=null)return {x,y,f:o.floor,yaw:o.k?0:Math.PI/2}
+ if(o.k!=null){
+  const p={x,y,f:o.floor,yaw:o.k?0:Math.PI/2}
+  if(o.type==='path'){
+   const axis=o.k?'y':'x'
+   p[axis]-=o.L*.397
+   if(!nav.can(p.x,p.y,0))p[axis]=o.at[o.k]
+   p.pitch=-.133
+  }
+  return p
+ }
  const s=doc.wells.find(a=>a.id===o.id),f=o.id===selected?+$('storey').value:0
  const use=doc.rooms.find(r=>r.id===o.id&&r.f===f).use
  const yaw=use==='throne'&&o.type==='keep'?0:use==='council'?-.699:use==='chamber'?-1.01:-Math.PI/2
@@ -440,6 +460,14 @@ function visit(key){
   if(!doc.court)return false
   const {x,start,parts}=doc.court,orb=parts.find(p=>p.kind==='Sphere')
   camera('visit',{x,y:start+2,f:0,pitch:.18,yaw:orb?Math.sign(orb.at[0]-x)*.22:0})
+  return true
+ }
+ if(key==='path'){
+  const paths=layout(recipe).paths
+  const p=paths[selected]?.type==='path'?paths[selected]:paths.find(a=>a.pathStyle==='lantern')||paths.find(a=>a.type==='path')
+  if(!p)return false
+  pick(paths.indexOf(p))
+  camera('visit',visitPoint(p))
   return true
  }
  if(key==='viaduct'){

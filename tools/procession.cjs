@@ -27,8 +27,8 @@ function rail(g,length,trim,gold,scale=1){
 
 // Cut a rectangular bed out of four paving rows. Fill it with a
 // flush stone surround and 32 radial segments, without stacking decals.
-function compass(g,y,half,depth,gold,cloth){
- const hub=[0,y,-.016],radius=depth*.92
+function compass(g,y,half,depth,gold,cloth,contrast='136377'){
+ const hub=[0,y,-.016],radius=Math.min(half,depth)*.92
  const p=(i,k)=>[radius*k*cos(PI*i/16),y+radius*k*sin(PI*i/16),hub[2]]
  const corner=i=>{
   const x=cos(PI*i/16),v=sin(PI*i/16),d=Math.max(Math.abs(x),Math.abs(v))
@@ -37,25 +37,26 @@ function compass(g,y,half,depth,gold,cloth){
  const ray=i=>p(i,i%2?.316:i%4?.616:i%8?.858:.98)
  for(let i=0;i<32;i++){
   g.face([hub,ray(i),ray(i+1)],'Metal',i%2?'ffdf84':gold)
-  g.face([ray(i),p(i,1),p(i+1,1),ray(i+1)],'Pigment',i%4<2?cloth:'136377')
+  g.face([ray(i),p(i,1),p(i+1,1),ray(i+1)],'Pigment',i%4<2?cloth:contrast)
   g.face([p(i,1),p(i,1.064),p(i+1,1.064),p(i+1,1)],'Metal',gold)
   g.face([p(i,1.064),corner(i),corner(i+1),p(i+1,1.064)],'Stone','f6e6c9')
  }
+}
+const tones=['fff9ea','fdebcd','ffefd9','fff5e5','f3e7d4']
+function flagstone(g,a,b,y,step,tint){
+ const ring=(d,h)=>[[a+d,y+d,h],[b-d,y+d,h],[b-d,y+step-d,h],[a+d,y+step-d,h]]
+ const top=ring(.009,-.016)
+ g.loft(ring(0,-.029),top,'Stone','e1be90',false)
+ g.face(top,'Stone',tint)
 }
 // Align the flagstones to the arch centres. The two metal string lines
 // and the teal band occupy their own channels from bridge to threshold.
 function paving(g,from,to,gold,cloth){
  const rows=cloth?(to-from)*14/11:Math.ceil((to-from)/.81),step=(to-from)/rows
- const tones=['fff9ea','fdebcd','ffefd9','fff5e5','f3e7d4']
  const half=2.1
  for(let j=0;j<rows;j++){
   const y=from+j*step
-  const flag=(i,a,b)=>{
-   const ring=(d,h)=>[[a+d,y+d,h],[b-d,y+d,h],[b-d,y+step-d,h],[a+d,y+step-d,h]]
-   const top=ring(.009,-.016)
-   g.loft(ring(0,-.029),top,'Stone','e1be90',false)
-   g.face(top,'Stone',tones[(i*13+j*j+17*j)%tones.length])
-  }
+  const flag=(i,a,b)=>flagstone(g,a,b,y,step,tones[(i*13+j*j+17*j)%tones.length])
   const medallion=cloth&&(j<14||j>=rows-14)&&j%14>=5&&j%14<9
   if(medallion){
    if(j%14===5)compass(g,y+step*2,half,step*2,gold,cloth)
@@ -104,4 +105,67 @@ function parapet(g,K,spans,lantern){
   }
  }
 }
-module.exports={rail,parapet,paving}
+// Explicit paths can be any length, including fractional spans between
+// timber steps. Divide the span first so no course runs past a door.
+const pathStyles={plain:'Plain flags',compass:'Compass inlay',lantern:'Inlay + lanterns'}
+function walk(g,{C,gold,trim},L){
+ const bays=Math.max(1,Math.round(L/13)),len=L/bays
+ const rows=2*Math.ceil(len/1.1),step=len/rows,mid=rows/2
+ const half=1.115,w=1.459
+ g.box(0,0,-.144,2*w,L,.115,'c0a984')
+ for(let j=0;j<rows*bays;j++){
+  const y=-L/2+j*step
+  if(j%rows===mid-2)compass(g,y+2*step,half,step*2,gold,C.cloth,C.edge)
+  if(j%rows<mid-2||j%rows>=mid+2){
+   const cut=i=>half*Math.max(-1,Math.min(1,(i-j%2*.5)*2/3-1))
+   for(let i=0;i<3+j%2;i++)flagstone(g,cut(i),cut(i+1),y,step,tones[(i*7+j*j+3*j)%5])
+  }
+  for(const s of [-1,1])flagstone(g,s>0?1.267:-w,s>0?w:-1.267,y,step,trim)
+ }
+ for(const s of [-1,1])for(const [a,b,col] of [[half,1.142,gold],[1.142,1.223,C.cloth],[1.223,1.267,gold]]){
+  const [l,r]=s>0?[a,b]:[-b,-a]
+  g.face([[l,-L/2,-.016],[r,-L/2,-.016],[r,L/2,-.016],[l,L/2,-.016]],col===gold?'Metal':'Pigment',col)
+ }
+}
+// Stay inside the reserved 4.48 m path. The two lanterns stand off
+// the paving and leave a clear crossing on either side of the pair.
+const offset=1.842
+function pathLights(start,end){
+ const span=end-start
+ if(span<7)return []
+ const n=Math.max(1,Math.floor(span/6))
+ return Array.from({length:n},(_,i)=>start+(i+.5)*span/n)
+}
+function lamp(g,{C,gold,trim,lantern}){
+ const rim=(z,r,t,h,col=trim,mat='Stone')=>g.drum(0,0,z,r,t,h,col,mat,8,PI/8)
+ rim(-.134,.371,.371,.308)
+ rim(.174,.371,.271,.114)
+ rim(.288,.287,.287,.066,gold,'Metal')
+ rim(.354,.242,.194,.898,C.edge)
+ rim(1.252,.256,.256,.082,gold,'Metal')
+ rim(1.334,.252,.358,.151)
+ rim(1.485,.359,.359,.074,C.edge,'Metal')
+ for(let i=0;i<4;i++){
+  const a=i*PI/2,tip=(x,r,h)=>[r*cos(a)-x*sin(a),r*sin(a)+x*cos(a),h]
+  const q=[tip(0,.225,.413),tip(.073,.206,.798),tip(0,.187,1.193),tip(-.073,.206,.798)]
+  for(let j=0;j<4;j++)g.face([q[j],q[(j+1)%4],tip(0,.254,.798)],'Metal',gold)
+ }
+ lantern(g,0,0,1.559,.354)
+}
+function path(out,{pathStyle,L,k,at:[x,y],posts}){
+ const {put,K,lamps}=out
+ if(pathStyle==='plain'){
+  put(0,'Walk@'+L,x,y,0,k*90,()=>K.shape(g=>{
+   g.box(0,0,-.156,L,2.32,.17,'efdfcb','Flags')
+   for(const s of [-1,1])g.box(0,s*1.19,-.105,L,.125,.134,K.trim)
+  }))
+  return
+ }
+ put(0,'Walk@inlaid,'+L,x,y,0,k*90-90,()=>K.shape(g=>walk(g,K,L)))
+ for(const along of posts)for(const s of [-1,1]){
+  const u=k?x+s*offset:along,v=k?along:y+s*offset
+  put(0,'Waylight',u,v,0,0,()=>K.shape(g=>lamp(g,K)))
+  lamps.push([u,v,1.88,'warm',11])
+ }
+}
+module.exports={rail,parapet,paving,pathStyles,pathLights,path}

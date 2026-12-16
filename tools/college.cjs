@@ -39,7 +39,7 @@ function kit(recipe,localGlass=()=>null){
    const drum=(x,y,z,r,t,h,col=trim,mat=stone,n=12,rot=0)=>loft(ring(r,z,n,rot,x,y),ring(t,z+h,n,rot,x,y),mat,col)
    const band=(x,y,z,r,h,col=trim,mat=stone,n=12)=>drum(x,y,z,r,r,h,col,mat,n)
    // Map real brick courses continuously around the room, including reveals.
-   function wall(poly,y,d,col=C.stone,mat=rock){
+   function wall(poly,y,d,col=C.stone,mat=rock,joined=false){
     // Bed horizontal joints inside the slab. The previous wall head
     // must never occupy the same plane as a walkable threshold.
     const q=v=>poly.map(([x,h])=>[x,v,h===(recipe.storeyHeight??5)?h-.018:h]),a=q(y),b=q(y+d)
@@ -49,6 +49,9 @@ function kit(recipe,localGlass=()=>null){
     const flat=p=>face(p,mat,col,p.map(([x,_,z])=>[x/3.6,z/3.6]))
     flat(a);flat(b.slice().reverse())
     for(let i=0;i<a.length;i++){
+     // Between jambs, neighbouring spandrel strips already share an
+     // edge. Closing the two ends here draws a fin through the wall.
+     if(joined&&(i===1||i===3))continue
      const j=(i+1)%a.length
      face([a[i],b[i],b[j],a[j]],mat,col)
     }
@@ -113,7 +116,7 @@ function kit(recipe,localGlass=()=>null){
     const t=grand?.39:glazed?.126:.245
     openings.push([x,y,r,b+sill])
     const foot=b+sill,top=b+h,spring=top-(grand?.88:.58)-rise
-    const rect=(l,a,u,c)=>wall([[l,a],[u,a],[u,c],[l,c]],y,d)
+    const rect=(l,a,u,c,joined=false)=>wall([[l,a],[u,a],[u,c],[l,c]],y,d,C.stone,rock,joined)
     for(const s of [-1,1]){
      rect(x+(s<0?-w/2:r),b,x+(s<0?-r:w/2),top)
      box(x+s*(r+t*.5),y-.03,foot,t,.27,spring-foot+t*.05,trim)
@@ -124,13 +127,13 @@ function kit(recipe,localGlass=()=>null){
      if(!real&&glazed)box(u,y-.1855,foot,t*.282,.041,spring-foot,gold,iron)
      box(x+s*(r+t*.5),y-.055,spring-.102,t*1.64,.36,.163,'ebd6ac')
     }
-    if(sill)rect(x-r,b,x+r,foot)
+    if(sill)rect(x-r,b,x+r,foot,true)
     const n=grand?14:r>1.07?12:glazed?6:10
     const curve=gothic.pointed(x,spring,r,rise,n)
     const glass=glazed?[[x-r,y+.143,foot],[x+r,y+.143,foot]]:[]
     for(let i=0;i<n;i++){
      const a=curve(i),b=curve(i+1),p=curve(i,t),q=curve(i+1,t)
-     wall([a,b,[b[0],top],[a[0],top]],y,d)
+     wall([a,b,[b[0],top],[a[0],top]],y,d,C.stone,rock,true)
      prism([curve(i,-.011),curve(i+1,-.011),q,p],y-.178-(i%2)*.018,d+.259+(i%2)*.028,i%3?trim:'f3dfb8')
      // Keep the gilded return inside the arch stone on grazing views.
      if(!real&&glazed)prism([curve(i,t*.69),curve(i+1,t*.69),curve(i+1,t*.96),curve(i,t*.96)],y-.216,.054,gold,iron)
