@@ -5,6 +5,7 @@
   "palette": "ashlar",
   "sweep": 7,
   "gardens": true,
+  "courtStyle": "parade",
   "fortified": true,
   "nodes": [
     {

@@ -3,6 +3,7 @@
 const {assembly}=require('./assembly.cjs')
 const {toPlan,size,types,lanternGate,gateDrums}=require('./masonry.cjs')
 const {vault}=require('./campus-vault.cjs')
+const courtWork=require('./court.cjs')
 const arcades=require('./arcades.cjs')
 const {palettes}=require('./college.cjs')
 const approachView=r=>r.approach===0?1:r.approachStyle==='processional'?-13:-10
@@ -128,6 +129,7 @@ function layout(input){
  check(typeof palette==='string'&&Object.hasOwn(palettes,palette)&&between(sweep,0,100)&&typeof gardens==='boolean','Check the palette, sweep and gardens.')
  check(Array.isArray(nodes)&&between(nodes.length,1,48)&&Array.isArray(links)&&links.length<=96,'Use 1–48 buildings and up to 96 connections.')
  check([0,4,6,8].includes(recipe.approach??4),'Choose no approach or a bridge of 4, 6 or 8 spans.')
+ check(recipe.courtStyle===undefined||typeof recipe.courtStyle==='string'&&Object.hasOwn(courtWork.styles,recipe.courtStyle),'Choose an available courtyard style.')
  check(recipe.approachStyle===undefined||['solid','processional'].includes(recipe.approachStyle),'Choose a solid or processional bridge parapet.')
  const blocks=[],paths=[],ids=new Map()
  for(const n of nodes){
@@ -221,7 +223,8 @@ function layout(input){
  return {recipe,blocks,paths,lo,hi,center,projections}
 }
 function compileCampus(input){
- const {recipe,blocks,paths,lo,hi,center,projections}=layout(input)
+ const site=layout(input)
+ const {recipe,blocks,paths,lo,hi,center,projections}=site
  const out=assembly(recipe)
  const {plan,surfaces,components,decks,wells,rooms,lamps,K,deck,put}=out
  const span=lo.map((v,i)=>hi[i]-v)
@@ -240,12 +243,14 @@ function compileCampus(input){
   put('Island','Viaduct',gate.at[0],start,0,0,()=>K.causeway(recipe.approach,apron))
  }
  const pools=new Map(),plots=[]
+ let court=null
  for(const b of blocks){
   const r=b.design,grid=!r.stone
   const style=JSON.stringify([r.stone,r.palette,r.curve,r.cover,r.trim,r.trimWidth,r.ridgeWidth,r.carving,r.glazing,r.pitch,r.portal])
   if(!pools.has(style))pools.set(style,{pool:{},suffix:pools.size?'@style'+pools.size:''})
   const {pool,suffix}=pools.get(style)
   const d=require('./plan.cjs').compile(r,pool)
+  if(b===gate)court=courtWork.fit(site,gate,d.wall,overlaps)
   const [dx,dy]=b.at.map((v,i)=>v+(b.offset?.[i]||0)),dz=grid&&!r.ports?.length?.30:0
   const shift=([x,y,...rest])=>[x+dx,y+dy,...rest]
   for(const [i,[group,key,x,y,z,turn]] of d.plan.entries()){
@@ -307,7 +312,8 @@ function compileCampus(input){
   if(type!=='wall')put('Roof','Gable@'+[type,L],x,y,5*(floor+count),a,()=>K.runRoof(type,L))
  }
  out.group('Garden')
- const hall=gate&&blocks.find(b=>['hall','keep'].includes(b.type)&&b.at[0]===gate.at[0])
+ if(court)courtWork.build(court,out,recipe.courtStyle)
+ const hall=gate&&(!recipe.courtStyle||recipe.courtStyle==='classic')&&blocks.find(b=>['hall','keep'].includes(b.type)&&b.at[0]===gate.at[0])
  if(hall){
   const [x,y]=gate.at,start=y+gate.delta[1]+gate.extent[1],L=hall.at[1]-hall.half[1]-start
   const avenue={at:[x,start+L/2],half:[6,L/2]}
@@ -317,7 +323,7 @@ function compileCampus(input){
   }
  }
  if(recipe.gardens){
-  const walkways=[...blocks,...projections,...paths.filter(p=>p.type!=='bridge'||p.arcadeStyle!=='plain')]
+  const walkways=[...blocks,...projections,...(court?.parts||[]),...paths.filter(p=>p.type!=='bridge'||p.arcadeStyle!=='plain')]
   // Keep the gatehouse, the inner court and the long front wall visible.
   // Reserve the central aisle between each keep and the southern wall.
   if(recipe.fortified&&gate)for(const b of blocks.filter(b=>b.type==='keep')){
@@ -362,6 +368,7 @@ function compileCampus(input){
  const peak=plan.reduce((h,[,name,,,z])=>Math.max(h,z+heights.get(name)),0)
  const stats={staircases:plots.reduce((v,{d})=>v+d.flights.length*d.last,0)+wells.reduce((v,n)=>v+n.levels-1,0),buildings:blocks.length,connections:paths.length,bridges:paths.filter(p=>p.type==='bridge').length,modules:Object.keys(surfaces).length,triangles,span,peak:+peak.toFixed(1)}
  const doc={recipe,plan,surfaces,components,decks,wells,rooms,lamps,stats,center,lo,hi,gate:gate?.at}
+ Object.defineProperty(doc,'court',{value:court})
  Object.defineProperty(doc,'plots',{value:plots})
  Object.defineProperty(doc,'sites',{value:blocks.map(({id,half,extent,delta})=>({id,half,extent,delta}))})
  return doc

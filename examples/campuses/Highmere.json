@@ -5,6 +5,7 @@
   "palette": "ashlar",
   "sweep": 12,
   "gardens": true,
+  "courtStyle": "parterre",
   "nodes": [
     {
       "id": "Zenith",

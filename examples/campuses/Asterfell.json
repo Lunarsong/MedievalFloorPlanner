@@ -5,6 +5,7 @@
   "palette": "ivory",
   "sweep": 93,
   "gardens": true,
+  "courtStyle": "orrery",
   "nodes": [
     {
       "id": "Zenith",

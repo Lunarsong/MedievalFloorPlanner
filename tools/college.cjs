@@ -483,6 +483,13 @@ function kit(recipe,localGlass=()=>null){
   for(const [pitch,yaw,s] of [[1.46,.15,1],[.67,.3,.88],[1.31,2.15,.78],[.31,1,.62]]){
    const u=[cos(yaw),sin(yaw),0],v=[-sin(yaw)*cos(pitch),cos(yaw)*cos(pitch),sin(pitch)]
    g.hoop([0,0,h],r*s,.024*r,u,v,gold,iron,48)
+   // In ashlar the centre is a metal spindle. Tie every graduated
+   // ring to it on its own polar axis, through the inclined bearings.
+   if(real){
+    const pole=d=>[d*r*s*v[0],d*r*s*v[1],h+d*r*s*v[2]]
+    g.bar(pole(-1),pole(1),.027*r,.027*r,shade,iron)
+    for(const d of [-1,1])g.bar(pole(d*.958),pole(d*1.04),.073*r,.073*r,gold,iron)
+   }
    if(s===1)for(let j=0;j<16;j++){
     const t=j*PI/8
     g.drum(...[0,0,h].map((x,i)=>x+r*(cos(t)*u[i]+sin(t)*v[i])),r*.054,.008,r*.115,'ffdb71',iron,6)

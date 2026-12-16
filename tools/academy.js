@@ -2,6 +2,7 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {assemble,instance,relief,prepare,dispose,download} from './surface.js'
 import {compileCampus,layout,approachView,size,replaceDesign,ways} from './campus.cjs'
+import {styles as courts} from './court.cjs'
 import {names as footprints} from './masonry.cjs'
 import {uses} from './campus-rooms.cjs'
 import {world} from './campus-stair.cjs'
@@ -14,7 +15,7 @@ import asterfell from '../examples/campuses/Asterfell.json'
 import greyhaven from '../examples/campuses/Greyhaven.json'
 import gloamkeep from '../examples/campuses/Gloamkeep.json'
 
-const presets={asterfell,highmere,gloamkeep,greyhaven,vespercourt,blank:{...asterfell,name:'New campus',nodes:[{id:'Heart',at:[0,0],levels:4,type:'spire'}],links:[]}}
+const presets={asterfell,highmere,gloamkeep,greyhaven,vespercourt,blank:{...asterfell,courtStyle:'classic',name:'New campus',nodes:[{id:'Heart',at:[0,0],levels:4,type:'spire'}],links:[]}}
 const $=id=>document.getElementById(id),map=$('map'),canvas=document.querySelector('canvas')
 const names={path:'Paved walk',...footprints,wing:'Teaching wing',wall:'Curtain wall',bridge:'Skybridge',arcade:'Cloister'}
 const clamp=(v,l,h)=>Math.min(h,Math.max(l,v)),copy=structuredClone
@@ -133,6 +134,17 @@ function inspector(){
  $('approach').disabled=!doc.gate
  $('approachStyle').disabled=!doc.gate||recipe.approach===0
  $('approachStyle').value=recipe.approachStyle||'solid'
+ const style=recipe.courtStyle||'classic',court=doc.court
+ $('courtStyle').value=style
+ $('courtStyle').disabled=!doc.gate
+ $('visitCourt').disabled=!court
+ if(court){
+  const count=court.parts.filter(p=>p.kind==='Knot'||p.kind==='Light').length
+  const extra=style==='orrery'?(court.parts.some(p=>p.kind==='Sphere')?' · Armillary sphere':' · No room for the sphere'):''
+  const countLabel=style==='parade'?'lamp':'bed'
+  $('courtFit').textContent=court.length+' m walk · '+count+' '+countLabel+(count===1?'':'s')+extra
+ }else $('courtFit').textContent=!doc.gate?'Add a gate with a clear southern approach.':
+  style==='classic'?'Choose a walk or garden to furnish the space behind the gate.':'Leave the north arch free of links and at least 12 m clear behind it.'
  $('palette').value=recipe.palette;$('sweep').value=recipe.sweep;$('amt').value=recipe.sweep+'%';$('gardens').checked=recipe.gardens;$('fortified').checked=!!recipe.fortified
  $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
  $('preset').value=preset||'custom'
@@ -177,6 +189,7 @@ $('planFile').onchange=async e=>{
   tool='add';hint('Click a free site to place '+(p.name||'the building')+'.')
  }catch(e){hint(e.message)}
 }
+$('courtStyle').replaceChildren(...Object.entries(courts).map(([key,label])=>new Option(label,key)))
 $('newKind').replaceChildren(new Option('Automatic',''),...ways.map(k=>new Option(names[k],k)))
 $('newKind').onchange=()=>{
  const kind=$('newKind').value
@@ -199,6 +212,10 @@ function paint(r=recipe){
  const irregular=new Set(doc.plots.map(({b})=>b.id))
  const blocks=new Map(r.nodes.map(n=>[n.id,n.at]))
  let svg='<defs><pattern id="grid" patternUnits="userSpaceOnUse" width="10" height="10"><path d="M0 10V0H10" stroke="#c9d2bf" stroke-width=".48" fill="none"/></pattern></defs><rect x="-600" y="-600" width="1200" height="1200" fill="url(#grid)"/>'
+ if(!drag&&doc.court)for(const {kind,at:[x,y],half:[w,d]} of doc.court.parts){
+  const color=kind==='Knot'?'#769361':kind==='Walk'?'#e2cdab':'#bf8f44'
+  svg+='<rect pointer-events="none" x="'+(x-w)+'" y="'+(-y-d)+'" width="'+(2*w)+'" height="'+(2*d)+'" rx="'+(kind==='Sphere'?w:1)+'" fill="'+color+'"/>'
+ }
  for(const [i,l] of r.links.entries()){
   const [x,y]=blocks.get(l.from),[u,v]=blocks.get(l.to),d='M'+x+' '+(-y)+'L'+u+' '+(-v)
   const color=i===selected?'#bd5924':l.type==='bridge'?'#be893b':l.type==='wall'?'#787a72':'#719180'
@@ -292,13 +309,14 @@ function show(docNext,id,frame=false){
  $('hall').hidden=!recipe.nodes.some(n=>n.type==='hall');$('bridge').hidden=!bridges
  $('gate').textContent=doc.gate?'Gate':'Walk'
  const stops=[]
+ if(doc.court)stops.push('court')
  if(doc.wells.length)stops.push('stairs')
  if(doc.wells.some(s=>s.turret))stops.push('turret')
  if(recipe.links.some(l=>!['wall','path'].includes(l.type)))stops.push('vault')
  if(recipe.links.some(l=>l.arcadeStyle==='viaduct'))stops.push('viaduct')
  stops.push(...new Set(doc.rooms.map(r=>r.use)))
  $('dest').hidden=!stops.length
- $('dest').innerHTML='<option value="">Walk to…</option>'+stops.map(k=>'<option value="'+k+'">'+(uses[k]||({stairs:'Staircase',turret:'Stair turret',vault:'Vaulted walk',viaduct:'Viaduct court'})[k])+'</option>').join('')
+ $('dest').innerHTML='<option value="">Walk to…</option>'+stops.map(k=>'<option value="'+k+'">'+(uses[k]||({court:'Inner court',stairs:'Staircase',turret:'Stair turret',vault:'Vaulted walk',viaduct:'Viaduct court'})[k])+'</option>').join('')
  pick(id??recipe.nodes[0].id)
  light()
  if(frame||person&&!nav.can(person.x,person.y,person.f))camera(doc.gate&&recipe.approach>=6?'frontage':'orbit')
@@ -336,6 +354,8 @@ $('kind').onchange=$('level').onchange=$('arcadeStyle').onchange=()=>{
  else delete o.arcadeStyle
  change(r)
 }
+$('courtStyle').onchange=e=>change({...recipe,courtStyle:e.target.value})
+$('visitCourt').onclick=()=>visit('court')
 $('approachStyle').onchange=e=>change({...recipe,approachStyle:e.target.value})
 $('approach').onchange=e=>change({...recipe,approach:Number(e.target.value)})
 $('sweep').oninput=e=>$('amt').value=e.target.value+'%'
@@ -416,6 +436,12 @@ function visitPoint(o){
 }
 for(const id of ['orbit','frontage','top','hall','gate','bridge'])$(id).onclick=()=>camera(id)
 function visit(key){
+ if(key==='court'){
+  if(!doc.court)return false
+  const {x,start,parts}=doc.court,orb=parts.find(p=>p.kind==='Sphere')
+  camera('visit',{x,y:start+2,f:0,pitch:.18,yaw:orb?Math.sign(orb.at[0]-x)*.22:0})
+  return true
+ }
  if(key==='viaduct'){
   const paths=layout(recipe).paths
   const p=paths.filter(a=>a.arcadeStyle==='viaduct'&&nav.can(...a.at,0)).sort((a,b)=>b.L-a.L)[0]
