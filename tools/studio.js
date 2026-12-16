@@ -1,4 +1,4 @@
-import {plots,solvePlots,preview} from './plots.cjs'
+import {plots,solvePlots,preview,compileDrawing} from './plots.cjs'
 import {siteFromPlots} from './campus.cjs'
 import modules from '../models/local-meshes.json'
 import {turns} from './campus-stair.cjs'
@@ -496,8 +496,17 @@ function spanPanel(){
 }
 $('bridgeTarget').onchange=e=>{activeBridge=+e.target.value;showTools();draw()}
 $('removeBridge').onclick=()=>edit(()=>{r.bridges.splice(activeBridge,1);activeBridge=-1;clean()})
-$('walkUnder').onclick=()=>startWalk('under:'+activeBridge)
-$('walkOver').onclick=()=>startWalk('over:'+activeBridge)
+function visitSpan(route){
+ const at=r.bridges[activeBridge]?.at
+ if(!at||!data)return
+ const i=buildings.findIndex(b=>bridgeAt(b.recipe,...at))
+ if(i<0)return
+ if(data!==buildings[i])focusBuilding(i)
+ const local=data.recipe.bridges.indexOf(bridgeAt(data.recipe,...at))
+ startWalk(route+':'+local)
+}
+$('walkUnder').onclick=()=>visitSpan('under')
+$('walkOver').onclick=()=>visitSpan('over')
 function setSpan(b,index){
  const trial={...r,floors:Math.max(r.floors,b.floor+1),bridges:r.bridges.slice()}
  trial.bridges[index]=b
@@ -1137,12 +1146,12 @@ for(const k of ['apply','save'])$(k).onclick=async()=>{
 $('export').onclick=async()=>{
  if(!data)return
  $('export').disabled=true
- try{await download(r.name,r,'glb',drawing);note(buildings.length>1?'Exported all buildings.':'Exported the complete building.')}
+ try{await download(r.name,r,'glb',data===buildings[0]?drawing:preview(buildings,buildings[0]));note(buildings.length>1?'Exported all buildings.':'Exported the complete building.')}
  catch(err){note(err.message)}
  finally{$('export').disabled=!data}
 }
 window.MedievalFloorPlanner=window.Alderwick=Object.freeze({
- compile,plots,inspectDormer,select:pick,patch,selection:()=>chosenId||null,walk:startWalk,position:()=>view?.position(),read:()=>clone(r),
+ compile:compileDrawing,plots,inspectDormer,select:pick,patch,selection:()=>chosenId||null,walk:startWalk,position:()=>view?.position(),read:()=>clone(r),
  apply:input=>{const p=plots(input);load(p.recipe);return clone(r)}
 })
 refresh(true)

@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const {solve,compile}=require('./plan.cjs')
-const {plots,solvePlots,preview}=require('./plots.cjs')
+const {plots,solvePlots,preview,compileDrawing}=require('./plots.cjs')
 const {siteFromPlots,layout,compileCampus}=require('./campus.cjs')
 const {navigation}=require('./campus-walk.cjs')
 const stock=require('../models/local-meshes.json')
@@ -10,6 +10,10 @@ const raw={name:'Twin lodges',rows:Array(5).fill('###....###'),floors:2,storeyHe
 const copy=structuredClone(raw)
 assert.throws(()=>solve(raw),/islands/)
 const {recipe,buildings}=plots(raw)
+const drawing=compileDrawing(raw)
+assert.equal(drawing.drawings.length,2)
+assert.deepEqual(drawing.recipe,recipe)
+assert.deepEqual(drawing.plan,preview(buildings,buildings[0]).plan)
 assert.deepEqual(raw,copy)
 assert.deepEqual(solvePlots(JSON.parse(JSON.stringify(recipe))).buildings.map(d=>d.recipe),buildings.map(d=>d.recipe))
 const [a,b]=buildings

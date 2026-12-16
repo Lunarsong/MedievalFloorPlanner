@@ -70,4 +70,12 @@ function preview(buildings,active){
  }
  return {recipe:active.recipe,plan,components,surfaces}
 }
-module.exports={partition,plots,solvePlots,preview}
+// Use a fixed order on disk, independent of the inspector selection.
+function compileDrawing(input){
+ if(input?.kind==='campus')return compile(input)
+ const {buildings,recipe}=plots(input)
+ if(buildings.length===1)return buildings[0]
+ return {...preview(buildings,buildings[0]),recipe,
+  drawings:buildings.map(d=>({cells:d.cells,recipe:d.recipe,doors:d.doors.map(({x,y,side})=>[x,y,side])}))}
+}
+module.exports={partition,plots,solvePlots,preview,compileDrawing}

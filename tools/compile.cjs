@@ -2,7 +2,7 @@
 // JSON in, checked plans or portable assets out. Use "-" for a pipeline.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const {spawnSync}=require('node:child_process')
-const {compile}=require('./plan.cjs')
+const {compileDrawing}=require('./plots.cjs')
 function run(){
  const [file,out,...rest]=process.argv.slice(2)
  if(!file||file==='--help'||rest.length){
@@ -10,12 +10,14 @@ function run(){
   if(file!=='--help')process.exitCode=2
   return
  }
- const doc=compile(JSON.parse(fs.readFileSync(file==='-'?0:file,'utf8')))
+ const doc=compileDrawing(JSON.parse(fs.readFileSync(file==='-'?0:file,'utf8')))
  const {cells,folds,plan,doors,stairs,recipe}=doc
- const stats=recipe.kind==='campus'||recipe.kind==='building'?{ok:true,name:recipe.name,placements:plan.length,...doc.stats}:{ok:true,name:recipe.name,squares:cells.length,floors:recipe.floors,placements:plan.length,bridges:recipe.bridges.length,stairwells:doc.flights.length+(doc.wells?.length||0),
+ const stats=doc.drawings?{ok:true,name:recipe.name,placements:plan.length,buildings:doc.drawings.length,
+  squares:doc.drawings.reduce((n,d)=>n+d.cells.length,0),bridges:recipe.bridges.length,entranceBays:doc.drawings.flatMap(d=>d.doors)}:
+  recipe.kind==='campus'||recipe.kind==='building'?{ok:true,name:recipe.name,placements:plan.length,...doc.stats}:{ok:true,name:recipe.name,squares:cells.length,floors:recipe.floors,placements:plan.length,bridges:recipe.bridges.length,stairwells:doc.flights.length+(doc.wells?.length||0),
    entranceBays:doors.map(({x,y,side})=>[x,y,side]),stair:stairs?[stairs.x,stairs.y,stairs.s]:null,
    dormers:recipe.dormers.length,stacks:doc.stacks.length,hearths:recipe.hearths.length,turrets:doc.turretRooms.length,roofs:doc.roofs.map(r=>({at:r.anchor||r.cells[0],level:r.level,...r.style})),valleys:folds.filter(f=>f.type==='valley'&&f.outer).length}
- if(recipe.stone){
+ if(recipe.stone&&!doc.drawings){
   stats.turrets+=doc.levels[0].core?.lookouts?.length||0
   stats.turretRooms=doc.decks?.filter(d=>d.lookout!=null).length||0
  }

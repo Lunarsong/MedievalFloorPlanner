@@ -68,7 +68,20 @@ const {chromium}=require(resolve(process.env.DEPS||'node_modules','playwright'))
   await edit.click('#returnDesign')
   await site.waitForFunction(pitch=>MedievalFloorLayout.design('Building2').pitch===pitch+1,original.pitch)
   assert.equal((await read()).nodes[0].plan.pitch,original.pitch)
+  await edit.close()
+  await site.close()
+  // Global span number two is local span zero of the second building.
+  await p.evaluate(()=>MedievalFloorPlanner.apply({
+   floors:2,rows:Array(5).fill('##...##...##...##'),
+   bridges:[2,12].map(x=>({at:[x,1],axis:'X',length:3}))
+  }))
+  await p.click('[data-tool="bridge"]')
+  await p.selectOption('#bridgeTarget','1')
+  await p.click('#walkOver')
+  const crossing=await p.evaluate(()=>MedievalFloorPlanner.position())
+  assert(crossing.x>24&&crossing.x<30&&crossing.h===3,JSON.stringify(crossing))
+  assert.equal(await p.inputValue('#lotSelect'),'1')
   assert.deepEqual(errors,[])
-  console.log('Detached paint, undo, walk, recipe, Layout bridge, independent edit and apply passed.')
+  console.log('Detached paint, undo, walk, GLB, recipe, path, skybridge, independent edit and second bridge walk passed.')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
