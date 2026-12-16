@@ -1,5 +1,13 @@
 // Furnishing modules repeat along the free rectangle found by the grid solver.
 // All lengths are metres. Local +Y points toward the teaching end of the hall.
+const finishes={
+ hallLight:{classic:'Automatic',crystal:'Crystal chandeliers',candles:'Candle wheels',lanterns:'Paired lanterns'},
+ ribFinish:{classic:'Carved stone',illuminated:'Enamel and gold'},
+ wingFit:{classic:'Unfurnished',alcoves:'Beds and desks'},
+ wingWindows:{classic:'Single lancets',tracery:'Grouped tracery'},
+ hallCrest:require('./ridge-lantern.cjs').styles,
+ hallGable:{classic:'Match hall front',lancets:'Three lancets'}
+}
 const uses={classic:'Central orrery',dining:'Dining hall',assembly:'Assembly seating',open:'Open floor'}
 const wood='Chestnut',cloth='Pigment',metal='Metal'
 const chairColumns=[2.6,3.47,4.34,5.21,6.08],chairRows=[-1.4,0,1.4]
@@ -135,4 +143,4 @@ function standards(g,K,d,width,h,barrel){
   }
  }
 }
-module.exports={uses,settings,chairs,obstructed,medallion,standardBay,standards}
+module.exports={finishes,uses,settings,chairs,obstructed,medallion,standardBay,standards}

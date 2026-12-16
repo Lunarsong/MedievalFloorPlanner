@@ -99,7 +99,7 @@ function standard(g,K){
   }
  }
 }
-function garden(g,K,variant){
+function garden(g,K,variant,orchard){
  const {gold,trim}=K,earth='Earth'
  const course=(w,d,z)=>outline(0,0,z,w,d,.742)
  const rim=(a,b,tint,mat='Stone')=>g.loft(course(...a),course(...b),mat,tint)
@@ -136,6 +136,12 @@ function garden(g,K,variant){
    g.drum(u,v,z+.032,.063,.042,.085,'ffd66a','Pigment',6)
   }
  }
+ if(orchard)require('./orchard.cjs').tree(g,variant,.678)
+ else cypress(g,variant)
+ light(g,K,-1.407,-2.858,.475,false)
+ light(g,K,1.407,2.858,.475,false)
+}
+function cypress(g,variant){
  const h=variant?4.69:3.68
  g.band(0,0,.518,.132,1.79,'63462d','Chestnut',7)
  for(let j=0;j<6;j++){
@@ -151,8 +157,6 @@ function garden(g,K,variant){
    g.face([edge((i+1)%12),edge(i),p(i,0,.146)],'Pigment','1e4028')
   }
  }
- light(g,K,-1.407,-2.858,.475,false)
- light(g,K,1.407,2.858,.475,false)
 }
 
 function sphere(g,K){
@@ -185,11 +189,11 @@ function sphere(g,K){
  }
 }
 
-function build(court,out,style){
+function build(court,out,style,orchard){
  const {K,put,lamps}=out
  for(const {kind,at:[x,y],variant=0,hand} of court.parts){
   const make=kind==='Walk'?g=>avenue(g,K,court.length,style):
-   kind==='Sphere'?g=>sphere(g,K):kind==='Knot'?g=>garden(g,K,variant):g=>standard(g,K)
+   kind==='Sphere'?g=>sphere(g,K):kind==='Knot'?g=>garden(g,K,variant,orchard):g=>standard(g,K)
   put('Garden','Court'+kind+'@'+variant,x,kind==='Walk'?court.start:y,0,hand===-1?180:0,()=>K.shape(make))
   if(kind==='Light')lamps.push([x,y,2.64,'warm',22])
   if(kind==='Knot')for(const s of [-1,1])lamps.push([x+s*1.407,y+s*2.858,2.053,'warm',11])

@@ -4,8 +4,8 @@ const {sin,cos,PI}=Math
 const {sweep}=require('./timber.cjs')
 const {repeats,spireUV}=require('./campus-uv.cjs')
 const arch=(x,z,r,h,n=24)=>Array.from({length:n+1},(_,j)=>pointed(x,z,r,h,n)(j))
-function pinnacle(g,K,x,y,z,R,h,flag){
- const {C,gold,trim}=K,n=12
+function pinnacle(g,K,x,y,z,R,h,flag,round=false){
+ const {C,gold,trim}=K,n=round?36:12
  g.drum(x,y,z-.49,R*.73,R,.41,trim,'Stone',n)
  // A folded metal drip reaches the exact first course of the roof.
  g.drum(x,y,z-.08,R,R*1.025,.085,gold,'Metal',n)
@@ -18,12 +18,16 @@ function pinnacle(g,K,x,y,z,R,h,flag){
  let course=0
  for(let j=0;j<10;j++){
   const uv=spireUV(n,repeats[C.tile],radius(j),radius(j+1),h/10,course)
-  for(let i=0;i<n;i++)g.face([p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)],C.tile,C.roof,uv)
+  // Differentiate the taper so the large lantern roofs catch one
+  // continuous highlight. The six standing seams remain crisp.
+  const normal=(i,k)=>[cos(i*2*PI/n),sin(i*2*PI/n),R*1.062*1.68*(1-k/10)**.68/h]
+  for(let i=0;i<n;i++)g.face([p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)],C.tile,C.roof,uv,
+   round?[normal(i,j),normal(i+1,j),normal(i+1,j+1),normal(i,j+1)]:undefined)
   course=uv[2][1]
  }
  // A continuous, tapering seam leaves daylight between adjacent ribs
  // even on the narrow porch pinnacles, right up to the brass finial.
- for(let i=0;i<n;i+=2){
+ for(let i=0;i<n;i+=n/6){
   const rings=Array.from({length:11},(_,j)=>{
    const w=Math.min(.034,radius(j)*.28),seat=-w*Math.tan(PI/n)
    return [p(i,j,w,seat),p(i,j,-w,seat),p(i,j,-w*.65,w*1.34),p(i,j,w*.65,w*1.34)]
@@ -149,7 +153,7 @@ function stoneGable(g,P,top,L,peak,verge,front){
   local.loft(section(j),section(j+1),'Stone',trim,false)
  }
  if(front&&top(peak)>4.8){
-  require('./hall-front.cjs').gable(local,require('./college.cjs').palettes[verge.stone],top,L,peak,front)
+  require('./hall-front.cjs').gable(local,require('./college.cjs').palettes[verge.stone],top,L,peak,verge.hallGable==='lancets'?'lancets':front)
   return
  }
  const step=Math.min(2.05,L/6)

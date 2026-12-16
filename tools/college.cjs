@@ -128,7 +128,7 @@ function kit(recipe,localGlass=()=>null){
      box(x+s*(r+t*.5),y-.055,spring-.102,t*1.64,.36,.163,'ebd6ac')
     }
     if(sill)rect(x-r,b,x+r,foot,true)
-    const n=grand?14:r>1.07?12:glazed?6:10
+    const n=recipe.type==='hall'&&recipe.hallFront==='radiant'&&recipe.portal==='carved'&&grand?Math.max(16,Math.ceil((r+rise)*3.5)*2):grand?14:r>1.07?12:glazed?6:10
     const curve=gothic.pointed(x,spring,r,rise,n)
     const glass=glazed?[[x-r,y+.143,foot],[x+r,y+.143,foot]]:[]
     for(let i=0;i<n;i++){
@@ -200,9 +200,9 @@ function kit(recipe,localGlass=()=>null){
     const q=k=>[[-1,-1],[-1,1],[1,1],[1,-1]].map(([a,b])=>o.map((h,i)=>h+(r+w*a)*(u[i]*cos(k*TAU/n)+v[i]*sin(k*TAU/n))+normal[i]*w*b))
     for(let i=0;i<n;i++)loft(q(i),q(i+1),mat,col,false)
    }
-   function jewel(x,y,z,r){
+   function jewel(x,y,z,r,crystal=false){
     const poly=(a,h)=>ring(a*r,z+h*r,6,.3,x,y)
-    if(real){
+    if(real&&!crystal){
      drum(x,y,z-1.03*r,r*.41,r*.42,r*1.32,shade,iron,8)
      drum(x,y,z+.29*r,r*.5,.04,r*.73,gold,iron,8)
      return
@@ -924,14 +924,14 @@ function kit(recipe,localGlass=()=>null){
    }
   }
  })
- const chandelier=(H,high,crowned=false)=>shape(g=>{
-  const z=high?8.04:Math.min(8.12,H*.52),hub=Math.min(z+2.846,H-1)
+ const chandelier=(H,high,crowned=false,light='classic',anchor=H-.64)=>shape(g=>{
+  const z=high?Math.min(8.04,anchor-1.06):Math.min(8.12,H*.52),hub=Math.min(z+2.846,anchor-.27)
   // A wheel of metal with a raised bead on each edge. Suspend both
   // the wheel and its pendant from the same hub under the tie beam.
   // Sweep the inner and outer beads as one continuous section.
   const profile=[[.089,-.174],[.113,-.143],[.113,-.107],[.087,-.08],[.087,.08],[.113,.107],[.113,.143],[.089,.174]]
   const rim=profile.concat(profile.slice().reverse().map(([r,h])=>[-r,h]))
-  const loops=rim.map(([r,h])=>ring(1.86+r,z+h,24))
+  const loops=rim.map(([r,h])=>ring(1.86+r,z+h,72))
   for(const [i,loop] of loops.entries())
    g.loft(loop,loops[(i+1)%loops.length],iron,i===3||i===11?shade:gold,false)
   for(let i=0;i<12;i++){
@@ -942,9 +942,9 @@ function kit(recipe,localGlass=()=>null){
    g.drum(x,y,z+.658,.06,.009,.179,'ffb55a','Flame',6)
    if(i%3===0)g.bar([x*.989,y*.989,z],[0,0,hub],.061,.061,shade,iron)
   }
-  g.band(0,0,z+.07,.052,H-z-.14,shade,iron,8)
+  g.band(0,0,z+.07,.052,anchor-z-.07,shade,iron,12)
   g.drum(0,0,hub-.315,.136,.268,.286,gold,iron,8)
-  g.band(0,0,H-.79,.186,.22,gold,iron,8)
+  g.drum(0,0,anchor-.305,.096,.208,.326,gold,iron,12)
   g.drum(0,0,z-.018,.16,.077,.198,gold,iron,8)
   if(crowned){
    // Repeat the gate lantern under the wheel. Seat its finial inside
@@ -961,7 +961,13 @@ function kit(recipe,localGlass=()=>null){
     const edge=drop(.038),tip=map(0,.132,-.243)
     for(let i=0;i<5;i++)g.face([edge[i],edge[(i+1)%5],tip],iron,i%2?gold:'ffc977')
    }
-  }else g.jewel(0,0,z-(high?.205:.484),high?.31:.596)
+  }else if(light==='candles'){
+   g.drum(0,0,z-.29,.039,.183,.287,gold,iron,12)
+   for(let i=0;i<6;i++){
+    const a=i*PI/3
+    g.bar([0,0,z+.08],[1.82*cos(a),1.82*sin(a),z],.064,.067,shade,iron)
+   }
+  }else g.jewel(0,0,z-(high?.205:.484),high?.31:.596,light==='crystal')
  })
  const dais=()=>shape(g=>{
   g.band(0,0,0,2.73,.25)

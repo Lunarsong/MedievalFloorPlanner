@@ -44,11 +44,13 @@ const walk=(one,solids,line)=>{for(let i=0;i<line.length-1;i++){const [a,b]=[lin
    const rail={...deck,at:[deck.at[0],deck.at[1],deck.at[2]+1],size:[.4,deck.size[1],2.4]};assert.match(String(walk(one,[...one.solids,rail],ways[name])),/blocked/,'a rail along the middle of a sloping bridge was not found')
    assert.match(String(walk(one,one.solids.filter(s=>s!==deck),ways[name])),/no ground/,'a bridge with no deck was not found')}
   // Relief is lit the right way up: the maps have green up, so the bitangent that glTF makes of a tangent points up the picture.
-  {let right=0,wrong=0;for(const name of ['Great Hall','Ember Wing'])for(const [m,part] of one.modules.get(name).parts){if(!materials[m].map||!part.idx.length)continue
-   const p=G.compact(part),t=G.tangents(p),V=(a,i)=>[a[i*3],a[i*3+1],a[i*3+2]]
+  // Every mapped material of every module is looked at; one that fails is named.
+  {const bad=[];let seen=0;for(const [name,module] of one.modules)for(const [m,part] of module.parts){if(!materials[m].map||!part.idx.length)continue
+   let right=0,wrong=0;const p=G.compact(part),t=G.tangents(p),V=(a,i)=>[a[i*3],a[i*3+1],a[i*3+2]]
    for(let i=0;i<p.idx.length;i+=3){const [a,b,c]=[p.idx[i],p.idx[i+1],p.idx[i+2]],e=V(p.pos,b).map((v,k)=>v-p.pos[a*3+k]),f=V(p.pos,c).map((v,k)=>v-p.pos[a*3+k]),u=q=>[p.uv[q*2]-p.uv[a*2],p.uv[q*2+1]-p.uv[a*2+1]],[u1,v1]=u(b),[u2,v2]=u(c),d=u1*v2-u2*v1;if(Math.abs(d)<1e-9)continue
-    const up=e.map((v,k)=>-(f[k]*u1-v*u2)/d),l=Math.hypot(...up);for(const j of [a,b,c]){const N=V(p.nor,j),T=[t[j*4],t[j*4+1],t[j*4+2]],w=t[j*4+3],B=[N[1]*T[2]-N[2]*T[1],N[2]*T[0]-N[0]*T[2],N[0]*T[1]-N[1]*T[0]],s=w*(B[0]*up[0]+B[1]*up[1]+B[2]*up[2])/l;if(s>.5)right++;else if(s<-.5)wrong++}}}
-   assert(right>1e5&&wrong<right*.002,`${wrong} of ${wrong+right} corners are lit upside down`)}
+    const up=e.map((v,k)=>-(f[k]*u1-v*u2)/d),l=Math.hypot(...up);for(const j of [a,b,c]){const N=V(p.nor,j),T=[t[j*4],t[j*4+1],t[j*4+2]],w=t[j*4+3],B=[N[1]*T[2]-N[2]*T[1],N[2]*T[0]-N[0]*T[2],N[0]*T[1]-N[1]*T[0]],s=w*(B[0]*up[0]+B[1]*up[1]+B[2]*up[2])/l;if(s>.5)right++;else if(s<-.5)wrong++}}
+   seen+=right+wrong;if(wrong>(right+wrong)*.01)bad.push([wrong/(right+wrong),`${name}, ${m}: ${wrong} of ${wrong+right} corners`])}
+   bad.sort((a,b)=>b[0]-a[0]);assert(seen>1e6&&!bad.length,`relief is lit upside down in ${bad.length} parts:\n${bad.slice(0,20).map(q=>q[1]).join('\n')}`)}
   // No faces that flicker (audit.cjs names them) and no cloth that the wind would tear.
   assert.equal(A.tears(one),0,'corners of a banner with two normals: the wind tears them')
   let most=0,behind=0

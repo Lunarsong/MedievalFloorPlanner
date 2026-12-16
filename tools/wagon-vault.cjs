@@ -153,7 +153,7 @@ function pendants(g,K,v){
  const {radius,axis,scale:k,lampZ}=v
  for(const s of sides){
   const x=s*4.18,r=.581*k,z=lampZ-.861*r
-  const anchor=u=>axis+Math.sqrt((radius-1.255*k)**2-u*u)
+  const anchor=v.anchor||(u=>axis+Math.sqrt((radius-1.255*k)**2-u*u))
   const top=anchor(x)-.137*k
   K.lantern(g,x,0,z,r)
   g.drum(x,0,z-.37*r,.122*r,.68*r,.388*r,K.gold,metal,8)

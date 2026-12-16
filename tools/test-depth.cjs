@@ -95,6 +95,10 @@ for(const [file,views] of [
 // Inspect the exterior slab seams, carved passage and the inside of
 // the upper wall immediately behind the projecting drums.
 for(const [id,file,eye,look,lens,range] of [
+ ['Beacon soffit','Dawngate',[3.1,-31,1.67],[3.13,-26,3.97],18,13],
+ ['West arcade','Dawngate',[9,-26,1.78],[3.13,-26,4.12],21,13],
+ ['East cupola','Dawngate',[12,-34,8.78],[16.93,-29.65,6.57],24,14],
+ ['Gallery eaves','Dawngate',[4,-32,9.3],[3.12,-23,5.11],29,19],
  ['Gate archivolts','Dawngate',[10.5,-24,5],[12.4,-19,4.3],26,17],
  ['Gate soffit','Dawngate',[10,-18,1.68],[9,-18.5,5.5],18,14],
  ['Gate eaves','Dawngate',[24,-26,1.68],[16,-19,10],18,26],
@@ -103,7 +107,12 @@ for(const [id,file,eye,look,lens,range] of [
  ['Gate profile','Dawngate',[-10,-12,11],[2,-10,11.7],27,18],
  ['Wheel petals','Refectory',[24,-49,12],[20,-36,11],26,20],
  ['Rose porch','Refectory',[21,-45,1.68],[20,-36,2.5],18,12],
- ['Painted ribs','Refectory',[16.57,-30.51,3.28],[21,-12,15.92],17,26],
+ ['Wheel underside','Refectory',[16.65,-26.78,7.02],[20,-24.5,8.04],17,12],
+ ['Enamel ribs','Refectory',[24.6,-24.7,10.02],[19.3,-20,16.1],17,18],
+ ['Recessed order','Refectory',[24,-24,5.19],[32,-21,9.48],18,16],
+ ['Lancets','Refectory',[19.54,-48,21.87],[20,-36,22.9],24,17],
+ ['Candle wheel','OakHall',[18.48,-27.89,3.27],[20,-24.5,5.18],21,12],
+ ['Star spring','Refectory',[16.57,-30.51,3.28],[21,-12,15.92],17,26],
  ['Oak aisle','OakHall',[20.265,-30.6,1.68],[20,-12,5.924],16,26],
  ['Aisle arch','Refectory',[18.11,-13.841,1.68],[20,-4,3.89],24,18],
  ['Lead spokes','ConcertHall',[16.24,-27.132,6.074],[17.48,-33.415,6.342],26,18],

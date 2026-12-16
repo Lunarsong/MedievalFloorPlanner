@@ -30,6 +30,15 @@ Open **Twin Lodges** (`Plan.html#twinlodges`) or paint detached patches. **Inspe
 - Use **Open 2 buildings in Layout** for independent plans. Select the first building, choose **Connect**, pick **Paved walk** or **Skybridge**, then click the second building. Layout moves buildings when needed for grid alignment and roof clearance. Save the Layout recipe to keep independent edits and links.
 - Each multi-storey footprint needs room for stairs. For a small detached shed, set the paint height to 1. Node tools can use `plots(input)` in [plots.cjs](tools/plots.cjs) to obtain the individual compiled buildings from one drawing.
 
+### Larkspur House and the lantern court
+
+Open **Plan.html#larkspur** or select **Larkspur** north of the five-arch crossing in Asterfell and choose **Edit building**. Its four-storey stair tower serves a three-storey west gable and a two-storey east wing. The paved walk at the back connects to Zenith.
+
+- In **Floor plan → Stonework**, try **Wing windows → Grouped tracery**. Automatic masonry bays combine in groups of two or three on walls at least 4 m high. A painted opening or a connection ends the group.
+- Choose **Furnish wings → Beds and desks**. In a wing outside the tower, paint a solid wall at the centre of a clear three-by-two cell patch, with the long side along the wall. On a **Bedchamber** floor the bay gets a bed, bedside table and desk. **Library** and **Observatory** floors get a reading desk and globe. Repaint the wall as a window to release that bay.
+- Open **Refectory** and change **Ridge lantern** to **Copper lantern** or **Unbroken ridge**. The lantern needs a straight gabled hall at least 10 m wide with a 14 m ridge. A loft, chimney, curved plan or obstructing dormer can prevent it fitting.
+- In **Layout**, select a skybridge or wing at least 10 m long to change its own **Ridge lantern**. A multi-arch viaduct puts a pair over the central piers. Other spans get one. Under **Layout defaults**, enable **Gardens** and switch **Planting** between firs and a flowering orchard.
+
 ### Shaping Asterfell
 
 Open **Academy.html** and choose **Approach**. Follow the six arches to Dawn Gate. The smaller gabled hall on the left and the vaulted Refectory on the right use the same floor plan rules. Select either one and choose **Edit building**.

@@ -8,6 +8,7 @@ const courtWork=require('./court.cjs')
 const arcades=require('./arcades.cjs')
 const {palettes}=require('./college.cjs')
 const approachView=r=>r.approach===0?1:r.approachStyle==='processional'?-13:-10
+const lanterns=require('./ridge-lantern.cjs')
 const ways=['wing','wall','bridge','arcade','path']
 const between=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max
 const check=(ok,msg)=>{if(!ok)throw Error(msg)}
@@ -66,7 +67,11 @@ function projectionsFor(spec){
  if(!spec.recipe.stone)return []
  const parts=[]
  const porch=lanternGate(spec)
- if(porch)parts.push({name:' lantern gate',offset:[0,-porch.depth-3],half:[porch.x+porch.radius*1.2,3],porch:true})
+ if(porch){
+  const court=require('./gate-court.cjs').order(porch,spec.recipe.gateCourt)
+  const reach=court?8:3,width=Math.max(porch.x+porch.radius*1.2,court?court.x+2.44:0)
+  parts.push({name:' lantern gate',offset:[0,-porch.depth-reach],half:[width,reach],porch:true,court})
+ }
  for(const {x,y,r} of gateDrums(spec)){
   // Include the coping, eaves and lamp, excluding the flying flag.
   parts.push({name:x<0?' west drum':' east drum',offset:[x,y-.12],half:[r+1.08,r+1.21],drum:true})
@@ -135,6 +140,7 @@ function layout(input){
  check(typeof palette==='string'&&Object.hasOwn(palettes,palette)&&between(sweep,0,100)&&typeof gardens==='boolean','Check the palette, sweep and gardens.')
  check(Array.isArray(nodes)&&between(nodes.length,1,48)&&Array.isArray(links)&&links.length<=96,'Use 1–48 buildings and up to 96 connections.')
  check([0,4,6,8].includes(recipe.approach??4),'Choose no approach or a bridge of 4, 6 or 8 spans.')
+ check(recipe.gardenStyle===undefined||['classic','orchard'].includes(recipe.gardenStyle),'Choose a garden style.')
  check(recipe.courtStyle===undefined||typeof recipe.courtStyle==='string'&&Object.hasOwn(courtWork.styles,recipe.courtStyle),'Choose an available courtyard style.')
  check(recipe.approachStyle===undefined||['solid','processional'].includes(recipe.approachStyle),'Choose a solid or processional bridge parapet.')
  const blocks=[],paths=[],ids=new Map()
@@ -145,7 +151,7 @@ function layout(input){
   const seed=n.plan||toPlan({name:n.id,type:n.type,floors:n.levels,palette,rooms:n.rooms??{},sweep,...n.style})
   if(n.rooms===null)throw Error('Choose valid rooms for '+n.id+'.')
   const site=plot(seed)
-  if(n.style)check(Object.keys(n.style).every(k=>['name','facing','phase','cover','trim','trimWidth','ridgeWidth','carving','shade','glazing','overrides','palette','sweep','fortified','hallUse','hallFront','gateFront','crownStyle','keepRoof','turretRooms',...Object.keys(require('./tower-profile.cjs').options)].includes(k)),'Invalid building style.')
+  if(n.style)check(Object.keys(n.style).every(k=>['name','facing','phase','cover','trim','trimWidth','ridgeWidth','carving','shade','glazing','overrides','palette','sweep','fortified','hallUse','hallLight','ribFinish','hallGable','hallCrest','wingWindows','wingFit','hallFront','gateFront','gateCourt','crownStyle','keepRoof','turretRooms',...Object.keys(require('./tower-profile.cjs').options)].includes(k)),'Invalid building style.')
   n.levels=seed.floors||1
   check(between(n.levels,1,12),n.id+' needs a valid storey count.')
   const b={...n,...site,ports:new Set(),abutments:new Set()}
@@ -165,6 +171,7 @@ function layout(input){
   const arcadeStyle=l.arcadeStyle===undefined?'plain':l.arcadeStyle
   check(arcadeStyle==='plain'||arcadeStyle==='carved'&&(bridge||type==='arcade')||arcadeStyle==='viaduct'&&bridge,
    'Use carved stone for a cloister or skybridge. A viaduct needs a skybridge.')
+  if(l.lantern!==undefined)check((bridge||wing)&&typeof l.lantern==='string'&&Object.hasOwn(lanterns.styles,l.lantern),'Choose a roof lantern for a wing or skybridge.')
   if(!bridge&&!wing)l.levels=1
   const floor=bridge?l.levels:wall?1:0,count=wing?l.levels:1
   const max=Math.min(a.levels,b.levels)
@@ -206,6 +213,7 @@ function layout(input){
   at[k]=(start+end)/2;half[k]=L/2
   if(arcadeStyle!=='plain')half[t]=3.26
   const path={at,half,k,L,type,floor,count,arcadeStyle,id:a.id+'~'+b.id}
+  if(l.lantern)path.lantern=l.lantern
   if(type==='path'){
    // A door can be recessed behind a wing. Set the lamps out from
    // the plot boundaries, while the paving runs all the way to the step.
@@ -233,9 +241,11 @@ function layout(input){
    const remedy=p.porch?'choose the classic gate front':p.drum?'switch off Fortified stonework':'reduce the cluster'
    for(const o of [...blocks,...projections,...paths])if(o!==b&&(p.porch||p.drum||!o.id.split('~').includes(b.id)))
     check(!overlaps(room,o),room.id+' is too close to '+o.id+'. Move a building or '+remedy+'.')
+   if(p.court)lo[1]=Math.min(lo[1],room.at[1]-room.half[1]-2)
    projections.push(room)
   }
  }
+ center[1]=(lo[1]+hi[1])/2
  return {recipe,blocks,paths,lo,hi,center,projections}
 }
 function compileCampus(input){
@@ -323,10 +333,22 @@ function compileCampus(input){
    const sign=k?Math.sign(x-center[0])||1:Math.sign(center[1]-y)||1
    put(0,'Watch',x+sign*k*4.015,y-sign*(1-k)*4.015,0,a+(sign<0?180:0),K.watch)
   }
-  if(type!=='wall')put('Roof','Gable@'+[type,L],x,y,5*(floor+count),a,()=>K.runRoof(type,L))
+  if(type!=='wall'){
+   const name='Gable@'+[type,L],z=5*(floor+count)
+   put('Roof',name,x,y,z,a,()=>K.runRoof(type,L))
+   if(link.lantern&&link.lantern!=='classic'&&L>=10){
+    // Place the pair over the piers flanking the central arch. Shorter
+    // walks and clear spans receive a single light on the centreline.
+    const stations=arches>1?[-L/(2*arches),L/(2*arches)]:[0]
+    const r=type==='wing'?1.64:1.274
+    const roof=lanterns.sampler(surfaces[name])
+    for(const u of stations)put('Roof','BridgeLight@'+[type,link.lantern],x+u*(1-k),y+u*k,z,a,
+     ()=>lanterns.lantern(K,roof,0,0,r,link.lantern,.39))
+   }
+  }
  }
  out.group('Garden')
- if(court)courtWork.build(court,out,recipe.courtStyle)
+ if(court)courtWork.build(court,out,recipe.courtStyle,recipe.gardens&&recipe.gardenStyle==='orchard')
  const hall=gate&&(!recipe.courtStyle||recipe.courtStyle==='classic')&&blocks.find(b=>['hall','keep'].includes(b.type)&&b.at[0]===gate.at[0])
  if(hall){
   const [x,y]=gate.at,start=y+gate.delta[1]+gate.extent[1],L=hall.at[1]-hall.half[1]-start
@@ -373,7 +395,9 @@ function compileCampus(input){
     (Math.abs(o.at[1]-y)<3.7&&Math.abs(o.at[0]-x)<o.half[0]+9)))continue
    const v=Math.abs(x*13+y*43+Math.round(y*.4))%3
    const low=viaducts.some(({at,k,L})=>Math.abs([x,y][k]-at[k])<=L*.52&&Math.abs([x,y][1-k]-at[1-k])<L*1.9)
-   put('Garden',(low?'Parterre@':'Fir@')+v,x,y,0,0,()=>K.garden(v,low))
+   if(recipe.gardenStyle==='orchard')put('Garden','Orchard@'+[v,low],x,y,0,90*(v+1),
+    ()=>K.shape(g=>require('./orchard.cjs').bed(g,K,v,low)))
+   else put('Garden',(low?'Parterre@':'Fir@')+v,x,y,0,0,()=>K.garden(v,low))
   }
  }
  const triangles=plan.reduce((a,[,p])=>a+surfaces[p].faces.length,0)

@@ -14,9 +14,26 @@ function moulding(g,path,y,width,depth,tint,closed=false,material='Stone'){
   g.face(sections[n-1],material,tint)
  }
 }
+// A recessed reveal with a raised fillet. Cut the stone shoulders
+// and the strip from a single profile so they share their arrises.
+function reveal(g,path,depth,trim,gold){
+ const profile=[[-.113,-.012],[-.113,.172],[-.078,.226],[-.043,.226],[-.027,.254],
+  [.027,.254],[.043,.226],[.078,.226],[.113,.172],[.113,-.012]]
+ let previous
+ for(const [i,[x,z]] of path.entries()){
+  const [a,b]=path[i-1]||path[i],[c,d]=path[i+1]||path[i]
+  const length=Math.hypot(c-a,d-b),u=(d-b)/length,v=(a-c)/length
+  const ring=profile.map(([offset,h])=>[x+u*offset,depth+h,z+v*offset])
+  if(previous)for(let j=0;j<profile.length-1;j++){
+   const metal=j>=3&&j<=5
+   g.face([previous[j],ring[j],ring[j+1],previous[j+1]],metal?'Metal':'Stone',metal?gold:trim)
+  }
+  previous=ring
+ }
+}
 function foil(g,x,y,z,r,tint){
- const pts=Array.from({length:24},(_,i)=>{
-  const a=i*Math.PI/12,d=r*(.785+.215*Math.cos(4*a))
+ const pts=Array.from({length:48},(_,i)=>{
+  const a=i*Math.PI/24,d=r*(.785+.215*Math.cos(4*a))
   return [x+d*Math.cos(a),z+d*Math.sin(a)]
  })
  moulding(g,pts,y,.167*r,.33*r,tint,true)
@@ -59,7 +76,7 @@ function pointed(x,spring,r,rise,n){
   return [x+(r+j)*Math.sin(a)/Math.sin(total),spring+(rise+j*1.29)*(Math.cos(Math.abs(a)+.37)-Math.cos(total+.37))/(Math.cos(.37)-Math.cos(total+.37))]
  }
 }
-module.exports={moulding,foil,tracery,hood,pointed}
+module.exports={moulding,reveal,foil,tracery,hood,pointed}
 
 // Three cusped lights below a pierced roundel. Fine bronze saddle bars
 // sit behind the stone fillets so the ribs read from the gallery too.
@@ -88,7 +105,7 @@ function triplet(g,x,y,foot,spring,r,rise,trim){
   moulding(g,[[u,base],[u,cz-.35*eye],[x+s*eye,cz],[x+s*r*.53,cz+.26*eye]],y+.12,thick*.79,.168,trim)
  }
  for(let j=1;j<=2;j++)g.box(x,y+.166,foot+(base-foot)*j/3,2*r,.055,.036,'574940','Metal')
- const rim=Array.from({length:24},(_,i)=>[x+Math.cos(i*Math.PI/12)*eye,cz+Math.sin(i*Math.PI/12)*eye])
+ const rim=Array.from({length:48},(_,i)=>[x+Math.cos(i*Math.PI/24)*eye,cz+Math.sin(i*Math.PI/24)*eye])
  moulding(g,rim,y+.177,.088,.212,trim,true)
  foil(g,x,y+.135,cz,eye*.93,'dbbb84')
 }

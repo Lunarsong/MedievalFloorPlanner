@@ -128,7 +128,7 @@ function rear(g,K,R,D,rise){
 
 // Eight open arches spring directly from the corbelled gallery.
 // A raised lantern sits in the open stage below the pitched spire.
-function belfry(g,K,x,y,z,R){
+function belfry(g,K,x,y,z,R,style){
  const {trim,gold,C}=K
  const a=PI/8,out=R*.912,span=out*sin(a),r=span*.761
  const height=R*1.27,h=height*.65
@@ -156,7 +156,15 @@ function belfry(g,K,x,y,z,R){
  K.lantern(g,x,y,z+.15*R,lamp)
  g.band(x,y,z+.947*R,.053,.332*R,gold,metal,8)
  g.drum(x,y,z-.042,.276*R,.197*R,.192*R,trim,stone,12)
- pinnacle(g,K,x,y,z+height+.468,R*1.059,R*2.83,true)
+ if(style==='copper'){
+  // Copper lanterns are built on the local origin of the ridge seat.
+  const base=z+height+.247
+  g.drum(x,y,z+height+.078,R*.923,R*1.119,.14,trim,stone,24)
+  g.band(x,y,base-.03,R*1.146,.053,gold,metal,32)
+  require('./cupola.cjs').copper(g,K,{R:R*1.07,N:48,count:8,s:R*1.07/6,base,rise:R*1.236,lean:0,carved:true,astral:true})
+  return
+ }
+ pinnacle(g,K,x,y,z+height+.468,R*1.059,R*2.83,true,true)
 }
 
 function build(g,K,seat,H,curve){
@@ -213,4 +221,4 @@ function build(g,K,seat,H,curve){
   belfry(g,K,x,y,Z+.265,R)
  }
 }
-module.exports={styles,seat,build,rear}
+module.exports={styles,seat,build,rear,belfry}

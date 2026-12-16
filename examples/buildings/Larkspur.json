@@ -1,0 +1,206 @@
+{
+  "family": "village",
+  "version": 1,
+  "name": "Larkspur House",
+  "rows": [
+    ".................",
+    ".................",
+    "......######.....",
+    ".333..######.....",
+    ".33333######2222.",
+    ".33333######2222.",
+    ".33333######2222.",
+    ".333..######2222.",
+    ".333.............",
+    ".................",
+    "................."
+  ],
+  "storeyHeight": 5,
+  "floors": 4,
+  "pitch": 51,
+  "curve": 79,
+  "bow": 26,
+  "bias": 0,
+  "wonk": 0,
+  "jetty": 0,
+  "jetties": [],
+  "bridges": [],
+  "bend": 0,
+  "bendAxis": "X",
+  "relative": true,
+  "front": "S",
+  "loft": false,
+  "bays": [
+    [
+      1,
+      2,
+      8,
+      "S",
+      "oriel"
+    ],
+    [
+      0,
+      13,
+      7,
+      "S",
+      "door"
+    ],
+    [
+      1,
+      14,
+      7,
+      "S",
+      "oriel"
+    ],
+    [
+      0,
+      1,
+      4,
+      "W",
+      "wall"
+    ],
+    [
+      1,
+      1,
+      4,
+      "W",
+      "wall"
+    ],
+    [
+      2,
+      1,
+      4,
+      "W",
+      "wall"
+    ],
+    [
+      0,
+      1,
+      7,
+      "W",
+      "wall"
+    ],
+    [
+      2,
+      1,
+      7,
+      "W",
+      "wall"
+    ],
+    [
+      0,
+      15,
+      5,
+      "E",
+      "wall"
+    ],
+    [
+      1,
+      15,
+      5,
+      "E",
+      "wall"
+    ]
+  ],
+  "stair": "auto",
+  "dormers": [
+    [
+      13,
+      7,
+      "S"
+    ],
+    [
+      14,
+      4,
+      "N"
+    ]
+  ],
+  "gables": [
+    [
+      2,
+      8,
+      "S"
+    ],
+    [
+      2,
+      3,
+      "N"
+    ],
+    [
+      15,
+      5,
+      "E"
+    ]
+  ],
+  "hearths": [],
+  "turrets": [],
+  "roofStyles": [],
+  "doorStyles": [],
+  "shutters": "none",
+  "lining": "plaster",
+  "skirting": true,
+  "ceiling": "boards",
+  "palette": "blue",
+  "storybook": true,
+  "hipTrim": "auto",
+  "valleyTrim": "auto",
+  "edgeTrim": "auto",
+  "bands": "auto",
+  "cover": "royal",
+  "trim": "capped",
+  "trimWidth": 42,
+  "trimBow": 1,
+  "trimTwist": 0,
+  "dormerRise": 72,
+  "windowShape": "lancet",
+  "masonry": "dressed",
+  "carving": "compass",
+  "roofLift": 0,
+  "porch": "gable",
+  "postBend": 3,
+  "braceBend": 12,
+  "beamBend": 3,
+  "timberVariation": 61,
+  "sillDepth": 18,
+  "glazing": "amber",
+  "dressing": "plain",
+  "shade": 100,
+  "overrides": {},
+  "postWidth": 28,
+  "studWidth": 19,
+  "joistWidth": 11,
+  "girderWidth": 24,
+  "towerShape": "chamfer",
+  "towerWindows": "great",
+  "buttresses": "stepped",
+  "turretLevels": "single",
+  "turretGlass": "auto",
+  "cluster": "none",
+  "apex": "east",
+  "gallery": "S",
+  "portal": "carved",
+  "vault": "star",
+  "stairTurret": "inside",
+  "stone": "ivory",
+  "type": "spire",
+  "rooms": {
+    "0": "library",
+    "1": "chamber",
+    "2": "chamber",
+    "3": "study"
+  },
+  "turretRooms": {},
+  "fortified": false,
+  "facing": [
+    1,
+    -1
+  ],
+  "phase": 0,
+  "ports": [
+    "2-used",
+    "2-0"
+  ],
+  "abutments": [],
+  "wingWindows": "tracery",
+  "wingFit": "alcoves"
+}

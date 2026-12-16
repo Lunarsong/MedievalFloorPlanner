@@ -52,6 +52,13 @@ for(const [i,towerShape] of ['square','round','octagon','chamfer'].entries()){
  verify(d)
  assert.deepEqual(books(d),books(compile({...plan,glazing:'open'})))
 }
+const zenith=compile(require('../examples/buildings/Zenith.json'))
+const reading=books(zenith).filter(([layer])=>layer==='Floor1')
+assert.equal(reading.length,4)
+for(const [,key] of reading){
+ const [,left,right,rows]=key.split(',')
+ assert(+right-left>=2&&+right-left<=2.9&&+rows===6,key)
+}
 const campus=layout(require('../examples/campuses/Asterfell.json'))
 for(const b of campus.blocks.filter(b=>['Zenith','Library','Archives','Astrology','Belfry'].includes(b.id)))verify(compile(b.design))
 assert(tall>20&&low>20)

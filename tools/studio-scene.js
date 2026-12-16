@@ -261,7 +261,7 @@ export async function studio(stage,onPick){
   }
   const target=world(chart.map([x,y,z+h*.493]))
   const front=world(chart.map([x+s+c*.23,y-c+s*.23,z+h*.493]))
-  const distance=4+Math.max(h*.658,w*1.243/cam.aspect)/Math.tan(cam.fov*Math.PI/360)
+  const distance=(assembly.gateApron?.beacon?13:4)+Math.max(h*.658,w*1.243/cam.aspect)/Math.tan(cam.fov*Math.PI/360)
   orbit.target.copy(target)
   cam.position.copy(target).addScaledVector(front.sub(target).normalize(),distance)
   orbit.update();paint()
@@ -540,13 +540,18 @@ export async function studio(stage,onPick){
   paint()
  }
  // Cameras shared with the Blender detail plates use Z-up metres.
- function inspect([eye,target,lens]){
+ function inspect([eye,target,lens],fovY){
   cam.position.copy(world(eye))
   cam.lookAt(world(target))
   const angles=new T.Euler().setFromQuaternion(cam.quaternion,'YXZ')
   look=[angles.y,angles.x]
-  cam.fov=2*Math.atan(18/(lens*Math.min(1.24,cam.aspect)))*180/Math.PI
+  cam.fov=fovY??2*Math.atan(18/(lens*Math.min(1.24,cam.aspect)))*180/Math.PI
   paint()
+  if(fovY)return new Promise(resolve=>requestAnimationFrame(()=>resolve({
+   width:canvas.width,height:canvas.height,translation:cam.position.toArray(),rotation:cam.quaternion.toArray(),
+   target:world(target).toArray(),fovY:cam.fov,aspectRatio:cam.aspect,
+   near:cam.near,far:cam.far,projection:cam.projectionMatrix.toArray()
+  })))
  }
  return {build,display,frame,inspect,gridMode,bindGrid,indicate,focus,focusCrown,focusFront,showPick:show=>{mark.visible=show;paint()},highlight,resetWalk,position:()=>mode==='fly'?{x:cam.position.x,y:cam.position.z,h:cam.position.y,yaw:look[0],pitch:look[1]}:mode==='walk'?{x:player.x,y:player.y,h:player.h,yaw:look[0],pitch:look[1]}:null}
 }
