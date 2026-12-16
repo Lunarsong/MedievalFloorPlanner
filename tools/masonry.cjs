@@ -1,6 +1,6 @@
 // Legacy compact recipes are seeds only. All geometry consumes solved grid
 // edges, decks and roof regions from plan.cjs, in local metres.
-const {uses,furnish,casework}=require('./campus-rooms.cjs')
+const {uses,furnish,casework,endBays}=require('./campus-rooms.cjs')
 const hallWork=require('./hall-work.cjs')
 const wagon=require('./wagon-vault.cjs')
 const castle=require('./castle-work.cjs')
@@ -27,7 +27,7 @@ function resolve(input){
  const r={...profile.defaults,version:1,kind:'building',name:names[type],type,floors:fixed(type)||4,storeyHeight:type==='hall'?16.6:5,
   palette:'midnight',sweep:64,cover:'auto',trim:'auto',trimWidth:42,carving:'plain',shade:100,glazing:'auto',fortified:false,
   rooms:{},turretRooms:{},overrides:{},facing:[1,-1],phase:0,ports:[],abutments:[]}
- for(const field of ['hallUse','hallLight','ribFinish','hallGable','hallFront','gateFront','gateCourt','crownStyle','keepRoof'])if(Object.hasOwn(input,field))r[field]=input[field]
+ for(const field of ['hallUse','hallLight','ribFinish','hallGable','hallCrest','wingWindows','wingFit','hallFront','gateFront','gateCourt','crownStyle','keepRoof'])if(Object.hasOwn(input,field))r[field]=input[field]
  if(Object.hasOwn(input,"ridgeWidth"))r.ridgeWidth=input.ridgeWidth
  for(const k of Object.keys(input))check(Object.hasOwn(r,k),'Unknown building field '+k)
  Object.assign(r,input)
@@ -166,8 +166,8 @@ function fit(spec,pool,output,emit){
  }
  fitRuns(spec,out,at,grouped)
  if(landing){
-  const fitCase=casework(core,out)
-  for(let f=0;f<floors;f++)rooms.push(furnish(n,wells[0],f,put,K,lamps,fitCase))
+  const fitCase=casework(core,out),ends=endBays(spec,core)
+  for(let f=0;f<floors;f++)rooms.push(furnish(n,wells[0],f,put,K,lamps,fitCase,ends.get(f)))
  }
  if(tower&&!r.loft&&!r.jetty&&!r.jetties.length&&!r.hearths.length&&!r.turrets.length){
   for(const roof of roofs)if(roof.level===floors&&!roof.lights.length&&!roof.edges.some(e=>e.gable)){
@@ -580,26 +580,33 @@ function fitRuns(spec,out,at,grouped){
   }
   // A single glass light can occupy several consecutive automatic bays.
   // Keep subdivisions on grid lines so a later manual edit is local.
+  // Ignore explicit work and link bearings. A three-bay run gets a
+  // centred triplet, while even runs use pairs of two-metre bays.
+  const traced=!hall&&r.wingWindows==='tracery'&&H>=4
+  const free=b=>b&&!b.authored&&!b.abut&&!b.portal&&['window','brace'].includes(b.kind)
   let previousLight=false
   for(let i=0;i<run.length;){
    const a=run[i],door=a.kind==='door',n=run.length-i
    let count=1
    if(a.portal&&n>=2&&run[i+1].portal)count=2
+   else if(traced&&free(a)&&free(run[i+1])){
+    count=free(run[i+2])&&!free(run[i+3])?3:2
+   }
    else if(!door&&a.kind!=='wall'&&!a.authored&&!a.abut&&hall){
     while(count<3&&count<n&&!run[i+count].authored&&!run[i+count].abut&&!['door','wall'].includes(run[i+count].kind))count++
    }
    const mid=locate(a,count),span=count*2
-   const light=!door&&!a.abut&&(a.kind==='window'||hall&&a.kind==='brace'&&!a.authored)
-   const rich=H>=8&&count>1,kind=light?'Lancet':door?'Transept':'Ashlar'
+   const light=!door&&!a.abut&&(a.kind==='window'||(hall||traced&&count>1)&&a.kind==='brace'&&!a.authored)
+   const rich=H>=8&&count>1&&!traced,kind=light?'Lancet':door?'Transept':'Ashlar'
    const corners=returns(run.slice(i,i+count))
    // The radiant order opens out the full three-bay lights only.
    // Reserve a pier at each edge for the flying buttresses and respond
    // to the wider opening when solving the head against the vault.
    const radiant=order==='radiant'&&rich&&light&&count===3
-   const radius=radiant?1.91:rich?Math.min(span*.29,1.73):count>1?1.23:door?.646:.49
+   const radius=radiant?1.91:traced&&light&&count===3?1.49:rich?Math.min(span*.29,1.73):count>1?1.23:door?.646:.49
    const rise=rich?2.34:Math.min(H*.205,1.46)
    const height=vaulted&&(light||barrel&&door)?vaulted.headroom(mid,rot,radius,rise,rich):H
-   const key=kind+'@'+[H,span,rich,!!f,...corners]+(radiant?',radiant':order&&rich&&light?',slender':'')+(height<H?'@head'+height:'')
+   const key=kind+'@'+[H,span,rich,!!f,...corners]+(traced&&count===3?',triplet':'')+(radiant?',radiant':order&&rich&&light?',slender':'')+(height<H?'@head'+height:'')
    put(f,key,...mid,z,rot,()=>K.shape(g=>{
     if(light||door){
      g.lancet(0,0,0,span,height,radius,door?0:rich?2.15:.82,rise,light,rich)

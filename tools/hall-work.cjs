@@ -3,6 +3,9 @@
 const finishes={
  hallLight:{classic:'Automatic',crystal:'Crystal chandeliers',candles:'Candle wheels',lanterns:'Paired lanterns'},
  ribFinish:{classic:'Carved stone',illuminated:'Enamel and gold'},
+ wingFit:{classic:'Unfurnished',alcoves:'Beds and desks'},
+ wingWindows:{classic:'Single lancets',tracery:'Grouped tracery'},
+ hallCrest:require('./ridge-lantern.cjs').styles,
  hallGable:{classic:'Match hall front',lancets:'Three lancets'}
 }
 const uses={classic:'Central orrery',dining:'Dining hall',assembly:'Assembly seating',open:'Open floor'}

@@ -4,6 +4,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {assemble,instance,relief,prepare,dispose,download} from './surface.js'
 import {compileCampus,layout,approachView,size,replaceDesign,ways} from './campus.cjs'
 import {pathStyles} from './procession.cjs'
+import {styles as lanterns} from './ridge-lantern.cjs'
 import {styles as courts} from './court.cjs'
 import {names as footprints} from './masonry.cjs'
 import {uses} from './campus-rooms.cjs'
@@ -107,6 +108,10 @@ function inspector(){
  $('stonework').hidden=!!n||!['bridge','arcade'].includes(o.type)
  $('arcadeStyle').options[2].disabled=o.type!=='bridge'
  $('arcadeStyle').value=o.arcadeStyle||'plain'
+ $('linkRoof').hidden=!!n||!['bridge','wing'].includes(o.type)
+ $('linkLantern').value=o.lantern||'classic'
+ $('linkLantern').disabled=!n&&path.L<10
+ $('linkLantern').title=!n&&path.L<10?'Leave 10 m between buildings for a lantern':''
  $('underpass').hidden=!!n||o.type!=='bridge'
  if(!$('underpass').hidden){
   const {arches}=rhythm(path.L,path.arcadeStyle)
@@ -145,6 +150,8 @@ function inspector(){
   $('courtFit').textContent=court.length+' m walk · '+count+' '+countLabel+(count===1?'':'s')+extra
  }else $('courtFit').textContent=!doc.gate?'Add a gate with a clear southern approach.':
   style==='classic'?'Choose a walk or garden to furnish the space behind the gate.':'Leave the north arch free of links and at least 12 m clear behind it.'
+ $('gardenStyle').value=recipe.gardenStyle||'classic'
+ $('gardenStyle').parentNode.hidden=!recipe.gardens
  $('palette').value=recipe.palette;$('sweep').value=recipe.sweep;$('amt').value=recipe.sweep+'%';$('gardens').checked=recipe.gardens;$('fortified').checked=!!recipe.fortified
  $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
  $('preset').value=preset||'custom'
@@ -193,6 +200,7 @@ $('planFile').onchange=async e=>{
  }catch(e){pending=null;tool='';paint();hint(e.message)}
 }
 $('pathStyle').replaceChildren(...Object.entries(pathStyles).map(([key,label])=>new Option(label,key)))
+$('linkLantern').replaceChildren(...Object.entries(lanterns).map(([key,label])=>new Option(label,key)))
 $('courtStyle').replaceChildren(...Object.entries(courts).map(([key,label])=>new Option(label,key)))
 $('newKind').replaceChildren(new Option('Automatic',''),...ways.map(k=>new Option(names[k],k)))
 $('newKind').onchange=()=>{
@@ -356,7 +364,7 @@ $('remove').onclick=()=>{
  else r.links.splice(selected,1)
  change(r,r.nodes[0].id)
 }
-$('kind').onchange=$('level').onchange=$('pathStyle').onchange=$('arcadeStyle').onchange=()=>{
+$('linkLantern').onchange=$('kind').onchange=$('level').onchange=$('pathStyle').onchange=$('arcadeStyle').onchange=()=>{
  if(node())return
  const r=copy(recipe),o=r.links[selected]
  o.type=$('kind').value;o.levels=Math.max(1,+$('level').value)
@@ -364,6 +372,8 @@ $('kind').onchange=$('level').onchange=$('pathStyle').onchange=$('arcadeStyle').
  if(o.type==='bridge'&&style!=='plain')o.arcadeStyle=style
  else if(o.type==='arcade'&&style!=='plain')o.arcadeStyle='carved'
  else delete o.arcadeStyle
+ if(['bridge','wing'].includes(o.type)&&$('linkLantern').value!=='classic')o.lantern=$('linkLantern').value
+ else delete o.lantern
  if(o.type==='path'&&$('pathStyle').value!=='plain')o.pathStyle=$('pathStyle').value
  else delete o.pathStyle
  change(r)
@@ -377,6 +387,7 @@ $('sweep').onchange=e=>change({...recipe,sweep:+e.target.value})
 $('palette').onchange=e=>change({...recipe,palette:e.target.value})
 $('fortified').onchange=e=>change({...recipe,fortified:e.target.checked})
 $('pom').onchange=()=>{relief($('pom').checked);dirty=true}
+$('gardenStyle').onchange=e=>change({...recipe,gardenStyle:e.target.value})
 $('gardens').onchange=e=>change({...recipe,gardens:e.target.checked})
 function visibility(){
  const max=Math.max(...recipe.nodes.map(n=>n.levels))-1

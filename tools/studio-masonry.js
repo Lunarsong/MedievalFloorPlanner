@@ -118,9 +118,11 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('towerWindows').parentNode.hidden=!tower&&!(r.fortified&&['gate','keep'].includes(r.type))
   $('apex').parentNode.hidden=!['spire','dome'].includes(r.type)
   $('portal').parentNode.hidden=!tower&&!['gate','keep','hall'].includes(r.type)
+  $('wingWindows').parentNode.hidden=r.type==='hall'
   $('hallUse').parentNode.hidden=r.type!=='hall'
   $('hallLight').parentNode.hidden=r.type!=='hall'
   $('ribFinish').parentNode.hidden=r.type!=='hall'||!['rib','star'].includes(r.vault)
+  $('hallCrest').parentNode.hidden=r.type!=='hall'
   $('hallGable').parentNode.hidden=r.type!=='hall'||!r.hallFront||r.hallFront==='classic'||r.portal!=='carved'
   $('gateCourt').parentNode.hidden=r.type!=='gate'||r.gateFront!=='lantern'||r.fortified||r.portal!=='carved'
   $('gateFront').parentNode.hidden=r.type!=='gate'
@@ -130,6 +132,9 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('vault').parentNode.hidden=!tower&&r.type!=='hall'
   const has=kind=>data?.components.some(c=>c.kind===kind)
   const messages=[]
+  if(r.wingFit==='alcoves'&&data?.rooms.length)messages.push('Choose Bedchamber, Library or Observatory on the floor you want. Paint a solid wall in the middle of a 6 m outside run, with 4 m of clear wing behind it.')
+  if(r.type==='hall'&&r.hallCrest&&r.hallCrest!=='classic'&&!data?.plan.some(([,key])=>key.endsWith('HallCrest')))
+   messages.push('A ridge lantern needs a straight gabled roof at least 10 m wide and 14 m long. Keep the ridge free of chimneys and leave room above dormers.')
   if(tower&&r.towerWindows==='stacked')messages.push('Arches group two or three floors at a time. Doors, painted bays and bridges start a new group.')
   const fitted=data?.plan.filter(([,key])=>key.startsWith('Rose@'))||[]
   $('seeFront').disabled=!fitted.length
@@ -186,6 +191,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('stoneLoft').checked=r.loft
   const room=data?.rooms?.[f]
   $('roomRow').hidden=!room
+  $('wingFit').parentNode.hidden=!room
   if(room){
    options('roomFloor',Array.from({length:r.floors},(_,i)=>i?'Floor '+i:'Ground'))
    $('roomFloor').value=f

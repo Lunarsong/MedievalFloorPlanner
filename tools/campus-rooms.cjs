@@ -289,7 +289,32 @@ function casework(core,{plan,surfaces}){
  }
 }
 
-function furnish(n,s,f,put,K,lamps,fitCase){
+// A furnished end bay uses the same three-by-two patch as the plan grid.
+// An explicit blank back wall is the anchor. Removing that mark or cutting
+// a doorway into the patch releases all the fitted furniture together.
+function endBays({recipe,levels,wall},core){
+ const fits=new Map()
+ if(recipe.wingFit!=='alcoves')return fits
+ for(const [f,level] of levels.entries()){
+  const panels=wall.filter(e=>e.f===f)
+  const open=new Set(panels.filter(e=>!e.outer||e.portal||e.abut||!['window','wall','brace'].includes(e.kind)).map(e=>[e.x,e.y].join()))
+  const free=new Set(level.cells.filter(([x,y])=>x<core.i||x>=core.i+core.R||y<core.j||y>=core.j+core.R).map(v=>v.join()))
+  const ends=[]
+  for(const e of panels){
+   if(!e.outer||!e.authored||e.kind!=='wall')continue
+   const u=(e.b[0]-e.a[0])/2,v=(e.b[1]-e.a[1])/2
+   const patch=[]
+   for(const offset of [-1,0,1])for(const depth of [0,1])
+    patch.push([e.x+u*offset-v*depth,e.y-v*offset-u*depth].join())
+   if(!patch.every(p=>free.has(p)&&!open.has(p)))continue
+   for(const p of patch)free.delete(p)
+   ends.push({x:e.a[0]+u-core.at[0],y:e.a[1]+v-core.at[1],u,v,angle:e.rot+180})
+  }
+  if(ends.length)fits.set(f,ends)
+ }
+ return fits
+}
+function furnish(n,s,f,put,K,lamps,fitCase,ends=[]){
  const {id,at:[x,y],half:[R],type}=n,defaultUse=usesFor(type,id,f)
  const use=n.rooms?.[f]||defaultUse,dir=s.sign,large=R>6
  const place=(key,u,v,a=0,bank)=>{
@@ -314,6 +339,22 @@ function furnish(n,s,f,put,K,lamps,fitCase){
   if(type==='keep')for(const a of [-1,1])for(const b of [-1,1])place('Chandelier',a*5.41,b*5.81)
   if(type!=='gate')place('Carpet',-near-.38,0)
   const book=(v)=>place('Bookcase',-far,v,90)
+  for(const {x,y,u,v,angle} of ends){
+   // Wall tangent is (u,v). Offset inward by the normal, allowing for
+   // the depth of the reveal and a clear aisle past the foot of the bed.
+   const fit=(key,t,d,reverse=false)=>place(key,dir*(x+u*t-v*d),dir*(y+v*t+u*d),
+    (angle+(dir===1?0:180)+(reverse?180:0))%360)
+   if(use==='chamber'){
+    fit('Bed',0,1.84)
+    fit('Bedside',-1.39,1.174)
+    fit('Desk',1.746,1.12)
+    fit('Seat',1.746,1.958,true)
+   }else if(use==='library'||use==='study'){
+    fit('Desk',0,1.15)
+    fit('Seat',0,2.028,true)
+    fit('Globe',-1.714,1.53)
+   }
+  }
   if(use==='library'){
    // Refit adjoining short cases as a single press. Check the whole
    // span again so a window or access route never disappears in a join.
@@ -358,10 +399,10 @@ function furnish(n,s,f,put,K,lamps,fitCase){
     place('Globe',-near,-2.15)
    }
   }else if(use==='chamber'){
-   place('Bed',-far+.468,2.01,90)
+   if(!ends.length)place('Bed',-far+.468,2.01,90)
    place('Desk',-far,-1.946,90)
    place('Seat',-far+.87,-1.946,-90)
-   if(large)place('Bedside',-far+.263,3.34,90)
+   if(large&&!ends.length)place('Bedside',-far+.263,3.34,90)
    if(large){book(-4.11);place('Bookcase',-3.86,far);place('Crates',-2.114,-far)}
   }else if(use==='council'){
    place('Chart',large?-near:-2.398,large?3.1:3.44)
@@ -388,4 +429,4 @@ function furnish(n,s,f,put,K,lamps,fitCase){
  }
  return {id,at:n.at,f,use,defaultUse,sign:s.sign}
 }
-module.exports={uses,usesFor,furnish,casework}
+module.exports={uses,usesFor,furnish,casework,endBays}

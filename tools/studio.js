@@ -5,6 +5,7 @@ import {turns} from './campus-stair.cjs'
 import {masonryPlans,masonryControls} from './studio-masonry.js'
 import {toPlan} from './masonry.cjs'
 import twins from '../examples/drawings/TwinLodges.json'
+import larkspur from '../examples/buildings/Larkspur.json'
 import refectory from '../examples/buildings/Refectory.json'
 import astrology from '../examples/buildings/Astrology.json'
 import dawngate from '../examples/buildings/Dawngate.json'
@@ -57,7 +58,7 @@ for(const el of all('[data-icon]')){
  const size=el.dataset.tool?20:16
  el.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24"><path d="'+icons[el.dataset.icon]+'"/></svg>')
 }
-const clone=structuredClone,templates=[hall,lodge,inn,court,mercer,rowan,crescent,sunlark,tudor,acorn,starfall,lantern,meridian,bellfoundry,vesper,twins,...Object.values(masonryPlans),refectory,concertHall,belfry,beacon,starspire,sentinel,westwatch,northwatch,moonwatch,dawngate,warden,astrology,zenith,fortressGate,highKeep,emberhall,oakHall],previous=[],next=[]
+const clone=structuredClone,templates=[hall,lodge,inn,court,mercer,rowan,crescent,sunlark,tudor,acorn,starfall,lantern,meridian,bellfoundry,vesper,twins,...Object.values(masonryPlans),refectory,concertHall,belfry,beacon,starspire,sentinel,westwatch,northwatch,moonwatch,dawngate,warden,astrology,zenith,fortressGate,highKeep,emberhall,oakHall,larkspur],previous=[],next=[]
 const blank=()=>({...solve({rows:['#']}).recipe,name:'New house',rows:Array(10).fill('..........')})
 const pad=(rows,n)=>Array.from({length:n},(_,i)=>(rows[i]||'').slice(0,n).padEnd(n,'.'))
 const normalise=r=>r.kind==='building'?normalise(toPlan(clone(r))):({...blank(),...families[r.family],...(r.stone?{turretLevels:'single',turretRooms:{}}:{}),...clone(r),rows:pad(r.rows,Math.max(10,r.rows.length,r.rows[0].length))})
@@ -70,7 +71,7 @@ $('size').onchange=()=>{
  }
  edit(()=>r.rows=pad(r.rows,n),true)
 }
-const plans={...masonryPlans,fortressgate:fortressGate,highkeep:highKeep,emberhall,oakhall:oakHall,twinlodges:twins,moonwatch,starspire,sentinel,westwatch,northwatch,belfry,beacon,refectory,dawngate,warden,astrology,zenith,concerthall:concertHall,greathall:masonryPlans.hall,vesper,bellfoundry,mercer,starfall,lantern,meridian,sunlark,acorn,tudor,rowan,crescent,inn,hall,court,lodge}
+const plans={...masonryPlans,fortressgate:fortressGate,highkeep:highKeep,emberhall,oakhall:oakHall,twinlodges:twins,moonwatch,starspire,sentinel,westwatch,northwatch,belfry,beacon,refectory,larkspur,dawngate,warden,astrology,zenith,concerthall:concertHall,greathall:masonryPlans.hall,vesper,bellfoundry,mercer,starfall,lantern,meridian,sunlark,acorn,tudor,rowan,crescent,inn,hall,court,lodge}
 const shortcut=location.hash.slice(1)
 const detail=new URLSearchParams(location.search).get('detail')
 const linked=shortcut.startsWith('design=')&&window.opener

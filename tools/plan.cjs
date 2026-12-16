@@ -85,7 +85,7 @@ function prepare(input){
   ...components.defaults,overrides:{},postWidth:23,studWidth:15,joistWidth:11,girderWidth:24}
  if(input.stone)Object.assign(recipe,require('./tower-profile.cjs').defaults,{stone:'ashlar',type:'plain',rooms:{},turretRooms:{},fortified:false,facing:[1,-1],phase:0,ports:[],abutments:[]})
  else if(input.ports||input.abutments)Object.assign(recipe,{ports:[],abutments:[]})
- if(input.stone)for(const field of ['hallUse','hallLight','ribFinish','hallGable','hallFront','gateFront','gateCourt','crownStyle','keepRoof'])if(Object.hasOwn(input,field))recipe[field]=input[field]
+ if(input.stone)for(const field of ['hallUse','hallLight','ribFinish','hallGable','hallCrest','wingWindows','wingFit','hallFront','gateFront','gateCourt','crownStyle','keepRoof'])if(Object.hasOwn(input,field))recipe[field]=input[field]
  if(Object.hasOwn(input,"ridgeWidth"))recipe.ridgeWidth=input.ridgeWidth
  for(const k of Object.keys(input))expect(Object.hasOwn(recipe,k),'Unknown field '+k)
  expect(input.family===undefined||typeof input.family==='string'&&Object.hasOwn(components.families,input.family),'Choose village or starfall for the family.')
@@ -588,6 +588,13 @@ function compile(input,pool){
    const lamp=dormer&&lights[Number(dormer[1])-1]
    const id=lamp?[(dormer[2]?'Sash':'Dormer'),level,lamp.x,lamp.y,lamp.side,...(dormer[2]?[dormer[2].at(-1)]:[])].join('/'):name+'/'+keyRoof
    put('Roof',prefix+name,...origin,0,id)
+  }
+  if(recipe.stone&&recipe.hallCrest){
+   const crest=require('./ridge-lantern.cjs').hall(recipe,region,result.folds,result.surfaces.Canopy)
+   if(crest){
+    surfaces[prefix+'HallCrest']=crest
+    put('Roof',prefix+'HallCrest',0,0,0,0,'HallCrest/'+keyRoof)
+   }
   }
   for(const c of spec.chimneys.filter(c=>region.cells.some(([x,y])=>x===c.x&&y===c.y))){
    const st=stack(2*c.x+1,-2*c.y-1,c.side,level,c.fires,loft&&level===floors)

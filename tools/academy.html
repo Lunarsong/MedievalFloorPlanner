@@ -75,6 +75,7 @@ header .home{white-space:nowrap}
 <div class="row" id="connection"><select aria-label="Module" id="kind"></select><label id="height"><span>Storeys</span><input id="level" type="number" min="1" max="12"></label></div>
 <div class="row" id="paving"><label for="pathStyle">Paving</label><select id="pathStyle"></select></div>
 <div class="row" id="stonework"><label for="arcadeStyle">Arcade</label><select id="arcadeStyle"><option value="plain">Plain</option><option value="carved">Carved Gothic</option><option value="viaduct">Gothic viaduct</option></select></div>
+<div class="row" id="linkRoof"><label for="linkLantern">Ridge lantern</label><select id="linkLantern"></select></div>
 <div class="row" id="underpass"><small id="supports"></small><button id="below">Walk below ↗</button></div>
 <div class="row" id="rooms"><select id="storey" aria-label="Room level"></select><small id="roomName"></small></div>
 <div class="row"><small id="metric"></small><button id="focus">Visit ↗</button></div>
@@ -82,7 +83,8 @@ header .home{white-space:nowrap}
 <section>
 <div class="row"><h3>Layout defaults</h3><button id="reset">Reset plan</button></div>
 <div class="row"><select id="palette" aria-label="Materials"><option value="ashlar">Weathered ashlar</option><option value="midnight">Midnight slate</option><option value="ivory">Sunlit limestone</option><option value="garnet">Garnet clay</option><option value="frost">Glacier blue</option></select>
-<label><input type="checkbox" id="gardens">Fir gardens</label></div>
+<label><input type="checkbox" id="gardens">Gardens</label></div>
+<div class="row"><label for="gardenStyle">Planting</label><select id="gardenStyle"><option value="classic">Firs and topiary</option><option value="orchard">Flowering orchard</option></select></div>
 <div class="row"><label for="approach" title="Needs an open south gate">Gate bridge</label><select id="approach"><option value="0">No bridge</option><option value="4">4 arches · 44 m</option><option value="6">6 arches · 66 m</option><option value="8">8 arches · 88 m</option></select></div>
 <div class="row"><label for="approachStyle">Bridge detail</label><select id="approachStyle"><option value="solid">Solid parapet</option><option value="processional">Processional · open rail</option></select></div>
 <div class="row"><label for="courtStyle">Inner court</label><select id="courtStyle"></select><button id="visitCourt" aria-label="Walk in the inner court">Walk</button></div>

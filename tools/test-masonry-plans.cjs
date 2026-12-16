@@ -41,7 +41,7 @@ for(const type of types){
  assert.deepEqual(authored.rooms,grid.rooms)
  console.log(type,'grid extension, subtraction, local oriel and stairs passed')
 }
-for(const id of ['Refectory','Zenith','Archives','Astrology','Dawngate','Warden']){
+for(const id of ['Refectory','Zenith','Archives','Astrology','Dawngate','Warden','Larkspur']){
  const seed=layout(asterfell).blocks.find(b=>b.id===id).design
  assert.deepEqual(seed,require('../examples/buildings/'+id+'.json'))
  const r=replaceDesign(asterfell,id,seed)
