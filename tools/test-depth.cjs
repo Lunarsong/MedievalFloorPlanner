@@ -95,6 +95,11 @@ for(const [file,views] of [
 // Inspect the exterior slab seams, carved passage and the inside of
 // the upper wall immediately behind the projecting drums.
 for(const [id,file,eye,look,lens,range] of [
+ ['Wheel petals','Refectory',[24,-49,12],[20,-36,11],26,20],
+ ['Rose porch','Refectory',[21,-45,1.68],[20,-36,2.5],18,12],
+ ['Vault spring','Refectory',[38,-15,15],[29,-18,13.5],20,20],
+ ['Hall gable','Warden',[28,-57,18],[20,-36,16],29,28],
+ ['Meeting stiles','Warden',[38,-15,15],[29,-18,13.5],20,20],
  ['Clock face','Zenith',[14,-29.3,55.22],[13,-21.5,56.235],23,17],
  ['Stacked transom','Zenith',[15,-27,38],[13,-22,36.9],20,15],
  ['Tower light','Zenith',[14.3,-19.6,36.9],[13,-24,37.9],22,8],

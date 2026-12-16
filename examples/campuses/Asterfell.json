@@ -95,8 +95,8 @@
         "masonry": "dressed",
         "storybook": true,
         "relative": true,
-        "curve": 78,
-        "pitch": 54,
+        "curve": 89,
+        "pitch": 42,
         "bow": 55,
         "gables": [
           [
@@ -153,7 +153,8 @@
             16,
             "W"
           ]
-        ]
+        ],
+        "hallFront": "radiant"
       }
     },
     {
@@ -762,8 +763,8 @@
         "masonry": "dressed",
         "storybook": true,
         "relative": true,
-        "curve": 85,
-        "pitch": 46,
+        "curve": 80,
+        "pitch": 47,
         "bow": 57,
         "gables": [
           [
@@ -800,7 +801,8 @@
             16,
             "E"
           ]
-        ]
+        ],
+        "hallFront": "collegiate"
       }
     },
     {

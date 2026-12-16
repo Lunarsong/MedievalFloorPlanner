@@ -1,11 +1,12 @@
 import {names,types,toPlan} from './masonry.cjs'
 import {palettes} from './college.cjs'
 import {styles as crownStyle} from './clock-tower.cjs'
+import {styles as hallFront} from './hall-front.cjs'
 import {uses as hallUse} from './hall-work.cjs'
 import {defaults,options as towerSettings,supports,turretUses,turretStops} from './tower-profile.cjs'
 import {uses} from './campus-rooms.cjs'
 
-const settings={...towerSettings,hallUse,crownStyle}
+const settings={...towerSettings,hallUse,hallFront,crownStyle}
 export const masonryPlans=Object.fromEntries(types.map(type=>[type,toPlan({type})]))
 const $=id=>document.getElementById(id)
 const options=(id,object)=>$(id).replaceChildren(...Object.entries(object).map(([id,label])=>new Option(label,id)))
@@ -14,8 +15,13 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
  for(const [key,choices] of Object.entries(settings)){
   options(key,choices)
   $(key).onchange=e=>{
-   edit(()=>current().r[key]=e.target.value,key!=='crownStyle')
-   if(key==='crownStyle'&&display.mode==='orbit'&&!display.painting)$('seeCrown').click()
+   const focus=key==='crownStyle'?'seeCrown':key==='hallFront'?'seeFront':null
+   edit(()=>{
+    const r=current().r
+    r[key]=e.target.value
+    if(key==='hallFront'&&r[key]!=='classic')r.portal='carved'
+   },!focus)
+   if(focus&&display.mode==='orbit'&&!display.painting)$(focus).click()
   }
  }
  $('roomFloor').onchange=e=>{
@@ -101,11 +107,19 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('apex').parentNode.hidden=!['spire','dome'].includes(r.type)
   $('portal').parentNode.hidden=!tower&&!['gate','keep','hall'].includes(r.type)
   $('hallUse').parentNode.hidden=r.type!=='hall'
+  $('hallFront').parentNode.hidden=r.type!=='hall'
   $('crownStyle').parentNode.hidden=!['dome','orrery'].includes(r.type)
   $('vault').parentNode.hidden=!tower&&r.type!=='hall'
   const has=kind=>data?.components.some(c=>c.kind===kind)
   const messages=[]
   if(tower&&r.towerWindows==='stacked')messages.push('Arches group two or three floors at a time. Doors, painted bays and bridges start a new group.')
+  const fitted=data?.plan.filter(([,key])=>key.startsWith('Rose@'))||[]
+  $('seeFront').disabled=!fitted.length
+  if(r.type==='hall'&&r.hallFront&&r.hallFront!=='classic'){
+   if(r.portal!=='carved')messages.push('Switch Entrance to Carved Gothic to restore '+hallFront[r.hallFront]+'.')
+   else if(!fitted.some(([,key])=>key.includes(','+r.hallFront)))messages.push('Leave 18 m of automatic bays around a gabled door and set the wall height to at least 11.5 m. A narrower span keeps the classic rose.')
+   else if(fitted.some(([,key])=>key.includes(',linked')))messages.push('A linked doorway uses the roof and floor of its crossing in place of the porch.')
+  }
   $('seeCrown').disabled=!has('Zenith')&&!has('Cap')
   if(!$('crownStyle').parentNode.hidden){
    if($('seeCrown').disabled)messages.push('A crown needs an unobstructed top floor at least 8 m across. Clear the gables, attic and chimney.')
@@ -154,8 +168,8 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('walkTurret').hidden=!data?.wells?.[0]?.turret
   $('masonrySize').textContent=data?.wells?.length?
    (data.decks[0].half[0]*2)+' m '+({octagon:'octagonal',drum:'round',square:'square',chamfer:'clipped square'})[data.outline]+' tower · '+data.rooms.length+' furnished floors. '+(data.wells[0].turret?'Keep 9 m clear for the stair turret. ':'')+'Paint wings outside the outline. Bays fit the nearest face.':
-   r.type==='hall'?data?.components.some(c=>c.kind==='Rose')?
-    'Rose window and vaulted porch fitted. Paint outside the entrance to change the flanking bays.':
+   r.type==='hall'?fitted.length?
+    (fitted.some(([,key])=>key.includes(',collegiate'))?'Collegiate lights':'Rose window')+' fitted. Paint outside the entrance to change the flanking bays.':
     'Allow 12 m of automatic bays around a gabled entrance and a wall height of at least 11.5 m for a rose window.':
    data?.roofs.some(q=>q.crowned)?'Crown fitted to the top floor. Add a gable or dormer to switch to a pitched roof.':
    r.type==='plain'?'Paint doors, partitions and windows with Bays.':

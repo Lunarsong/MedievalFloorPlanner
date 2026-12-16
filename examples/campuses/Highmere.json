@@ -31,7 +31,9 @@
       ],
       "levels": 1,
       "style": {
-        "vault": "rib"
+        "vault": "rib",
+        "portal": "carved",
+        "hallFront": "radiant"
       }
     },
     {

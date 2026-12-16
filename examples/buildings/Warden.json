@@ -26,8 +26,8 @@
   ],
   "storeyHeight": 13.4,
   "floors": 1,
-  "pitch": 46,
-  "curve": 85,
+  "pitch": 47,
+  "curve": 80,
   "bow": 57,
   "bias": 0,
   "wonk": 0,
@@ -144,5 +144,6 @@
     "1-1",
     "2-1"
   ],
+  "hallFront": "collegiate",
   "ridgeWidth": 61
 }

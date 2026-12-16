@@ -53,6 +53,10 @@ function walk(doc){
    const wide=name.startsWith('RoundFrame'),d=wide?1.42:1.253
    return (wide?[.68,3.32]:[.193,1.807]).map(u=>[x+c*u+d*s,-y-s*u+d*c])
   })
+ // The grid wall stops at its face. Share the actual stone slices
+ // for porches and flying buttresses out beyond that boundary.
+ const {clearance,projects}=require('./campus-walk.cjs')
+ const apron=recipe.stone&&recipe.type==='hall'&&clearance(doc.plan.filter(([,key])=>projects(key)),doc.surfaces)
  const radius=.235,roofs=new Map()
  // Locate obstacles from the same placements in the standalone and site walk.
  const furniture=doc.plan.filter((_,i)=>['Banquet','Dais','Assembly'].includes(doc.components?.[i]?.kind))
@@ -118,6 +122,7 @@ function walk(doc){
  }
  function valid(x,y,z,open=true){
   if(z===null||x< -4||y< -4||x>2*recipe.rows[0].length+4||y>2*recipe.rows.length+4)return false
+  if(apron&&z<2&&!apron(x,-y))return false
   if(z<2)for(const seat of furniture){
    const a=Math.abs(x-seat.x),b=Math.abs(y-seat.y)
    if(seat.chairs){

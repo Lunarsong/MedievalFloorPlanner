@@ -51,4 +51,11 @@ function metric(m,canopy=false){
  }
  return m
 }
-module.exports={metric,repeats}
+// Unfold the trapezoid on each side of a tapered spire. Matching widths
+// at adjacent courses prevent the slate rows from restarting at a bend.
+function spireUV(n,unit,r0,r1,dz,course){
+ const u=r0*Math.sin(Math.PI/n)/unit,v=r1*Math.sin(Math.PI/n)/unit
+ const high=course+Math.hypot((u-v)/Math.tan(Math.PI/n),dz/unit)
+ return [[-u,course],[u,course],[v,high],[-v,high]]
+}
+module.exports={metric,repeats,spireUV}

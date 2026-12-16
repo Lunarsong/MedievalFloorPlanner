@@ -85,7 +85,7 @@ function prepare(input){
   ...components.defaults,overrides:{},postWidth:23,studWidth:15,joistWidth:11,girderWidth:24}
  if(input.stone)Object.assign(recipe,require('./tower-profile.cjs').defaults,{stone:'ashlar',type:'plain',rooms:{},turretRooms:{},fortified:false,facing:[1,-1],phase:0,ports:[],abutments:[]})
  else if(input.ports||input.abutments)Object.assign(recipe,{ports:[],abutments:[]})
- if(input.stone)for(const field of ['hallUse','crownStyle'])if(Object.hasOwn(input,field))recipe[field]=input[field]
+ if(input.stone)for(const field of ['hallUse','hallFront','crownStyle'])if(Object.hasOwn(input,field))recipe[field]=input[field]
  if(Object.hasOwn(input,"ridgeWidth"))recipe.ridgeWidth=input.ridgeWidth
  for(const k of Object.keys(input))expect(Object.hasOwn(recipe,k),'Unknown field '+k)
  expect(input.family===undefined||typeof input.family==='string'&&Object.hasOwn(components.families,input.family),'Choose village or starfall for the family.')
@@ -533,9 +533,13 @@ function compile(input,pool){
   for(let t=Math.min(...across);t<=Math.max(...across);t++)
    for(let i=0;i<b.length;i++)street.push(along?[t,b.at[1]+i]:[b.at[0]+i,t])
  }
- for(const [x,y] of street)for(let i=x-1;i<=x+1;i++)for(let j=y-1;j<=y+1;j++){
+ // Seat the projecting hall piers and porch on a full apron. The
+ // standalone hall walk shares Layout's level entrance, without a step.
+ const hall=recipe.stone&&recipe.type==='hall'
+ const margin=hall&&H>=11.5?2:1
+ for(const [x,y] of street)for(let i=x-margin;i<=x+margin;i++)for(let j=y-margin;j<=y+margin;j++){
   if(has(levels[0].rows,i,j)||paving.has(key(i,j)))continue
-  paving.add(key(i,j));put('Street','Setts',i*2,-j*2-2,-.30)
+  paving.add(key(i,j));put('Street','Setts',i*2,-j*2-2,hall?-.024:-.30)
  }
  for(const [i,region] of roofs.entries()){
   if(region.crowned)continue

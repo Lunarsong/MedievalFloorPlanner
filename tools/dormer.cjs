@@ -228,7 +228,8 @@ function skin(tools,depth,lights,storybook=false){
    // The two leaves are separate, hinged at the jambs by the viewer.
    const hinges=[]
    for(const sign of [-1,1]){
-    const jamb=sign*.645,edge=sign*.018
+    // Allow a 2 mm meeting gap between the two 48 mm centre stiles.
+    const jamb=sign*.645,edge=sign*.025
     const lo=ledge+.055,hi=eave-.089
     const leaf=name+'Sash'+(sign===1?'R':'L')
     tools.use(leaf)

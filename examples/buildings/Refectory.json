@@ -26,8 +26,8 @@
   ],
   "storeyHeight": 16.6,
   "floors": 1,
-  "pitch": 54,
-  "curve": 78,
+  "pitch": 42,
+  "curve": 89,
   "bow": 55,
   "bias": 0,
   "wonk": 0,
@@ -162,5 +162,6 @@
     "2-1"
   ],
   "hallUse": "dining",
+  "hallFront": "radiant",
   "ridgeWidth": 112
 }

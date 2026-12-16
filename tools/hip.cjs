@@ -43,6 +43,9 @@ function hip(cells,edges,level,pitch,curve,lights=[],options={}){
  // Lift the horns near both ends of the ridge and turn the outer
  // corners up. All cheeks, folds and flashings sample this same field.
  const lift=(options.roofLift||0)*.01
+ // On a broad ceremonial gable, carry the sweep into the middle
+ // third of the roof. The plate and the ridge stay on their seats.
+ const longSweep=maxD>=7&&edges.some(e=>e.hallFront)&&storybook
  const rise=(x,y,d)=>{
   const tx=(x-xmin)/(xmax-xmin),ty=(y-ymin)/(ymax-ymin)
   const t=Math.max(0,Math.min(1,northSouth?ty:tx))
@@ -51,7 +54,8 @@ function hip(cells,edges,level,pitch,curve,lights=[],options={}){
   const bend=wonk*.01*drift-drop*weight
   const horns=(2*t-1)**4
   if(d<0)return -d*lift*(.18+.55*horns)+(storybook?-d*.36*(.22+.78*(1-4*t*(1-t))):0)+d*(slope-sweep/(1-d))+wonk*.01*Math.abs(d)*(.43*drift+.19*Math.cos(6.28*t))
-  const straight=d*slope-sweep*d/(1+d)
+  const hollow=longSweep?.516*sweep*Math.max(0,d-.5)*(1-d/maxD):0
+  const straight=d*slope-sweep*d/(1+d)-hollow
   // A cross-wing can have its ridge perpendicular to the main run.
   // Give that gallery its own shallow crown at the two bearings.
   let gallery=0
@@ -70,7 +74,10 @@ function hip(cells,edges,level,pitch,curve,lights=[],options={}){
   const tx=(b[0]-a[0])/2,ty=(b[1]-a[1])/2,x=a[0]+tx,y=a[1]+ty
   // Grow the little ridge along its own face. The narrowing end can run
   // farther than the cheeks but must finish before a hip or opposing slope.
-  const front=.35,limit=point(x-ty*2.75,y+tx*2.75)[2]>=2.75?2.75:1.99
+  // A lower swept haunch needs a longer intersection to keep the
+  // dormer upright. Test the entire opening before extending it.
+  const front=.35,clear=d=>[-.73,0,.73].every(v=>point(x+tx*v-ty*d,y+ty*v+tx*d)[2]>=d)
+  const limit=longSweep&&clear(4.75)?4.75:point(x-ty*2.75,y+tx*2.75)[2]>=2.75?2.75:1.99
   let clearance=2.52
   for(let j=-8;j<=8;j++){
    const v=.73*j/8,t=Math.abs(j)/8

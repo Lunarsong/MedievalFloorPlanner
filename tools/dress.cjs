@@ -47,9 +47,12 @@ function dress(g,kind,r,mesh){
  if(kind==='Sash'&&glow){
   // Sash geometry is relative to its own hinge, in the roof's axes.
   const ext=k=>mesh.verts.reduce((n,p)=>Math.abs(p[k])>Math.abs(n)?p[k]:n,0)
-  const x=ext(0),y=ext(1),d=Math.hypot(x,y)
+  // The short axis is the depth of the moulding. Keep the glazing
+  // centred in that depth all the way to the meeting stile.
+  const u=ext(0),v=ext(1),horizontal=Math.abs(u)>Math.abs(v)
+  const x=horizontal?Math.sign(u)*.62:0,y=horizontal?0:Math.sign(v)*.62
   const h=Math.max(...mesh.verts.map(p=>p[2]))-.021
-  pane(g,[0,0],[x*.625/d,y*.625/d],0,h,r.glazing)
+  pane(g,[0,0],[x,y],0,h,r.glazing)
   for(const t of [.25,.75])g.bar([x*t,y*t,0],[x*t,y*t,h],.023,.027,'774933')
  }
  if(kind==='Window'&&r.windowShape==='square'){

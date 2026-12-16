@@ -93,7 +93,8 @@ function openingPlan(){
  if(detail==='Dawngate')return dawngate
  if(detail==='ClockTower')return zenith
  if(detail==='CopperLantern')return astrology
- if(detail==='DiningHall')return refectory
+ if(['DiningHall','RoseHall'].includes(detail))return refectory
+ if(detail==='WardenFront')return warden
  if(['HighVault','AssemblyHall'].includes(detail))return concertHall
  if(detail==='Beacon')return beacon
  if(['Sentinel','GreatLight','StairCourt'].includes(detail))return sentinel
@@ -161,6 +162,11 @@ for(const [label,isMasonry] of [['Timber plans',false],['Masonry plans',true]]){
 $('preset').prepend(new Option('Custom plan',''))
 $('preset').options[0].disabled=true
 const syncMasonry=masonryControls(()=>({r,data}),display,edit,presentation,startWalk,resizeFloors,note)
+$('seeFront').onclick=()=>{
+ display.mode='orbit';display.roof=true;display.painting=false
+ presentation()
+ view?.focusFront()
+}
 $('seeCrown').onclick=()=>{
  display.mode='orbit';display.roof=true;display.painting=false
  presentation()

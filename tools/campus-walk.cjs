@@ -1,15 +1,8 @@
 // Cache horizontal slices of each mesh once per local height. A slice only
 // takes its final position after instancing. No second floor plan to maintain.
 const {world,local}=require('./campus-stair.cjs')
-function navigation(doc){
- const {gate,lo,hi,wells,decks,surfaces,plan,recipe}=doc
- const plots=(doc.plots||[]).map(p=>({...p,chart:require('./bend.cjs').path(p.d),nav:require('./walk.cjs').walk(p.d)}))
- const inside=(x,y)=>plots.find(({b})=>Math.abs(x-b.at[0])<=b.half[0]&&Math.abs(y-b.at[1])<=b.half[1])
- function entry(id){
-  const {nav,chart,dx,dy,dz}=plots.find(p=>p.b.id===id)
-  const p=nav.spawn('entry'),[x,y]=chart.map([p.x,-p.y])
-  return {x:x+dx,y:y+dy,z:p.h+dz,f:0,yaw:-p.yaw,pitch:p.pitch}
- }
+const projects=key=>/^(Rose|Buttress)@/.test(key)
+function clearance(plan,surfaces){
  const sections=new Map(),floors=new Map()
  function slice(name,h){
   const key=name+':'+h
@@ -33,7 +26,7 @@ function navigation(doc){
   if(floors.has(index))return floors.get(index)
   const buckets=new Map()
   for(const [layer,name,x,y,z,a] of plan){
-   if(name.includes('@site')||layer==='Roof'||name.startsWith('Stair@')||name.startsWith('Landing@')||name==='Cliff'||name==='Processional')continue
+   if((name.includes('@site')&&!projects(name))||layer==='Roof'||name.startsWith('Stair@')||name.startsWith('Landing@')||name==='Cliff'||name==='Processional')continue
    const off=5*index-z
    if(off< -5&&!name.startsWith('Span@')||off>16)continue
    const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180)
@@ -53,6 +46,24 @@ function navigation(doc){
   floors.set(index,buckets)
   return buckets
  }
+ return (x,y,f=0)=>{
+  for(const [X,Y,u,v] of floor(f).get(bin(x,y))||[]){
+   const dx=x-X,dy=y-Y,t=Math.max(0,Math.min(1,(dx*u+dy*v)/(u*u+v*v||1)))
+   if((dx-u*t)**2+(dy-v*t)**2<.23**2)return false
+  }
+  return true
+ }
+}
+function navigation(doc){
+ const {gate,lo,hi,wells,decks,surfaces,plan,recipe}=doc
+ const plots=(doc.plots||[]).map(p=>({...p,chart:require('./bend.cjs').path(p.d),nav:require('./walk.cjs').walk(p.d)}))
+ const inside=(x,y)=>plots.find(({b})=>Math.abs(x-b.at[0])<=b.half[0]&&Math.abs(y-b.at[1])<=b.half[1])
+ function entry(id){
+  const {nav,chart,dx,dy,dz}=plots.find(p=>p.b.id===id)
+  const p=nav.spawn('entry'),[x,y]=chart.map([p.x,-p.y])
+  return {x:x+dx,y:y+dy,z:p.h+dz,f:0,yaw:-p.yaw,pitch:p.pitch}
+ }
+ const available=clearance(plan,surfaces)
  function clear(x,y,f=0){
   if(!f&&lo&&hi){
    if(!(gate&&recipe.approach!==0&&Math.abs(gate[0]-x)<3&&y>=lo[1]+2-11*(recipe.approach??4)&&y<=lo[1]+1)&&
@@ -66,11 +77,7 @@ function navigation(doc){
    })
    return a<=half[0]+.001&&b<=half[1]+.001&&(!oct||a+b<=half[0]*Math.SQRT2)
   }))return false
-  for(const [X,Y,u,v] of floor(f).get(bin(x,y))||[]){
-   const dx=x-X,dy=y-Y,t=Math.max(0,Math.min(1,(dx*u+dy*v)/(u*u+v*v||1)))
-   if((dx-u*t)**2+(dy-v*t)**2<.23**2)return false
-  }
-  return true
+  return available(x,y,f)
  }
  function nearby(x,y){
   return wells.find(s=>{
@@ -146,4 +153,4 @@ function navigation(doc){
  }
  return {can,move,station,route,nearby,entry}
 }
-module.exports={navigation}
+module.exports={navigation,clearance,projects}

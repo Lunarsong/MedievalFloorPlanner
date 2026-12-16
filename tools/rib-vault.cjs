@@ -1,9 +1,32 @@
 const {sweep,steps,section}=require('./timber.cjs')
+const {pointed}=require('./gothic.cjs')
+const hallDrop=H=>Math.min(4.42,H*.275)
+const hallPower=2.7
+// Side lights may straddle two bays. Measure the soffit above the
+// whole pointed opening, including the fall towards either springer.
+function hallOrder(room,H){
+ const {D,R,x,y}=room
+ const count=Math.max(2,Math.round(D/5)),q=D/count
+ const headroom=(at,rot,r,rise,grand)=>{
+  const head=pointed(0,0,r,rise,32)
+  let height=H
+  for(let i=0;i<=32;i++){
+   const [u,z]=head(i),station=u*(rot>=180?-1:1)
+   const k=rot%180?Math.abs((at[1]+station-y+D)%(2*q)-q)/q:
+    Math.abs(at[0]+station-x)/(R*(1-.52/q))
+   const soffit=H-.218-(hallDrop(H)+.094)*Math.min(k,1)**hallPower
+   // Allow for the projecting rib at the inner return.
+   height=Math.min(height,soffit-.514+rise-z+(grand?.88:.58))
+  }
+  return height===H?H:Math.floor(height*100)/100
+ }
+ return {count,q,headroom}
+}
 // Each bay is divided into triangular webs. A shared parameterization
 // keeps the diagonal and star ribs seated on the curved soffit.
 function vault(g,K,polygon,H,style,shared=false,small=false){
  const {trim,gold,C}=K,large=H>6,b=small?.083:large?.321:.142
- const drop=small?.788:large?Math.min(4.42,H*.275):1.28,crown=H-(large?.218:.284)
+ const drop=small?.788:large?hallDrop(H):1.28,crown=H-(large?.218:.284)
  const sections=16
  // Locate the vault on the room side of the masonry. Keep the end
  // planes of adjoining nave bays fixed so they share a transverse arch.
@@ -15,7 +38,7 @@ function vault(g,K,polygon,H,style,shared=false,small=false){
  const rim=polygon.map(([x,y])=>[x*inset,large?y:y*inset])
  const ornament=style==='star'
  const shade=C.tile==='Slates'?'ede6d9':'fff1d9'
- const line=(fn,w,depth,tint=trim,mat='Stone',n=sections)=>{
+ const line=(fn,w,depth,tint=trim,mat='Stone',n=sections,mitre=false)=>{
   const point=i=>fn(i/n).map((a,j)=>j===2?a-depth:a)
   // Cut all the ribs as continuous mouldings. Share one section at
   // each change of pitch, including on the steep sides of the web.
@@ -23,15 +46,17 @@ function vault(g,K,polygon,H,style,shared=false,small=false){
    const i=Math.round(t*n),p=point(i),a=point(Math.max(0,i-1)),b=point(Math.min(n,i+1))
    const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2]
    const run=Math.hypot(dx,dy),len=Math.hypot(run,dz)
-   const c=dx/run,s=dy/run,slope=dz/len
+   // Return the face of a side arch to the common bay plane.
+   // A square end would stick through the arch of the next bay.
+   const c=dx/run,s=dy/run,slope=mitre&&(!i||i===n)?0:dz/len
    return section(w/2,w/2,.13*w).map(([u,v])=>[
     p[0]+s*u+c*slope*v,p[1]-c*u+s*slope*v,p[2]-v*run/len])
   })
   sweep(g,rings,tint,mat)
  }
- function rib(path,w,n=sections){
-  line(path,w,.24*w,trim,'Stone',n)
-  line(path,.32*w,.79*w,ornament?gold:'e1c49b',ornament?'Metal':'Stone',n)
+ function rib(path,w,n=sections,mitre=false){
+  line(path,w,.24*w,trim,'Stone',n,mitre)
+  line(path,.32*w,.79*w,ornament?gold:'e1c49b',ornament?'Metal':'Stone',n,mitre)
  }
  function boss([x,y,z],r){
   g.drum(x,y,z-r*.83,r*.68,r,r*.57,trim,'Stone',8)
@@ -47,7 +72,7 @@ function vault(g,K,polygon,H,style,shared=false,small=false){
   // Cylindrical webs intersect along the diagonal ribs. A station k
   // runs from one springing to the next. Unroll the curved distance
   // exactly once across a web, never restart the UVs per triangle.
-  const power=large?2.7:small?2.3:3.2
+  const power=large?hallPower:small?2.3:3.2
   const rise=drop+.094
   const height=k=>crown-rise*Math.abs(k)**power
   const at=(t,q)=>[...xy(q).map(x=>x*t),height(t*(2*q-1))]
@@ -85,7 +110,7 @@ function vault(g,K,polygon,H,style,shared=false,small=false){
    prev=next
   }
   rib(t=>at(t,0),b*1.22)
-  if(!shared||i)rib(t=>at(1,t),b*1.36,count)
+  if(!shared||i)rib(t=>at(1,t),b*1.36,count,large&&i%2===1)
   rib(t=>at(t,.5),b*.65)
   const [x,y,z]=at(1,0)
   if(!shared||i>1){
@@ -109,4 +134,4 @@ function vault(g,K,polygon,H,style,shared=false,small=false){
  // A deeper pendant receives all the ribs around a narrow lantern.
  boss([0,0,crown],b*(small?2.84:2.27))
 }
-module.exports={vault}
+module.exports={vault,hallOrder}

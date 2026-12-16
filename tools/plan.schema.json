@@ -8,7 +8,7 @@
     {"if":{"not":{"required":["stone"]}},"then":{"properties":{"floors":{"maximum":6},"storeyHeight":{"maximum":6}}}},
     {"if":{"required":["storeyHeight"],"properties":{"storeyHeight":{"exclusiveMinimum":6}}},"then":{"properties":{"floors":{"const":1},"loft":{"const":false}}}}
   ],
-  "dependentRequired":{"crownStyle":["stone"],"hallUse":["stone"],"turretLevels":["stone"],"turretRooms":["stone"],"turretGlass":["stone"],"cluster":["stone"],"apex":["stone"],"gallery":["stone"],"portal":["stone"],"vault":["stone"],"towerShape":["stone"],"towerWindows":["stone"],"buttresses":["stone"],"stairTurret":["stone"],"type":["stone"],"rooms":["stone"],"phase":["stone"],"facing":["stone"],"fortified":["stone"]},
+  "dependentRequired":{"crownStyle":["stone"],"hallUse":["stone"],"hallFront":["stone"],"turretLevels":["stone"],"turretRooms":["stone"],"turretGlass":["stone"],"cluster":["stone"],"apex":["stone"],"gallery":["stone"],"portal":["stone"],"vault":["stone"],"towerShape":["stone"],"towerWindows":["stone"],"buttresses":["stone"],"stairTurret":["stone"],"type":["stone"],"rooms":["stone"],"phase":["stone"],"facing":["stone"],"fortified":["stone"]},
   "properties": {
     "version": {"const": 1},
     "name": {"type":"string", "minLength":1, "maxLength":56, "pattern":"\\S"},
@@ -29,6 +29,7 @@
     "towerShape": {"enum":["auto","octagon","round","chamfer","square"]},
     "towerWindows": {"enum":["auto","slit","lancet","great","stacked"]},
     "crownStyle": {"description":"Finish for an observatory or copper dome.","enum":["classic","gothic","astral"],"default":"classic"},
+    "hallFront": {"description":"Carved entrance and aisle order for a great hall.","enum":["classic","radiant","collegiate"],"default":"classic"},
     "hallUse": {"enum":["classic","dining","assembly","open"],"default":"classic"},
     "buttresses": {"enum":["auto","plain","stepped","pinnacle"]},
     "stairTurret": {"enum":["inside","S","E","N","W"]},

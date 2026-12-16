@@ -1,7 +1,7 @@
 // Masonry and metalwork in metres, Z up. Local fronts point south.
 // A module is built once, then shared by its placements in the campus.
 const {make,sweep,section,steps}=require('./timber.cjs')
-const {metric,repeats}=require('./campus-uv.cjs')
+const {metric,repeats,spireUV}=require('./campus-uv.cjs')
 const caps=require('./caps.cjs')
 const gothic=require('./gothic.cjs')
 const castle=require('./castle-work.cjs')
@@ -101,11 +101,11 @@ function kit(recipe,localGlass=()=>null){
    }
    // Open arrises and a two-centred pointed head. Both the opening and
    // the wedge-shaped outer stones follow the same crown curve.
-   function pane(points,warm,style,columns,edge=warm){
+   function pane(points,warm,style,columns,edge=warm,tall=false){
     const mode=localGlass()||(recipe.glazing&&recipe.glazing!=='auto'?recipe.glazing:warm?'amber':'clear')
     const pattern=style==='auto'?(real||mode!=='amber'?'plain':recipe.palette==='garnet'?'ruby':'azure'):style
     const {leaded,paneFace}=require('./glass.cjs')
-    if(pattern&&pattern!=='plain'&&['clear','amber'].includes(mode))leaded(g,points,mode,pattern,columns)
+    if(pattern&&pattern!=='plain'&&['clear','amber'].includes(mode))leaded(g,points,mode,pattern,columns,tall)
     else paneFace(g,points,mode,edge)
    }
    function lancet(x,y,b,w,h,r,sill,rise,glazed=false,grand=false,d=grand?.78:.44,traced=false,mitre=0,stacked=false){
@@ -141,9 +141,10 @@ function kit(recipe,localGlass=()=>null){
      // A dark and a warm bay share the same tracery and opening.
      const warm=!real&&(grand||glazed==='warm'||glazed===true&&r>.5)
      const style=mitre||stacked?localGlass('turretGlass'):grand&&recipe.portal==='carved'?'auto':null
-     pane(glass,warm,style,stacked?3:ornate||r>.3?2:1,warm&&!grand)
+     const slender=recipe.type==='hall'&&recipe.storeyHeight>=11.5&&recipe.hallFront&&recipe.hallFront!=='classic'&&grand&&recipe.portal==='carved'
+     pane(glass,warm,style,stacked||slender?3:ornate||r>.3?2:1,warm&&!grand,slender)
      const line=(a,p,u,v,t)=>bar([a,y+.14,p],[u,y+.14,v],t,t*1.62,shade,iron)
-     if(ornate)gothic.tracery({loft,face,box},x,y,foot,spring,r,rise,grand,trim)
+     if(ornate)gothic.tracery({loft,face,box},x,y,foot,spring,r,rise,grand&&!slender,trim)
      else line(x,foot,x,spring+rise,.081)
      if(!grand&&r>.44&&!ornate){
       const h=spring-foot
@@ -165,7 +166,7 @@ function kit(recipe,localGlass=()=>null){
       line(x-r,spring,x+r,spring,.064)
       for(const s of [-1,1])line(x,spring,x+s*r*.77,spring+rise*.5,.048)
      }
-     if(grand){
+     if(grand&&!slender){
       for(const s of [-1,1]){
        line(x+s*r*.5,foot,x+s*r*.5,spring+rise*.357,.098)
       }
@@ -563,10 +564,9 @@ function kit(recipe,localGlass=()=>null){
     const a=point(j,i),b=point(j,i+1),c=point(j+1,i+1),d=point(j+1,i)
     // True trapezoid widths and slant height. Keep the tiles a
     // constant physical size as the spire narrows toward the finial.
-    const u=roof(j/count)[0]*sin(PI/n)/tileW,v=roof((j+1)/count)[0]*sin(PI/n)/tileW
-    const high=course+Math.hypot((u-v)/Math.tan(PI/n),(d[2]-a[2])/tileW)
-    g.face([a,b,c,d],C.tile,C.roof,[[-u,course],[u,course],[v,high],[-v,high]])
-    course=high
+    const uv=spireUV(n,tileW,roof(j/count)[0],roof((j+1)/count)[0],d[2]-a[2],course)
+    g.face([a,b,c,d],C.tile,C.roof,uv)
+    course=uv[2][1]
     g.bar(a,d,.097,.139,i%2?gold:C.metal,iron)
    }
   }
@@ -757,7 +757,8 @@ function kit(recipe,localGlass=()=>null){
   }
   g.star(0,y-.2,z,r*.31)
  }
- const facade=(width=24,h=16.6,carved=false)=>shape(g=>{
+ const facade=(width=24,h=16.6,carved=false,front=null,linked=false,returns=[],flanks=null)=>shape(g=>{
+  if(front)return require('./hall-front.cjs').facade(g,{C,trim,gold,real,lantern,lift},width,h,front,linked,localGlass()||recipe.glazing,flanks)
   // Seat the rose above the entrance, keeping the arch human-scaled
   // and the surrounding stone in courses, even in a lower hall.
   const half=Math.min(5,(h-6.6)/2)
@@ -783,7 +784,7 @@ function kit(recipe,localGlass=()=>null){
   }
   if(carved)require('./fronts.cjs').westwork(g,{C,trim,gold},width,h)
   processionalPorch(g,width,h)
- })
+ },returns)
  function processionalPorch(g,width,h){
   const eave=4.95,rise=1.84+Math.min(.93,(h-11.5)*.21),span=4.36
   const front=-2.48,crest=eave+rise,unit=repeats[C.tile],n=12
@@ -846,7 +847,8 @@ function kit(recipe,localGlass=()=>null){
  }
  // Keep the plinth and cap courses at human scale. Move the springing,
  // outer pinnacle and arch with the height of the aisle.
- const rib=(H=16.6)=>shape(g=>{
+ const rib=(H=16.6,order=null)=>shape(g=>{
+  if(order)return require('./hall-front.cjs').flyer(g,{C,trim,gold,real},H,order)
   const foot=.431*H,head=.744*H
   g.box(0,0,-.135,1.1,1.62,H+.206)
   g.box(0,-2.29,-.18,1.276,1.26,foot+.46)

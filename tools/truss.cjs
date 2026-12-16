@@ -25,7 +25,7 @@ function trusses(g,edges,point,pos,datum,style){
   }
   if(style.verge?.stone&&style.verge.type==='hall'&&style.verge.portal==='carved'){
    for(const e of run)wide.set(e,{stone:true})
-   require('./fronts.cjs').stoneGable(g,P,top,L,peak,style.verge)
+   require('./fronts.cjs').stoneGable(g,P,top,L,peak,style.verge,run.find(e=>e.hallFront)?.hallFront)
    continue
   }
   const weight=Math.min(2.75,Math.max(1.48,L/9,height/5))

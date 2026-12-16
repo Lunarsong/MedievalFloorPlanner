@@ -1,6 +1,8 @@
 // Projecting architectural orders, in metres from the fitted wall plane.
 const {pointed,moulding,foil}=require('./gothic.cjs')
 const {sin,cos,PI}=Math
+const {sweep}=require('./timber.cjs')
+const {repeats,spireUV}=require('./campus-uv.cjs')
 const arch=(x,z,r,h,n=24)=>Array.from({length:n+1},(_,j)=>pointed(x,z,r,h,n)(j))
 function pinnacle(g,K,x,y,z,R,h,flag){
  const {C,gold,trim}=K,n=12
@@ -8,14 +10,25 @@ function pinnacle(g,K,x,y,z,R,h,flag){
  // A folded metal drip reaches the exact first course of the roof.
  g.drum(x,y,z-.08,R,R*1.025,.085,gold,'Metal',n)
  g.drum(x,y,z+.005,R*1.025,R*1.093,.079,gold,'Metal',n)
- const p=(i,j)=>{
-  const a=i*2*PI/n,t=j/10,r=R*(.031+1.062*(1-t)**1.68)
-  return [x+cos(a)*r,y+sin(a)*r,z+.084+t*h]
+ const radius=j=>R*(.031+1.062*(1-j/10)**1.68)
+ const p=(i,j,t=0,d=0)=>{
+  const a=i*2*PI/n,r=radius(j)+d
+  return [x+cos(a)*r-sin(a)*t,y+sin(a)*r+cos(a)*t,z+.084+j*h/10]
  }
- for(let i=0;i<n;i++)for(let j=0;j<10;j++){
-  const a=p(i,j),b=p(i+1,j),c=p(i+1,j+1),d=p(i,j+1)
-  g.face([a,b,c,d],C.tile,C.roof)
-  if(!(i%2))g.bar(a,d,.077,.086,gold,'Metal')
+ let course=0
+ for(let j=0;j<10;j++){
+  const uv=spireUV(n,repeats[C.tile],radius(j),radius(j+1),h/10,course)
+  for(let i=0;i<n;i++)g.face([p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)],C.tile,C.roof,uv)
+  course=uv[2][1]
+ }
+ // A continuous, tapering seam leaves daylight between adjacent ribs
+ // even on the narrow porch pinnacles, right up to the brass finial.
+ for(let i=0;i<n;i+=2){
+  const rings=Array.from({length:11},(_,j)=>{
+   const w=Math.min(.034,radius(j)*.28),seat=-w*Math.tan(PI/n)
+   return [p(i,j,w,seat),p(i,j,-w,seat),p(i,j,-w*.65,w*1.34),p(i,j,w*.65,w*1.34)]
+  })
+  sweep(g,rings,gold,'Metal')
  }
  g.drum(x,y,z+h,.15,.042,.66,gold,'Metal',8)
  if(flag)g.pennant(x,y,z+h+.21,1.14)
@@ -124,7 +137,7 @@ function westwork(g,K,width,H){
   }
  }
 }
-function stoneGable(g,P,top,L,peak,verge){
+function stoneGable(g,P,top,L,peak,verge,front){
  const {trim,cloth}=require('./college.cjs').palettes[verge.stone]
  const gold=verge.stone==='ashlar'?'ad9e8c':'ffbd50'
  // The courses and projecting coping follow the same metre samples as
@@ -134,6 +147,10 @@ function stoneGable(g,P,top,L,peak,verge){
  for(let j=0;j<L;j++){
   const section=u=>[[u,-.28,top(u)-.53],[u,.22,top(u)-.53],[u,.22,top(u)-.061],[u,-.28,top(u)-.061]]
   local.loft(section(j),section(j+1),'Stone',trim,false)
+ }
+ if(front&&top(peak)>4.8){
+  require('./hall-front.cjs').gable(local,require('./college.cjs').palettes[verge.stone],top,L,peak,front)
+  return
  }
  const step=Math.min(2.05,L/6)
  for(let j=-Math.floor(peak/step);j<=(L-peak)/step;j++){

@@ -6,7 +6,7 @@ const castle=require('./castle-work.cjs')
 const profile=require('./tower-profile.cjs')
 const stonework=require('./tower-work.cjs')
 const gothic=require('./gothic-work.cjs')
-const {vault}=require('./rib-vault.cjs')
+const {vault,hallOrder}=require('./rib-vault.cjs')
 const towerFit=require('./tower-fit.cjs')
 const flight=require('./campus-stair.cjs')
 const {palettes}=require('./college.cjs')
@@ -25,11 +25,11 @@ function resolve(input){
  const r={...profile.defaults,version:1,kind:'building',name:names[type],type,floors:fixed(type)||4,storeyHeight:type==='hall'?16.6:5,
   palette:'midnight',sweep:64,cover:'auto',trim:'auto',trimWidth:42,carving:'plain',shade:100,glazing:'auto',fortified:false,
   rooms:{},turretRooms:{},overrides:{},facing:[1,-1],phase:0,ports:[],abutments:[]}
- for(const field of ['hallUse','crownStyle'])if(Object.hasOwn(input,field))r[field]=input[field]
+ for(const field of ['hallUse','hallFront','crownStyle'])if(Object.hasOwn(input,field))r[field]=input[field]
  if(Object.hasOwn(input,"ridgeWidth"))r.ridgeWidth=input.ridgeWidth
  for(const k of Object.keys(input))check(Object.hasOwn(r,k),'Unknown building field '+k)
  Object.assign(r,input)
- validateCrown(r)
+ validateFinishes(r)
  check(r.version===1&&r.kind==='building'&&typeof r.name==='string'&&r.name.trim()&&r.name.length<=56,'Choose a name up to 56 characters and version 1.')
  check(Object.hasOwn(palettes,r.palette)&&between(r.sweep,0,100)&&typeof r.fortified==='boolean','Choose a masonry palette and sweep.')
  check(fixed(type)?r.floors===fixed(type):between(r.floors,2,12),'Choose a valid storey count for '+r.name+'.')
@@ -51,6 +51,7 @@ function toPlan(input){
  const stone=m.palette,real=stone==='ashlar'
  return {version:1,name,rows,type,stone,floors,storeyHeight,rooms,turretRooms:m.turretRooms,fortified,phase,facing,ports,abutments,
   ...Object.fromEntries(Object.keys(profile.options).map(k=>[k,m[k]])),
+  ...(Object.hasOwn(m,'hallFront')?{hallFront:m.hallFront}:{}),
   ...(Object.hasOwn(m,'hallUse')?{hallUse:m.hallUse}:{}),
   ...(Object.hasOwn(m,'crownStyle')?{crownStyle:m.crownStyle}:{}),
   ...(m.ridgeWidth!=null?{ridgeWidth:m.ridgeWidth}:{}),cover,trim,trimWidth,carving,shade,overrides,palette:palettes[stone].frame,
@@ -58,11 +59,12 @@ function toPlan(input){
   storybook:!real,relative:true,curve:m.sweep,pitch:47,bow:real?0:26,
   gables:type==='hall'?[[x+w/2,y+d-1,'S'],[x+w/2,y,'N']]:[]}
 }
-function validateCrown(r){
+function validateFinishes(r){
+ if(Object.hasOwn(r,'hallFront'))check(typeof r.hallFront==='string'&&Object.hasOwn(require('./hall-front.cjs').styles,r.hallFront),'Choose a hall front.')
  if(Object.hasOwn(r,'crownStyle'))check(typeof r.crownStyle==='string'&&Object.hasOwn(require('./clock-tower.cjs').styles,r.crownStyle),'Choose a crown finish.')
 }
 function validatePlan(r){
- validateCrown(r)
+ validateFinishes(r)
  if(Object.hasOwn(r,'hallUse'))check(typeof r.hallUse==='string'&&Object.hasOwn(hallWork.uses,r.hallUse),'Choose a hall arrangement.')
  for(const [key,choices] of Object.entries(profile.options))
   check(Object.hasOwn(choices,r[key]),'Invalid tower setting '+key)
@@ -408,6 +410,10 @@ function fitRuns(spec,out,at,grouped){
  const {recipe:r,wall,roofs}=spec,{K,put,lamps}=out
  const {storeyHeight:H,type}=r
  const hall=type==='hall',grand=hall&&H>=11.5
+ const order=grand&&r.portal==='carved'&&r.hallFront!=='classic'?r.hallFront:null
+ const room=hall&&H>=10&&r.floors===1?banquetRoom(spec):null
+ const limits=room&&bounds(spec.cells)
+ const vaulted=room&&r.vault!=='none'&&limits.full&&room.D===limits.half[1]&&room.R===limits.half[0]?hallOrder(room,H):null
  const byStart=new Map(),remaining=new Set()
  const previous=new Map(wall.filter(e=>e.outer).map(e=>[[e.f,...e.b].join(),e]))
  const next=new Map(wall.filter(e=>e.outer).map(e=>[[e.f,...e.a].join(),e]))
@@ -472,7 +478,13 @@ function fitRuns(spec,out,at,grouped){
     if(l)decorate(run.slice(0,l))
     opening(atDoor.map((v,i)=>v+at[i]),2.34)
     const carved=r.portal==='carved'&&size>=16
-    put(f,'Rose@'+[size,H,carved],...atDoor,z,rot,()=>K.facade(size,H,carved),course(atDoor))
+    // The crossing supplies its own roof and paving at a linked door.
+    const front=order&&size>=18?order:null
+    const corners=front?returns(run.slice(l,u)):[]
+    const flanks=front&&vaulted?require('./hall-front.cjs').shoulders(size,H,atDoor,rot,vaulted):null
+    const key='Rose@'+[size,H,carved]+(front?','+[front,...corners,...(flanks||[])]+(port?',linked':''):'')
+    put(f,key,...atDoor,z,rot,()=>K.facade(size,H,carved,front,!!port,corners,flanks),course(atDoor))
+    if(front&&center===middle)all.get(e.a.join()).hallFront=front
     all.get(e.a.join()).rose=true
     if(u<run.length)decorate(run.slice(u))
     return
@@ -516,11 +528,14 @@ function fitRuns(spec,out,at,grouped){
    const light=!door&&!a.abut&&(a.kind==='window'||hall&&a.kind==='brace'&&!a.authored)
    const rich=H>=8&&count>1,kind=light?'Lancet':door?'Transept':'Ashlar'
    const corners=returns(run.slice(i,i+count))
-   const key=kind+'@'+[H,span,rich,!!f,...corners]
+   const radius=rich?Math.min(span*.29,1.73):count>1?1.23:door?.646:.49
+   const rise=rich?2.34:Math.min(H*.205,1.46)
+   const height=vaulted&&light?vaulted.headroom(mid,rot,radius,rise,rich):H
+   const key=kind+'@'+[H,span,rich,!!f,...corners]+(order&&rich&&light?',slender':'')+(height<H?'@head'+height:'')
    put(f,key,...mid,z,rot,()=>K.shape(g=>{
     if(light||door){
-     const radius=rich?Math.min(span*.29,1.73):count>1?1.23:door?.646:.49
-     g.lancet(0,0,0,span,H,radius,door?0:rich?2.15:.82,rich?2.34:Math.min(H*.205,1.46),light,rich)
+     g.lancet(0,0,0,span,height,radius,door?0:rich?2.15:.82,rise,light,rich)
+     if(height<H)g.wall([[-count,height],[count,height],[count,H],[-count,H]],0,rich?.78:.44)
     }else g.wall([[-count,0],[count,0],[count,H],[-count,H]],0,.44)
     // Ashlar base and string course wrap each bay without blocking a door.
     if(!door){
@@ -531,7 +546,7 @@ function fitRuns(spec,out,at,grouped){
     g.box(0,-.187,H-.19,span,.114,.067,K.gold,'Metal')
    },corners),course(mid))
    if(grand&&i>0&&count>=2&&!gable&&!a.abut&&!run[i-1].abut&&!port?.portal?.every((v,k)=>v===a.a[k]))
-    put(f,'Buttress@'+H,...locate(a,0),z,rot,()=>K.rib(H))
+    put(f,'Buttress@'+H+(order?','+order:''),...locate(a,0),z,rot,()=>K.rib(H,order))
    else if(!i||count>1){
     const before=previous.get([f,...a.a].join())
     const turn=before&&(rot-before.rot+360)%360
@@ -561,13 +576,10 @@ function fitRuns(spec,out,at,grouped){
   }
   decorate(run)
  }
- if(hall&&H>=10&&r.floors===1){
-  const room=banquetRoom(spec)
-  if(!room)return
+ if(room){
   const {x,y,D,R}=room
-  const vaulted=r.vault!=='none'&&bounds(spec.cells).full&&D===bounds(spec.cells).half[1]&&R===bounds(spec.cells).half[0]
   if(vaulted){
-   const count=Math.max(2,Math.round(D/5)),q=D/count
+   const {count,q}=vaulted
    const polygon=[[-R,-q],[R,-q],[R,q],[-R,q]]
    for(let i=0;i<count;i++)
     put('Roof','Vault@hall'+[R,q,H,r.vault,!!i],x,y-D+(2*i+1)*q,0,0,()=>K.shape(g=>vault(g,K,polygon,H,r.vault,!!i)))

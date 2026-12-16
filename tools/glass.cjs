@@ -10,7 +10,7 @@ function paneFace(g,points,mode,edge=false){
 }
 // Cut the coloured pieces and lead lines from a single plane. Keep
 // clear corners for a view out, with no second sheet behind the glass.
-function leaded(g,points,mode,pattern,columns){
+function leaded(g,points,mode,pattern,columns,tall=false){
  const [l,y,lo]=points[0],[r,,hi]=points[2]
  const w=(r-l)/columns
  const jewel=pattern==='ruby'?['a81b39','e94836','842741']:['0e439e','14b5c9','2c598e']
@@ -48,8 +48,12 @@ function leaded(g,points,mode,pattern,columns){
     pane([heart[2],heart[3],heart[0]],'JewelGlass','ffe185')
    }
   }
-  if(columns===3)cell(0,1,k)
-  else{cell(0,.5,k);cell(.5,1,1-k)}
+  if(columns===3){
+   // Keep the tall nave windows in proportion. A short clerestory
+   // or a stacked tower light still fits a single lozenge.
+   const rows=tall?Math.max(1,Math.round(h/(4.5*w))):1
+   for(let j=0;j<rows;j++)cell(j/rows,(j+1)/rows,k+j)
+  }else{cell(0,.5,k);cell(.5,1,1-k)}
  }
 }
 module.exports={paneFace,leaded}

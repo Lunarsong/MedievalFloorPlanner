@@ -236,6 +236,34 @@ export async function studio(stage,onPick){
   cam.position.copy(orbit.target).addScaledVector(new T.Vector3(.41,.081,1).normalize(),distance)
   orbit.update();paint()
  }
+ // Prefer the free entrance to the end joined to a gallery. Work in
+ // its own plane so a north or side gable also faces the camera.
+ function focusFront(){
+  const fronts=assembly.plan.filter(([,key])=>key.startsWith('Rose@'))
+  if(!fronts.length)return
+  const [,key,x,y,z,turn]=fronts.find(([,k])=>!k.includes(',linked'))||fronts[0]
+  const a=turn*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
+  const points=assembly.surfaces[key].verts
+  let w=0,h=0
+  for(const [u,,t] of points){w=Math.max(w,Math.abs(u));h=Math.max(h,t)}
+  // The roof can overtop the pinnacles, especially in ashlar. Include
+  // the crest at this gable without framing a taller wing behind it.
+  for(const [layer,name,X,Y,Z,rot] of assembly.plan){
+   if(layer!=='Roof'||!/^(Verge|Flashing|Canopy)/.test(name))continue
+   const angle=rot*Math.PI/180,dx=Math.cos(angle),dy=Math.sin(angle)
+   for(const [u,v,t] of assembly.surfaces[name].verts){
+    if(Z+t-z<=h)continue
+    const U=X-x+dx*u-dy*v,V=Y-y+dy*u+dx*v
+    if(Math.abs(c*U+s*V)<=w+1&&Math.abs(s*U-c*V)<3)h=Z+t-z
+   }
+  }
+  const target=world(chart.map([x,y,z+h*.493]))
+  const front=world(chart.map([x+s+c*.23,y-c+s*.23,z+h*.493]))
+  const distance=4+Math.max(h*.658,w*1.243/cam.aspect)/Math.tan(cam.fov*Math.PI/360)
+  orbit.target.copy(target)
+  cam.position.copy(target).addScaledVector(front.sub(target).normalize(),distance)
+  orbit.update();paint()
+ }
  function indicate(id){
   picked=id;mark.clear()
   if(id&&building){
@@ -507,5 +535,5 @@ export async function studio(stage,onPick){
   cam.fov=2*Math.atan(18/(lens*Math.min(1.24,cam.aspect)))*180/Math.PI
   paint()
  }
- return {build,display,frame,inspect,gridMode,bindGrid,indicate,focus,focusCrown,showPick:show=>{mark.visible=show;paint()},highlight,resetWalk,position:()=>mode==='fly'?{x:cam.position.x,y:cam.position.z,h:cam.position.y,yaw:look[0],pitch:look[1]}:mode==='walk'?{x:player.x,y:player.y,h:player.h,yaw:look[0],pitch:look[1]}:null}
+ return {build,display,frame,inspect,gridMode,bindGrid,indicate,focus,focusCrown,focusFront,showPick:show=>{mark.visible=show;paint()},highlight,resetWalk,position:()=>mode==='fly'?{x:cam.position.x,y:cam.position.z,h:cam.position.y,yaw:look[0],pitch:look[1]}:mode==='walk'?{x:player.x,y:player.y,h:player.h,yaw:look[0],pitch:look[1]}:null}
 }
