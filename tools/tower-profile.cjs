@@ -2,7 +2,7 @@
 // The same intersections define the slab, wing cuts, wall lengths and eaves.
 const options={
  towerShape:{auto:'By roof type',octagon:'Octagon',chamfer:'Clipped square',square:'Square',round:'Round · 12 sides'},
- towerWindows:{auto:'By building',slit:'Arrow slits',lancet:'Tall lancets',great:'Great lights'},
+ towerWindows:{auto:'By building',slit:'Arrow slits',lancet:'Tall lancets',great:'Great lights',stacked:'Stacked tracery'},
  buttresses:{auto:'By building',plain:'Plain corners',stepped:'Stepped',pinnacle:'Stepped with pinnacles'},
  turretLevels:{single:'Top floor',double:'Top two floors',stepped:'Stepped · 3, 2, 1',full:'Down to ground'},
  turretGlass:{auto:'By palette',plain:'Plain panes',azure:'Azure & amber',ruby:'Ruby & amber'},
@@ -14,7 +14,7 @@ const options={
  stairTurret:{inside:'Inside',N:'North turret',E:'East turret',S:'South turret',W:'West turret'}
 }
 const defaults=Object.fromEntries(Object.entries(options).map(([k,v])=>[k,Object.keys(v)[0]]))
-const supports=type=>['spire','dome','crown','drum'].includes(type)
+const supports=type=>['spire','dome','orrery','crown','drum'].includes(type)
 function outline(r,R){
  const shape=supports(r.type)&&r.towerShape!=='auto'?r.towerShape:r.type==='drum'?'round':'octagon'
  const N=shape==='square'?4:shape==='round'?12:8

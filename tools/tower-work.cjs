@@ -77,6 +77,76 @@ function wall(g,K,w,mode,door,blocked,N,warm,balcony=false,lookout=false){
  }
  cap(g,K,w,N)
 }
+// A run of untouched windows shares one pointed head over two or three
+// floors. A doorway, annex or hand-painted bay interrupts the run. Keep
+// one part per floor for picking, glazing overrides and cutaway views.
+function stack({put,K},column,N){
+ for(let start=0;start<column.length;){
+  let end=start+1
+  while(end<column.length&&column[end].f===column[end-1].f+1)end++
+  for(let j=start;j<end;){
+   // Avoid a leftover single light when four levels remain.
+   const size=end-j===4?2:Math.min(3,end-j)
+   for(let u=0;u<size;u++){
+    const {f,kind,x,y,deg,h,warm,station}=column[j+u]
+    const name=kind+'@'+['stacked',h,N,warm,u,size]
+    put(f,name,x,y,5*f,deg,()=>K.shape(g=>tier(g,K,h*2,N,warm,u,size)),station)
+   }
+   j+=size
+  }
+  start=end
+ }
+}
+
+function tier(g,K,w,N,warm,index,count){
+ const {trim,gold}=K
+ const n=Math.max(1,Math.round(w/6.67)),span=w/n
+ const r=Math.min(span*.5-.709,1.978)
+ const head=index===count-1,foot=index===0
+ const width=Math.min(.132,r*.089)
+ const jamb=r+.315,low=foot?.766:.366,high=4.611
+ const rect=(a,b,z,t)=>g.wall([[a,z],[b,z],[b,t],[a,t]],0,.44)
+ for(let i=0;i<n;i++){
+  const x=(i-(n-1)/2)*span
+  if(head){
+   g.lancet(x,0,0,span,5,r,low,1.554,warm?'warm':'cool',false,.44,true,0,true)
+  }else{
+   const left=x-r,right=x+r
+   rect(x-span/2,left,0,5);rect(right,x+span/2,0,5)
+   rect(left,right,0,low);rect(left,right,high,5)
+   g.transom([[left,.143,low],[right,.143,low],[right,.143,high],[left,.143,high]],warm)
+   for(const s of [-1,1]){
+    g.box(x+s*(r+.063),.115,low,.156,.773,high-low,trim)
+    g.box(x+s*(r+.064),-.277,low,.043,.054,high-low,gold,'Metal')
+   }
+   for(let j=1;j<=3;j++)g.box(x,.163,low+(high-low)*j/4,2*r,.058,.042,'574940','Metal')
+   g.box(x,.18,low-.117,2*r+.442,.974,.148,'eddaae')
+  }
+  // A recessed transom hides the landing edge. The stone mullions
+  // continue past it without exposing a common cap on successive levels.
+  for(const s of [-1,1]){
+   const centre=x+s*r/3
+   if(!head){
+    g.box(centre,.089,low,width,.265,high-low,trim)
+    g.box(centre,-.145,high-.027,width*1.29,.378,5-high+.027,trim)
+   }
+   if(!foot){
+    g.box(centre,-.145,0,width*1.29,.378,low+.006,trim)
+    g.box(centre,-.341,.085,width*1.555,.054,.127,gold,'Metal')
+   }
+   const u=x+s*jamb,top=head?2.756:5,bottom=foot?.413:0
+   g.band(u,-.245,bottom,.154,top-bottom,trim,'Stone',8)
+   g.band(u,-.245,foot?.416:.026,.202,.157,gold,'Metal',8)
+   if(head)g.drum(u,-.245,2.636,.157,.267,.214,trim,'Stone',8)
+  }
+  if(!head)g.box(x,-.083,high-.016,2*r+.422,.343,.226,trim)
+ }
+ if(foot)course(g,-w/2,w/2,N,w,-.068,.461,-.364,.511,trim)
+ else course(g,-w/2,w/2,N,w,-.017,.128,-.081,.503,trim)
+ if(head)cap(g,K,w,N)
+ else course(g,-w/2,w/2,N,w,4.671,.312,-.077,.498,trim)
+}
+
 // Painted wing openings share the same mitred course as the solid faces.
 function cap(g,{trim},w,N){
  const mould=(...args)=>course(g,-w/2,w/2,N,w,...args)
@@ -195,4 +265,4 @@ function roof(g,K,r,core,pitch){
  g.band(x,0,z+.88,.257,.22,gold,'Metal',8)
  g.pennant(x,0,z+1,1.16)
 }
-module.exports={wall,pier,roof,doorway,cap}
+module.exports={wall,pier,roof,doorway,cap,stack}

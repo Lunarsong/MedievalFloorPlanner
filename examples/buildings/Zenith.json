@@ -75,15 +75,15 @@
   "joistWidth": 11,
   "girderWidth": 24,
   "towerShape": "auto",
-  "towerWindows": "auto",
-  "buttresses": "auto",
+  "towerWindows": "stacked",
+  "buttresses": "stepped",
   "turretLevels": "single",
   "turretGlass": "auto",
   "cluster": "none",
   "apex": "centre",
   "gallery": "none",
-  "portal": "plain",
-  "vault": "none",
+  "portal": "carved",
+  "vault": "star",
   "stairTurret": "inside",
   "stone": "ivory",
   "type": "orrery",
@@ -104,5 +104,6 @@
   "abutments": [
     "3-6",
     "1-5"
-  ]
+  ],
+  "crownStyle": "astral"
 }

@@ -13,7 +13,14 @@
         0,
         58
       ],
-      "levels": 9
+      "levels": 9,
+      "style": {
+        "crownStyle": "astral",
+        "towerWindows": "stacked",
+        "buttresses": "stepped",
+        "portal": "carved",
+        "vault": "star"
+      }
     },
     {
       "id": "Refectory",
@@ -216,7 +223,8 @@
         "towerShape": "round",
         "towerWindows": "great",
         "buttresses": "plain",
-        "stairTurret": "inside"
+        "stairTurret": "inside",
+        "crownStyle": "astral"
       }
     },
     {
@@ -459,7 +467,8 @@
           -1,
           -1
         ],
-        "phase": 3
+        "phase": 3,
+        "crownStyle": "astral"
       },
       "rooms": {}
     },
@@ -575,7 +584,8 @@
           1,
           1
         ],
-        "phase": 2
+        "phase": 2,
+        "crownStyle": "astral"
       },
       "rooms": {}
     },

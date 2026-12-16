@@ -91,6 +91,8 @@ function openingPlan(){
  if(['Starspire','SouthGallery','StarVault','CarvedGate','TurretRoom','TurretArch','TurretCrown','NorthStep','NorthJoin','NorthWeb'].includes(detail))return starspire
  if(['GalleryLight','GalleryRail','GalleryHearth'].includes(detail))return starfall
  if(detail==='Dawngate')return dawngate
+ if(detail==='ClockTower')return zenith
+ if(detail==='CopperLantern')return astrology
  if(detail==='DiningHall')return refectory
  if(['HighVault','AssemblyHall'].includes(detail))return concertHall
  if(detail==='Beacon')return beacon
@@ -159,6 +161,11 @@ for(const [label,isMasonry] of [['Timber plans',false],['Masonry plans',true]]){
 $('preset').prepend(new Option('Custom plan',''))
 $('preset').options[0].disabled=true
 const syncMasonry=masonryControls(()=>({r,data}),display,edit,presentation,startWalk,resizeFloors,note)
+$('seeCrown').onclick=()=>{
+ display.mode='orbit';display.roof=true;display.painting=false
+ presentation()
+ view?.focusCrown()
+}
 function focusBuilding(i){
  activeCell=buildings[i].cells[0]
  chosenId='';selectedFace='';zone='';display.location='entry';display.window=0
@@ -277,13 +284,13 @@ function pieceControls(){
   $('pieceId').replaceChildren(...list.filter(c=>c.kind===item?.kind).map(o=>new Option((r.overrides[o.id]?'★ ':'')+o.id.split('/').slice(1).join(' · '),o.id)))
   $('pieceId').value=chosenId;$('pieceId').disabled=!item
  }
- const fieldKey=chosenId+':'+tiers+':'+$('trussStyles').hidden
+ const fieldKey=chosenId+':'+tiers+':'+$('trussStyles').hidden+':'+item?.fields.join(',')
  if(box.dataset.id!==fieldKey){
   box.dataset.id=fieldKey;box.replaceChildren()
   for(const k of item?.fields||[]){
   if(item.kind==='Verge'&&((k==='gableWonk'&&$('trussStyles').hidden)||(!tiers&&['girderWidth','beamBend'].includes(k))))continue
    const row=document.createElement('div'),id='local-'+k,attr=knobs[k]
-   const title=attr?attr[0]:({cover:'Roof finish',trim:'Ridge',hipTrim:'Diagonal hips',valleyTrim:'Valleys',edgeTrim:'Eaves & gables',bands:'Straps',windowShape:'Window shape',carving:'Carving',masonry:'Masonry',porch:'Entrance cover',dressing:'Window trim',palette:'Material palette',shutters:'Shutters',turretGlass:'Turret glass',glazing:'Glazing'})[k]
+   const title=attr?attr[0]:({cover:'Roof finish',trim:'Ridge',hipTrim:'Diagonal hips',valleyTrim:'Valleys',edgeTrim:'Eaves & gables',bands:'Straps',windowShape:'Window shape',carving:'Carving',masonry:'Masonry',porch:'Entrance cover',dressing:'Window trim',palette:'Material palette',shutters:'Shutters',turretGlass:'Tower glass',glazing:'Glazing'})[k]
    row.innerHTML='<div class="line"><label for="'+id+'">'+title+'<output></output></label><button title="Use house setting" aria-label="Reset '+title+'"></button></div>'
    const input=document.createElement(attr?'input':'select')
    input.id=id

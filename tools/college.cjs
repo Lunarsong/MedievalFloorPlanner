@@ -24,7 +24,7 @@ function kit(recipe,localGlass=()=>null){
  const roofTrim={trim:custom?recipe.trim:'capped',cover:recipe.cover&&recipe.cover!=='auto'?recipe.cover:
   C.tile==='RoyalSlate'?'royal':C.tile==='ClayTile'?'clay':'slate',trimWidth:custom?recipe.trimWidth:54,bands:'none',carving:recipe.carving}
  const shade=C.edge,trim=C.trim,real=recipe.palette==='ashlar',gold=real?'b8a28b':'f4b658'
- function shape(fn,returns=[]){
+ function shape(fn,returns=[],scale=1){
   const mesh=make(g=>{
    const {face,loft,bar}=g
    const box=(x,y,z,w,d,h,col=trim,mat=stone)=>{
@@ -64,7 +64,7 @@ function kit(recipe,localGlass=()=>null){
      bar(p(i,0),p(i+1,0),.037,.044,gold,iron)
     }
    }
-   function banner(x,y,z,w,h){
+   function banner(x,y,z,w,h,cloth=C.cloth){
     bar([x-w*.62,y,z],[x+w*.62,y,z],.09,.09,gold,iron)
     const ribbon=recipe.palette==='ivory'
     const q=(s,t)=>[x+s*w,y-.084*cos(s*6.28)*(ribbon?Math.min(1,t*4):1)-t*.06,z-t*(h-.69*w*Math.abs(s))]
@@ -73,11 +73,11 @@ function kit(recipe,localGlass=()=>null){
      if(ribbon){
       const hem=s=>.79-.063*cos(s*6.28)
       const row=(l,u,material,tint)=>face([q(a,u(a)),q(b,u(b)),q(b,l(b)),q(a,l(a))],material,tint)
-      row(()=>0,()=>.25,paint,C.cloth)
-      row(()=>.25,hem,paint,C.cloth)
+      row(()=>0,()=>.25,paint,cloth)
+      row(()=>.25,hem,paint,cloth)
       row(hem,s=>hem(s)+.025,iron,gold)
       row(s=>hem(s)+.025,()=>1,paint,'088a92')
-     }else face([q(a,1),q(b,1),q(b,0),q(a,0)],paint,C.cloth)
+     }else face([q(a,1),q(b,1),q(b,0),q(a,0)],paint,cloth)
      bar(q(a,1),q(b,1),.058,.054,gold,iron)
     }
     for(const s of [-1,1]){
@@ -101,7 +101,14 @@ function kit(recipe,localGlass=()=>null){
    }
    // Open arrises and a two-centred pointed head. Both the opening and
    // the wedge-shaped outer stones follow the same crown curve.
-   function lancet(x,y,b,w,h,r,sill,rise,glazed=false,grand=false,d=grand?.78:.44,traced=false,mitre=0){
+   function pane(points,warm,style,columns,edge=warm){
+    const mode=localGlass()||(recipe.glazing&&recipe.glazing!=='auto'?recipe.glazing:warm?'amber':'clear')
+    const pattern=style==='auto'?(real||mode!=='amber'?'plain':recipe.palette==='garnet'?'ruby':'azure'):style
+    const {leaded,paneFace}=require('./glass.cjs')
+    if(pattern&&pattern!=='plain'&&['clear','amber'].includes(mode))leaded(g,points,mode,pattern,columns)
+    else paneFace(g,points,mode,edge)
+   }
+   function lancet(x,y,b,w,h,r,sill,rise,glazed=false,grand=false,d=grand?.78:.44,traced=false,mitre=0,stacked=false){
     const t=grand?.39:glazed?.126:.245
     const foot=b+sill,top=b+h,spring=top-(grand?.88:.58)-rise
     const rect=(l,a,u,c)=>wall([[l,a],[u,a],[u,c],[l,c]],y,d)
@@ -133,12 +140,8 @@ function kit(recipe,localGlass=()=>null){
      glass.push([x-r,y+.143,spring])
      // A dark and a warm bay share the same tracery and opening.
      const warm=!real&&(grand||glazed==='warm'||glazed===true&&r>.5)
-     const mode=localGlass()||(recipe.glazing&&recipe.glazing!=='auto'?recipe.glazing:warm?'amber':'clear')
-     const style=mitre?localGlass('turretGlass'):grand&&recipe.portal==='carved'?'auto':null
-     const pattern=style==='auto'?(real||mode!=='amber'?'plain':recipe.palette==='garnet'?'ruby':'azure'):style
-     const {leaded,paneFace}=require('./glass.cjs')
-     if(pattern&&pattern!=='plain'&&['clear','amber'].includes(mode))leaded(g,glass,mode,pattern,ornate||r>.3)
-     else paneFace(g,glass,mode,warm&&!grand)
+     const style=mitre||stacked?localGlass('turretGlass'):grand&&recipe.portal==='carved'?'auto':null
+     pane(glass,warm,style,stacked?3:ornate||r>.3?2:1,warm&&!grand)
      const line=(a,p,u,v,t)=>bar([a,y+.14,p],[u,y+.14,v],t,t*1.62,shade,iron)
      if(ornate)gothic.tracery({loft,face,box},x,y,foot,spring,r,rise,grand,trim)
      else line(x,foot,x,spring+rise,.081)
@@ -202,8 +205,12 @@ function kit(recipe,localGlass=()=>null){
     loft(poly(.63,-.09),poly(.47,.41),'Aether','b5ffff')
     loft(poly(.47,.41),poly(.02,1.17),'Aether','69caff')
    }
-   fn({face,bar,loft,drum,band,box,prism,wall,pennant,banner,star,lancet,hoop,jewel})
+   const transom=(points,warm)=>pane(points,warm&&!real,localGlass('turretGlass'),3)
+   fn({face,bar,loft,drum,band,box,prism,wall,pennant,banner,star,lancet,hoop,jewel,transom})
   })
+  // A clock stage uses one proportional order at every radius. Scale
+  // before metric projection to preserve the masonry course height.
+  if(scale!==1)mesh.verts=mesh.verts.map(p=>p.map(u=>u*scale))
   // The smooth faces of a pale stone order keep their cream finish.
   // Use the existing chalk surface only on light carved stone, leaving
   // darker plinths, shadow courses and rough foundations in their own finish.

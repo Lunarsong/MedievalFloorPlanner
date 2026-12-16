@@ -14,7 +14,11 @@ function findCore(r,levels){
    [...r.dormers,...r.gables].some(p=>levels.at(-1).rows[p?.[1]]?.[p?.[0]]==='#')||
    r.doorStyles.some(d=>d?.[3]==='round'))return
  const N=['gate','keep'].includes(type)?0:outline(r,1).N
- const min=type==='keep'?10:type==='orrery'?9:6
+ // Retain the old terrace for compact observatories unless the designer
+ // has chosen a tower outline or a new crown. A smaller core can carry a
+ // dome while preserving its rooms and stair cut below the clock threshold.
+ const legacy=type==='orrery'&&r.towerShape==='auto'&&(!r.crownStyle||r.crownStyle==='classic')
+ const min=type==='keep'?10:legacy?9:6
  const {cells,rows}=levels.at(-1),nx=rows[0].length,ny=rows.length
  const total=Array.from({length:ny+1},()=>Array(nx+1).fill(0))
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)

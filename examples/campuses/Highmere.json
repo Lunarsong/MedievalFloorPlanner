@@ -13,7 +13,14 @@
         0,
         58
       ],
-      "levels": 8
+      "levels": 8,
+      "style": {
+        "crownStyle": "gothic",
+        "towerWindows": "stacked",
+        "buttresses": "stepped",
+        "portal": "carved",
+        "vault": "rib"
+      }
     },
     {
       "id": "Refectory",
@@ -87,7 +94,8 @@
         "towerShape": "round",
         "towerWindows": "great",
         "buttresses": "plain",
-        "stairTurret": "inside"
+        "stairTurret": "inside",
+        "crownStyle": "gothic"
       }
     },
     {
@@ -233,7 +241,10 @@
         54,
         26
       ],
-      "levels": 5
+      "levels": 5,
+      "style": {
+        "crownStyle": "gothic"
+      }
     },
     {
       "id": "Grove",
@@ -271,7 +282,8 @@
         "towerShape": "octagon",
         "towerWindows": "great",
         "buttresses": "stepped",
-        "stairTurret": "W"
+        "stairTurret": "W",
+        "crownStyle": "gothic"
       }
     },
     {

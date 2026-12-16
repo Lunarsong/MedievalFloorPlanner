@@ -1,10 +1,11 @@
 import {names,types,toPlan} from './masonry.cjs'
 import {palettes} from './college.cjs'
+import {styles as crownStyle} from './clock-tower.cjs'
 import {uses as hallUse} from './hall-work.cjs'
 import {defaults,options as towerSettings,supports,turretUses,turretStops} from './tower-profile.cjs'
 import {uses} from './campus-rooms.cjs'
 
-const settings={...towerSettings,hallUse}
+const settings={...towerSettings,hallUse,crownStyle}
 export const masonryPlans=Object.fromEntries(types.map(type=>[type,toPlan({type})]))
 const $=id=>document.getElementById(id)
 const options=(id,object)=>$(id).replaceChildren(...Object.entries(object).map(([id,label])=>new Option(label,id)))
@@ -12,7 +13,10 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
  options('footprint',{plain:'Straight bays',...names})
  for(const [key,choices] of Object.entries(settings)){
   options(key,choices)
-  $(key).onchange=e=>edit(()=>current().r[key]=e.target.value,true)
+  $(key).onchange=e=>{
+   edit(()=>current().r[key]=e.target.value,key!=='crownStyle')
+   if(key==='crownStyle'&&display.mode==='orbit'&&!display.painting)$('seeCrown').click()
+  }
  }
  $('roomFloor').onchange=e=>{
   $('level').value=e.target.value
@@ -40,7 +44,11 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   if(e.target.value)r.rooms[display.level]=e.target.value
   else delete r.rooms[display.level]
  })
- $('footprint').onchange=e=>edit(()=>current().r.type=e.target.value,true)
+ $('footprint').onchange=e=>edit(()=>{
+  const {r}=current()
+  r.type=e.target.value
+  if(!supports(r.type)&&r.towerWindows==='stacked')r.towerWindows='great'
+ },true)
  $('towerFloors').onchange=e=>{
   const count=+e.target.value,r=current().r
   if(!Number.isInteger(count)||count<1||count>12||r.ports.some(p=>+p.split('-')[1]>=count)){
@@ -88,16 +96,25 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
    opt.disabled=side>=0&&(r.ports.some(p=>p.startsWith(side+'-'))||opt.value===r[key==='gallery'?'stairTurret':'gallery'])
   }
   const tower=supports(r.type)
+  $('towerWindows').querySelector('option[value="stacked"]').disabled=!tower
   $('towerWindows').parentNode.hidden=!tower&&!(r.fortified&&['gate','keep'].includes(r.type))
   $('apex').parentNode.hidden=!['spire','dome'].includes(r.type)
   $('portal').parentNode.hidden=!tower&&!['gate','keep','hall'].includes(r.type)
   $('hallUse').parentNode.hidden=r.type!=='hall'
+  $('crownStyle').parentNode.hidden=!['dome','orrery'].includes(r.type)
   $('vault').parentNode.hidden=!tower&&r.type!=='hall'
   const has=kind=>data?.components.some(c=>c.kind===kind)
   const messages=[]
+  if(tower&&r.towerWindows==='stacked')messages.push('Arches group two or three floors at a time. Doors, painted bays and bridges start a new group.')
+  $('seeCrown').disabled=!has('Zenith')&&!has('Cap')
+  if(!$('crownStyle').parentNode.hidden){
+   if($('seeCrown').disabled)messages.push('A crown needs an unobstructed top floor at least 8 m across. Clear the gables, attic and chimney.')
+   else if(r.type==='orrery'&&!has('Zenith'))messages.push('The observatory uses a dome here. Paint a clear 16 × 16 m square on top to fit the clock.')
+   else if(has('Zenith'))messages.push('The clock sits above the highest room. Choose Celestial for the brass rings or Gothic for stone pinnacles.')
+  }
   if(r.type==='hall'&&r.hallUse&&r.hallUse!=='open'&&!has('Dais')&&!has('SuspendedOrrery'))messages.push('Furnishing needs a single storey at least 10 m high with a clear 18 × 20 m floor.')
   const lookouts=data?.levels[0].core?.lookouts||[]
-  $('turretGlass').parentNode.hidden=!lookouts.length
+  $('turretGlass').parentNode.hidden=!lookouts.length&&!(tower&&r.towerWindows==='stacked')
   $('lookoutViews').hidden=!lookouts.length
   $('turretLevels').parentNode.hidden=r.cluster==='none'
   const which=$('lookoutRoom').value,stops=turretStops(data)

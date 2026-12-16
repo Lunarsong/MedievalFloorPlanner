@@ -95,6 +95,11 @@ for(const [file,views] of [
 // Inspect the exterior slab seams, carved passage and the inside of
 // the upper wall immediately behind the projecting drums.
 for(const [id,file,eye,look,lens,range] of [
+ ['Clock face','Zenith',[14,-29.3,55.22],[13,-21.5,56.235],23,17],
+ ['Stacked transom','Zenith',[15,-27,38],[13,-22,36.9],20,15],
+ ['Tower light','Zenith',[14.3,-19.6,36.9],[13,-24,37.9],22,8],
+ ['Astral ribs','Astrology',[21,-9,30],[15,-9.57,30.36],22,16],
+ ['Lantern arcade','Astrology',[12,-19,27.1],[11,-15,27.34],22,12],
  ['Gate arch','Gate',[20,-36,1.68],[20,-26,3.62],30,14],
  ['Gate return','Gate',[28,-22,6.68],[28,-26,6.58],26,7],
  ['Gate drum','Gate',[33,-39,5.51],[29,-29,6.9],26,13],

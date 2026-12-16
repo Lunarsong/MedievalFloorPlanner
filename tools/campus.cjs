@@ -135,7 +135,7 @@ function layout(input){
   const seed=n.plan||toPlan({name:n.id,type:n.type,floors:n.levels,palette,rooms:n.rooms??{},sweep,...n.style})
   if(n.rooms===null)throw Error('Choose valid rooms for '+n.id+'.')
   const site=plot(seed)
-  if(n.style)check(Object.keys(n.style).every(k=>['name','facing','phase','cover','trim','trimWidth','ridgeWidth','carving','shade','glazing','overrides','palette','sweep','fortified','hallUse','turretRooms',...Object.keys(require('./tower-profile.cjs').options)].includes(k)),'Invalid building style.')
+  if(n.style)check(Object.keys(n.style).every(k=>['name','facing','phase','cover','trim','trimWidth','ridgeWidth','carving','shade','glazing','overrides','palette','sweep','fortified','hallUse','crownStyle','turretRooms',...Object.keys(require('./tower-profile.cjs').options)].includes(k)),'Invalid building style.')
   n.levels=seed.floors||1
   check(between(n.levels,1,12),n.id+' needs a valid storey count.')
   const b={...n,...site,ports:new Set(),abutments:new Set()}

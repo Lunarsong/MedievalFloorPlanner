@@ -25,10 +25,11 @@ function resolve(input){
  const r={...profile.defaults,version:1,kind:'building',name:names[type],type,floors:fixed(type)||4,storeyHeight:type==='hall'?16.6:5,
   palette:'midnight',sweep:64,cover:'auto',trim:'auto',trimWidth:42,carving:'plain',shade:100,glazing:'auto',fortified:false,
   rooms:{},turretRooms:{},overrides:{},facing:[1,-1],phase:0,ports:[],abutments:[]}
- if(Object.hasOwn(input,'hallUse'))r.hallUse=input.hallUse
+ for(const field of ['hallUse','crownStyle'])if(Object.hasOwn(input,field))r[field]=input[field]
  if(Object.hasOwn(input,"ridgeWidth"))r.ridgeWidth=input.ridgeWidth
  for(const k of Object.keys(input))check(Object.hasOwn(r,k),'Unknown building field '+k)
  Object.assign(r,input)
+ validateCrown(r)
  check(r.version===1&&r.kind==='building'&&typeof r.name==='string'&&r.name.trim()&&r.name.length<=56,'Choose a name up to 56 characters and version 1.')
  check(Object.hasOwn(palettes,r.palette)&&between(r.sweep,0,100)&&typeof r.fortified==='boolean','Choose a masonry palette and sweep.')
  check(fixed(type)?r.floors===fixed(type):between(r.floors,2,12),'Choose a valid storey count for '+r.name+'.')
@@ -51,12 +52,17 @@ function toPlan(input){
  return {version:1,name,rows,type,stone,floors,storeyHeight,rooms,turretRooms:m.turretRooms,fortified,phase,facing,ports,abutments,
   ...Object.fromEntries(Object.keys(profile.options).map(k=>[k,m[k]])),
   ...(Object.hasOwn(m,'hallUse')?{hallUse:m.hallUse}:{}),
+  ...(Object.hasOwn(m,'crownStyle')?{crownStyle:m.crownStyle}:{}),
   ...(m.ridgeWidth!=null?{ridgeWidth:m.ridgeWidth}:{}),cover,trim,trimWidth,carving,shade,overrides,palette:palettes[stone].frame,
   glazing:m.glazing==='auto'?(real?'clear':'amber'):m.glazing,shutters:'none',windowShape:'lancet',masonry:'dressed',
   storybook:!real,relative:true,curve:m.sweep,pitch:47,bow:real?0:26,
   gables:type==='hall'?[[x+w/2,y+d-1,'S'],[x+w/2,y,'N']]:[]}
 }
+function validateCrown(r){
+ if(Object.hasOwn(r,'crownStyle'))check(typeof r.crownStyle==='string'&&Object.hasOwn(require('./clock-tower.cjs').styles,r.crownStyle),'Choose a crown finish.')
+}
 function validatePlan(r){
+ validateCrown(r)
  if(Object.hasOwn(r,'hallUse'))check(typeof r.hallUse==='string'&&Object.hasOwn(hallWork.uses,r.hallUse),'Choose a hall arrangement.')
  for(const [key,choices] of Object.entries(profile.options))
   check(Object.hasOwn(choices,r[key]),'Invalid tower setting '+key)
@@ -171,7 +177,7 @@ function fitFacets({recipe:r,wall,levels,roofs},out,core,inside,grouped){
  const {N,R}=core
  const {put,K}=out,{type,floors,storeyHeight:H,fortified,facing:[east,north]}=r
  const custom=profile.supports(type)&&(core.turret||r.towerShape!=='auto'||r.towerWindows!=='auto'||r.buttresses!=='auto'||r.gallery!=='none'||r.portal==='carved'||r.cluster!=='none')
- const piers=new Set()
+ const piers=new Set(),lights=Array.from({length:N},()=>[])
  const lookouts=core.lookouts||[]
  if(lookouts.length){
   const pitch=roofs.find(roof=>roof.level===floors)?.style.pitch||r.pitch
@@ -227,14 +233,16 @@ function fitFacets({recipe:r,wall,levels,roofs},out,core,inside,grouped){
    if(i===entrance)core.entry=i
    const station=2*faces.slice(0,i).reduce((t,b)=>t+b.h,0)+h-faces[0].h
    if(custom){
-    const mode=r.towerWindows==='auto'?(type==='drum'?'slit':'lancet'):r.towerWindows
+    const mode=r.towerWindows==='auto'?(type==='drum'?'slit':'lancet'):r.towerWindows==='stacked'?'great':r.towerWindows
     const warm=(i*3+f*7+r.phase)%5<2
     const kind=stair?'Transept':type==='drum'?'Mural':'Bay'
     const banner=type==='drum'&&fortified&&i===(north>0?0:N/2)&&!r.ports.includes((north>0?0:2)+'-used')&&!door
     const blind=occupied&&!lookout||!!blocked||banner&&f>=floors-2
     if(banner&&f===floors-1)put(f,'Swallow',x,y,H*floors-.62,deg,K.swallow)
     const key=[R,door,'light',h.toFixed(5),mode,blind,warm,N,balcony,!!lookout]
-    put(f,kind+'@'+key,x,y,f*H,deg,()=>K.shape(g=>stonework.wall(g,K,2*h,mode,door,blind,N,warm,balcony,lookout)),station)
+    if(r.towerWindows==='stacked'&&!door&&!blind&&h>=1.79){
+     lights[i].push({f,x,y,deg,warm,h,kind,station})
+    }else put(f,kind+'@'+key,x,y,f*H,deg,()=>K.shape(g=>stonework.wall(g,K,2*h,mode,door,blind,N,warm,balcony,lookout)),station)
     if(r.portal==='carved'&&i===entrance&&!portal){
      const radius=stonework.doorway(2*h,mode)
      put(0,'Archivolt@'+[radius,h],x,y,0,deg,()=>K.shape(g=>gothic.portal(g,K,radius,4.42,1.34,h-radius)))
@@ -253,6 +261,7 @@ function fitFacets({recipe:r,wall,levels,roofs},out,core,inside,grouped){
    }
   }
  }
+ for(const column of lights)stonework.stack(out,column,N)
  if(drum&&!custom&&fortified&&!r.ports.includes((north>0?0:2)+'-used'))
   put(floors-1,'Swallow',0,north>0?-R:R,H*floors-1.16,north>0?0:180,K.swallow)
 }
@@ -345,9 +354,10 @@ function fitCrown(spec,roof,{K,put},at,facets,core){
  }else if(type==='keep'&&square&&R>=9&&z>=8){
   put('Roof','Citadel@'+[R,r.fortified],x,y,z,0,()=>K.keepCap(R))
   if(z>=20)put('Roof','Belfry@'+r.pitch,x+R*.48,y+R*.32,z+1.22,0,()=>K.lanternTower(false))
+ }else if(facets&&type==='orrery'&&R>=8){
+  require('./clock-tower.cjs').build({K,put},r,core,R,x,y,z,roof.style.pitch)
  }else if(facets&&(type==='dome'||type==='orrery'&&R<8)){
-  put('Roof','Cap@'+[type,core.shape,R,floors,roof.style.pitch,r.curve,r.apex],0,0,z,0,
-   ()=>K.shape(g=>require('./cupola.cjs').cupola(g,K,r,core,R,roof.style.pitch)))
+  require('./cupola.cjs').build({K,put},r,core,R,0,0,z,roof.style.pitch)
  }else if(facets&&profile.supports(type)&&(r.towerShape!=='auto'||r.apex!=='centre'||r.cluster!=='none')){
   put('Roof','Cap@'+[type,core.shape,R,floors,roof.style.pitch,r.curve,r.apex],0,0,z,0,
    ()=>K.shape(g=>stonework.roof(g,K,r,core,roof.style.pitch)))
@@ -375,11 +385,9 @@ function fitCrown(spec,roof,{K,put},at,facets,core){
   }
   const lift=facets?0:.44
   if(type==='orrery'&&R>=8){
-   put('Roof','Zenith@'+R,x,y,z+lift,0,()=>K.zenith(R))
-   for(const a of [0,90,180,270])put('Roof','Clock@'+R,x,y,z+lift,a,()=>K.dial(R))
+   require('./clock-tower.cjs').build({K,put},r,null,R,x,y,z+lift,roof.style.pitch)
   }else if(type==='dome'||type==='orrery'){
-   put('Roof','Cap@'+[type,'terrace',R,roof.style.pitch,r.apex],x,y,z+lift,0,
-    ()=>K.shape(g=>require('./cupola.cjs').cupola(g,K,r,null,R,roof.style.pitch)))
+   require('./cupola.cjs').build({K,put},r,null,R,x,y,z+lift,roof.style.pitch)
   }else if(pinnacle||facets){
    const cap=type,h=(1.34*R+floors*2.09)*roof.style.pitch/47
    const flag=floors>=5||type==='crown'

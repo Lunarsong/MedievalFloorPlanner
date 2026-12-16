@@ -14,7 +14,7 @@ function assembly(recipe,pool={}){
    prefix+'/'+layer+'/'+kind+'/'+x+','+y+','+z+','+a
   glazing=recipe.overrides?.[id]?.glazing
   if(glazing)name+='@glass'+glazing
-  if(kind==='Lookout'){
+  if(kind==='Lookout'||name.includes('@stacked,')){
    turretGlass=recipe.overrides?.[id]?.turretGlass||recipe.turretGlass
    name+='@inlay'+turretGlass
   }

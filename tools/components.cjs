@@ -30,7 +30,7 @@ const defaults={hipTrim:'auto',valleyTrim:'auto',edgeTrim:'auto',bands:'auto',co
 const bayId=(part,f,x,y,side)=>[part,f,x,y,side].join('/')
 function fields(part){
  const shape={
-  Bay:['glazing'],Lookout:['glazing','turretGlass'],Mural:['glazing'],Keep:['glazing'],Gate:['glazing'],Lancet:['glazing'],Rose:['glazing'],
+  Bay:['glazing'],Lookout:['glazing','turretGlass'],Mural:['glazing'],Keep:['glazing'],Gate:['glazing'],DrumLight:['glazing'],Lancet:['glazing'],Rose:['glazing'],
   UpperPost:['postWidth'],Clerestory:['glazing','studWidth'],UpperPanel:['studWidth'],
   Post:['postWidth','postBend','timberVariation'],Brace:['studWidth','postBend','braceBend','beamBend','timberVariation'],
   Wall:['studWidth','postBend','beamBend','timberVariation'],Knee:['studWidth','postBend','beamBend','timberVariation'],
@@ -71,6 +71,7 @@ function station(kind,layer,x,y,z,turn){
 }
 function editable(r,kind){
  const keys=fields(kind)
+ if(r.stone&&(kind==='Bay'||kind==='Mural'))keys.push('turretGlass')
  return r.kind==='building'?keys.filter(k=>k==='glazing'||k==='shade'):keys
 }
 function catalogue(r,plan,ids){
@@ -80,7 +81,8 @@ function catalogue(r,plan,ids){
   if(used.has(id))throw Error('Duplicate component '+id)
   used.add(id)
   const kind=id.split('/')[0]
-  return {id,kind,layer,fields:editable(r,kind)}
+  const fields=editable(r,kind).filter(k=>k!=='turretGlass'||kind==='Lookout'||name.includes('@stacked,'))
+  return {id,kind,layer,fields}
  })
 }
 module.exports={families,settings,validate,bayId,knobs,choices,defaults,station,fields,catalogue}

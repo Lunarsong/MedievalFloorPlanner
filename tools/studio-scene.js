@@ -219,6 +219,23 @@ export async function studio(stage,onPick){
   cam.position.copy(orbit.target).addScaledVector(dir,distance)
   orbit.update();paint();return true
  }
+ // Fit the active plan's actual summit. A different tower height, an
+ // edited terrace or a leaning peak must not leave the camera behind.
+ function focusCrown(){
+  const box=new T.Box3()
+  for(const [layer,key,x,y,z,turn] of assembly.plan){
+   if(layer!=='Roof'||!/^(Cap|Zenith|Clock|Armillary|Louvre|Arcature|DrumLight)@/.test(key))continue
+   const a=turn*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
+   for(const [u,v,h] of assembly.surfaces[key].verts)
+    box.expandByPoint(world(chart.map([x+c*u-s*v,y+s*u+c*v,z+h])))
+  }
+  if(box.isEmpty())return
+  const size=box.getSize(new T.Vector3())
+  const distance=.55*size.z+.58*Math.max(size.y,size.x/cam.aspect)/Math.tan(cam.fov*Math.PI/360)
+  box.getCenter(orbit.target)
+  cam.position.copy(orbit.target).addScaledVector(new T.Vector3(.41,.081,1).normalize(),distance)
+  orbit.update();paint()
+ }
  function indicate(id){
   picked=id;mark.clear()
   if(id&&building){
@@ -490,5 +507,5 @@ export async function studio(stage,onPick){
   cam.fov=2*Math.atan(18/(lens*Math.min(1.24,cam.aspect)))*180/Math.PI
   paint()
  }
- return {build,display,frame,inspect,gridMode,bindGrid,indicate,focus,showPick:show=>{mark.visible=show;paint()},highlight,resetWalk,position:()=>mode==='fly'?{x:cam.position.x,y:cam.position.z,h:cam.position.y,yaw:look[0],pitch:look[1]}:mode==='walk'?{x:player.x,y:player.y,h:player.h,yaw:look[0],pitch:look[1]}:null}
+ return {build,display,frame,inspect,gridMode,bindGrid,indicate,focus,focusCrown,showPick:show=>{mark.visible=show;paint()},highlight,resetWalk,position:()=>mode==='fly'?{x:cam.position.x,y:cam.position.z,h:cam.position.y,yaw:look[0],pitch:look[1]}:mode==='walk'?{x:player.x,y:player.y,h:player.h,yaw:look[0],pitch:look[1]}:null}
 }

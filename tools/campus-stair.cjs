@@ -122,7 +122,7 @@ function stair(g,s,C,trim,gold,first,H=5){
  const {x0,x1,x2,w,y0,y1,y2}=s,d=(y1-y0)/steps,center=(y1+y2)/2
  // Underside follows the pitch. The two flights meet a stone half-landing.
  g.box(x1,center,half-.255,w*2,y2-y1,.255,trim)
- g.box(x1,y2-.115,0,w*2,.23,half-.25,'ebd4ae','Stone')
+ g.box(x1,y2-.115,0,w*2,.23,half-.255,'ebd4ae','Stone')
  for(const x of [x0,x1,x2]){
   g.bar([x,y2-.14,1.03],[x,y1+.087,half-.19],.165,.19,oak,wood)
   g.box(x,y1+.062,half-.305,.174,y2-y1,.158,dark,wood)
