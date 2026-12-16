@@ -221,7 +221,7 @@ function balustrade(b,p,q,o={}){
 // A pitched roof over a rectangle. `profile` is a list of [inset, height] from the eaves in.
 function hip(b,w,d,profile,mat,tint,o={}){
  const {over=.6,z=0,ribs=0,ridge=o.trim||'Gold',ridgeTint='ffffff',eave=T.trim,soffit=true,ends=1}=o
- const X=w/2+over,Y=d/2+over,rep=2/b.k,fineness=o.curve?3:1,ring=p=>{const a=max(0,X-p[0]*ends),c=max(0,Y-p[0]);return [[-a,-c],[a,-c],[a,c],[-a,c]].map(q=>[q[0],q[1],z+p[1]])}
+ const X=w/2+over,Y=d/2+over,rep=(mat==='Seam'?4:2)/b.k,fineness=o.curve?3:1,ring=p=>{const a=max(0,X-p[0]*ends),c=max(0,Y-p[0]);return [[-a,-c],[a,-c],[a,c],[-a,c]].map(q=>[q[0],q[1],z+p[1]])}
  if(fineness>1){
   // The profile's points are joined by a curve, and the slope is shaded as one.
   const src=profile,g=i=>src[clamp(i,0,src.length-1)];profile=[src[0]]
@@ -255,7 +255,7 @@ function hip(b,w,d,profile,mat,tint,o={}){
     const [i0,z0]=profile[m-1],[i1,z1]=profile[m],reach=(half-abs(x))/along
     let t=1;if(i1>reach)t=clamp((reach-i0)/(i1-i0))
     const p=[x,-deep+into*lerp(i0,i1,t),z+lerp(z0,z1,t)]
-    if(len(sub(p,prev))>.05)b.at(0,0,0,a,g=>rib(g,prev,p,tint,mat))
+    const gold=o.gilt&&i%o.gilt===0;if(len(sub(p,prev))>.05)b.at(0,0,0,a,g=>gold?rib(g,prev,p,'ffffff','Gold',2.3):rib(g,prev,p,o.ribTint||tint,mat,o.gilt?1.9:1))
     prev=p;if(t<1)break
    }
   }
@@ -265,8 +265,8 @@ function hip(b,w,d,profile,mat,tint,o={}){
   b.sweep(rectPath(-X,-Y,X,Y,e),[[-over-.1,-.12],[0,-.12],[.02,-.08],...cyma([.02,-.08],[.13,.05],2),[.13,.09],[.06,.10],[.04,.06],[-over-.1,.02]],'Trim',eave,{closed:true})
  }
 }
-function rib(g,a,c,tint,mat){
- const t=unit(sub(c,a)),s=unit(cross(t,[0,0,1])),n=cross(s,t),w=.035,h=.085
+function rib(g,a,c,tint,mat,k=1){
+ const t=unit(sub(c,a)),s=unit(cross(t,[0,0,1])),n=cross(s,t),w=.035*k,h=.085*k
  const P=(p,i,k)=>add(p,add(mul(s,i*w),mul(n,k*h)))
  g.face([P(a,1,0),P(c,1,0),P(c,.5,1),P(a,.5,1)],mat,tint);g.face([P(c,-1,0),P(a,-1,0),P(a,-.5,1),P(c,-.5,1)],mat,tint);g.face([P(a,.5,1),P(c,.5,1),P(c,-.5,1),P(a,-.5,1)],mat,tint)
 }

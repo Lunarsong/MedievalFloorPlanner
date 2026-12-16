@@ -9,7 +9,7 @@ const theme={
  gold:'f0b04a',
  bronze:'8a6234',
  iron:'3b4652',
- copper:'5cc0ae',    // Great Hall, covered walk
+ copper:'63c4a2',    // Great Hall, covered walk
  lagoon:'52b4ae',    // Meridian dome
  ember:'f09460',     // Ember Wing
  archive:'7ba2d2',   // Archive Wing

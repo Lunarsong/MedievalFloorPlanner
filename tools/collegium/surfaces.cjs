@@ -137,16 +137,15 @@ const art={
   })
  },
  async Seam(){
-  // Standing seam copper, neutral: eight trays to four metres, rain marks and old blooms down the slope.
+  // Sheets of old copper, neutral: an even bloom with soft clouds and faint rain marks down the slope, and no joints. The
+  // seams are the roof's own ribs. The metal shows alike everywhere: where it varied, the roof looked patched.
   const A=await scan('green_metal_rust',1),B=await scan('painted_plaster_wall',2)
   await tile('Seam',4,2048,(x,y)=>{
-   const u=x/4,v=y/4,X=x*2,i=floor(X),a=fract(X),d=min(a,1-a)/2,o=(i%2)*.5,lap=fract(y/2+o),lh=min(lap,1-lap)*2,tray=rnd(i,floor(y/2+o)%2,64)
-   const s=A(x+tray*3,y+tray*5),b=B(x,y),p=painterly(u,v,63),n=fbm(u,v,10,5,65)
-   const rain=noise(u+.006*noise(u,v,9,3,61),v,150,4,60)+.5*noise(u,v,330,7,62)
-   const bloom=smooth(.02,.32,n+.35*rain),seam=1-smooth(.007,.013,d),foot=exp(-(((d-.018)/.010)**2)),cut=exp(-((lh/.006)**2))
-   const oil=.0016*noise(u,v,18,9,66)
-   const k=(200+22*(tray-.5)+26*p+14*rain+14*bloom)*(1+(clamp(b.k,.7,1.2)-1)*.9)*(1+(clamp(s.k,.8,1.2)-1)*.5)+26*seam-34*foot-46*cut
-   return {rgb:[k-6*p-4*bloom,k+2,k+7*p+2*bloom],h:.016*seam-.002*cut+oil,nx:.6*s.nx+.5*b.nx,ny:.6*s.ny+.5*b.ny,rough:.40+.16*bloom+.10*rain,ao:1-.3*foot,metal:.3*(1-.6*bloom)}
+   const u=x/4,v=y/4,s=A(x,y),b=B(x,y),p=painterly(u,v,63),n=fbm(u,v,4,4,65),m=fbm(u,v,13,4,67)
+   const rain=noise(u+.006*noise(u,v,9,3,61),v,70,2,60)+.5*noise(u,v,170,3,62)
+   const bloom=smooth(-.35,.45,n+.22*rain+.3*m),oil=.003*noise(u,v,7,4,66)
+   const k=(204+12*p+9*rain+16*bloom)*(1+(clamp(b.k,.7,1.2)-1)*.35)*(1+(clamp(s.k,.8,1.2)-1)*.2)
+   return {rgb:[k-6*bloom,k+2,k+3-3*bloom],h:oil,nx:.3*s.nx+.25*b.nx,ny:.3*s.ny+.25*b.ny,rough:.46+.12*bloom+.05*rain,ao:1,metal:.12}
   })
  },
  async Wood(){
