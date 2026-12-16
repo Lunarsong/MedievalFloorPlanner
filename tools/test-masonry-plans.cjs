@@ -120,7 +120,7 @@ for(const storeyHeight of [11.5,13.2,16.6]){
  const row=d.plan.find(p=>p[1].startsWith('Rose@'))
  assert.equal(countKind(d,'Oriel'),1)
  assert.equal(countKind(d,'Rose'),1)
- assert.equal(countKind(d,'Chandelier'),countKind(d,'Banquet'))
+ assert.equal(countKind(d,'Chandelier'),countKind(d,'Assembly'))
  assert(countKind(d,'Buttress')>=4)
  assert.deepEqual(d.doors.find(e=>e.side==='S').center,row.slice(2,4))
  const nav=walk(d)
@@ -134,7 +134,8 @@ for(const storeyHeight of [11.5,13.2,16.6]){
  }
 }
 const wing=compile(paint(hall,16,5))
-assert.equal(countKind(wing,'Banquet'),4)
+assert.equal(countKind(wing,'Assembly'),4)
+assert.equal(countKind(compile({...hall,hallUse:'classic'}),'Banquet'),4)
 assert.equal(countKind(wing,'Rose'),1)
 assert.equal(countKind(compile({...hall,storeyHeight:11}),'Rose'),0)
 for(const w of [6,7,12,16,21]){

@@ -231,6 +231,7 @@
         "trim": "hewn",
         "carving": "compass",
         "cover": "royal",
+        "hallUse": "assembly",
         "vault": "star"
       }
     },

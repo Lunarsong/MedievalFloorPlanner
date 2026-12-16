@@ -103,6 +103,7 @@
   "gallery": "none",
   "portal": "plain",
   "vault": "star",
+  "hallUse": "assembly",
   "stairTurret": "inside",
   "stone": "midnight",
   "type": "hall",

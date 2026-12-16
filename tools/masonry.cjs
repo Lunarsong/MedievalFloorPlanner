@@ -1,6 +1,7 @@
 // Legacy compact recipes are seeds only. All geometry consumes solved grid
 // edges, decks and roof regions from plan.cjs, in local metres.
 const {uses,furnish}=require('./campus-rooms.cjs')
+const hallWork=require('./hall-work.cjs')
 const profile=require('./tower-profile.cjs')
 const stonework=require('./tower-work.cjs')
 const gothic=require('./gothic-work.cjs')
@@ -23,6 +24,7 @@ function resolve(input){
  const r={...profile.defaults,version:1,kind:'building',name:names[type],type,floors:fixed(type)||4,storeyHeight:type==='hall'?16.6:5,
   palette:'midnight',sweep:64,cover:'auto',trim:'auto',trimWidth:42,carving:'plain',shade:100,glazing:'auto',fortified:false,
   rooms:{},turretRooms:{},overrides:{},facing:[1,-1],phase:0,ports:[],abutments:[]}
+ if(Object.hasOwn(input,'hallUse'))r.hallUse=input.hallUse
  if(Object.hasOwn(input,"ridgeWidth"))r.ridgeWidth=input.ridgeWidth
  for(const k of Object.keys(input))check(Object.hasOwn(r,k),'Unknown building field '+k)
  Object.assign(r,input)
@@ -47,12 +49,14 @@ function toPlan(input){
  const stone=m.palette,real=stone==='ashlar'
  return {version:1,name,rows,type,stone,floors,storeyHeight,rooms,turretRooms:m.turretRooms,fortified,phase,facing,ports,abutments,
   ...Object.fromEntries(Object.keys(profile.options).map(k=>[k,m[k]])),
+  ...(Object.hasOwn(m,'hallUse')?{hallUse:m.hallUse}:{}),
   ...(m.ridgeWidth!=null?{ridgeWidth:m.ridgeWidth}:{}),cover,trim,trimWidth,carving,shade,overrides,palette:({midnight:'blue',garnet:'clay',frost:'copper',ashlar:'natural'})[stone],
   glazing:m.glazing==='auto'?(real?'clear':'amber'):m.glazing,shutters:'none',windowShape:'lancet',masonry:'dressed',
   storybook:!real,relative:true,curve:m.sweep,pitch:47,bow:real?0:26,
   gables:type==='hall'?[[x+w/2,y+d-1,'S'],[x+w/2,y,'N']]:[]}
 }
 function validatePlan(r){
+ if(Object.hasOwn(r,'hallUse'))check(typeof r.hallUse==='string'&&Object.hasOwn(hallWork.uses,r.hallUse),'Choose a hall arrangement.')
  for(const [key,choices] of Object.entries(profile.options))
   check(Object.hasOwn(choices,r[key]),'Invalid tower setting '+key)
  check(Object.hasOwn(palettes,r.stone)&&[...types,'plain'].includes(r.type),'Choose a stone finish and architectural detail.')
@@ -548,12 +552,32 @@ function fitRuns(spec,out,at,grouped){
    const v=Math.floor(-(station+at[1])/2)
    return new Set(spec.cells.filter(c=>c[1]===v).map(c=>c[0]))
   }
-  put(0,'Dais',x,y,0,0,K.dais)
+  const use=r.hallUse||'classic'
+  // Keep the transverse passage between the side entrances clear. The
+  // north end still has a route behind the plinth, even in a short room.
+  if(use==='classic')put(0,'Dais',x,y,0,0,K.dais)
+  else if(use!=='open'){
+   const end=y+D
+   const passage=spec.doors.some(d=>d.center[1]>at[1]+end-8&&Math.abs(d.center[0]-at[0]-x)<4)
+   if(passage){
+    put('Roof','SuspendedOrrery@'+H,x,end-2.5,0,0,()=>K.shape(g=>{
+     const z=H*.343,r=H*.115
+     g.band(0,0,z,.047,H-z-.08,K.gold,'Metal',8)
+     K.armillary(g,z,r)
+    }))
+   }else put(0,'Dais',x,end-4.5,0,0,K.dais)
+   put(0,'AisleRose',x,y,0,0,()=>K.shape(g=>hallWork.medallion(g,K)))
+   put('Roof','Standards@'+[R,H],x,end-1.55,0,0,()=>K.shape(g=>hallWork.standards(g,K,R,H)))
+  }
   beam(y)
   for(let j=4.5;j<=D-4;j+=4.5)for(const sign of [-1,1]){
    const station=y+sign*j
    lamps.push([x,station,3.74,'warm',38])
-   put(0,'Banquet',x,station,0,0,K.feast)
+   if(use==='classic')put(0,'Banquet',x,station,0,0,K.feast)
+   else if(use!=='open'){
+    const seats=use==='assembly'
+    put(0,seats?'Assembly':'Banquet@dining',x,station,0,0,()=>K.shape(g=>seats?hallWork.chairs(g,K):hallWork.settings(g,K)))
+   }
    beam(station,true)
   }
  }

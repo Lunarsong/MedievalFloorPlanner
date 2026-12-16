@@ -1,7 +1,9 @@
 import {names,types,toPlan} from './masonry.cjs'
-import {defaults,options as settings,supports,turretUses,turretStops} from './tower-profile.cjs'
+import {uses as hallUse} from './hall-work.cjs'
+import {defaults,options as towerSettings,supports,turretUses,turretStops} from './tower-profile.cjs'
 import {uses} from './campus-rooms.cjs'
 
+const settings={...towerSettings,hallUse}
 export const masonryPlans=Object.fromEntries(types.map(type=>[type,toPlan({type})]))
 const $=id=>document.getElementById(id)
 const options=(id,object)=>$(id).replaceChildren(...Object.entries(object).map(([id,label])=>new Option(label,id)))
@@ -79,7 +81,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('towerFort').checked=r.fortified
   $('footprint').value=r.type
   $('towerRules').hidden=!supports(r.type)
-  for(const key of Object.keys(settings))$(key).value=r[key]??defaults[key]
+  for(const key of Object.keys(settings))$(key).value=r[key]??defaults[key]??'classic'
   for(const key of ['stairTurret','gallery'])for(const opt of $(key).options){
    const side=['S','E','N','W'].indexOf(opt.value)
    opt.disabled=side>=0&&(r.ports.some(p=>p.startsWith(side+'-'))||opt.value===r[key==='gallery'?'stairTurret':'gallery'])
@@ -87,9 +89,11 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   const tower=supports(r.type)
   $('apex').parentNode.hidden=!['spire','dome'].includes(r.type)
   $('portal').parentNode.hidden=!tower&&!['gate','keep','hall'].includes(r.type)
+  $('hallUse').parentNode.hidden=r.type!=='hall'
   $('vault').parentNode.hidden=!tower&&r.type!=='hall'
   const has=kind=>data?.components.some(c=>c.kind===kind)
   const messages=[]
+  if(r.type==='hall'&&r.hallUse&&r.hallUse!=='open'&&!has('Dais')&&!has('SuspendedOrrery'))messages.push('Furnishing needs a single storey at least 10 m high with a clear 18 × 20 m floor.')
   const lookouts=data?.levels[0].core?.lookouts||[]
   $('turretGlass').parentNode.hidden=!lookouts.length
   $('lookoutViews').hidden=!lookouts.length

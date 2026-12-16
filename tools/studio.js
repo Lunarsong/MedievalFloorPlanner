@@ -86,7 +86,8 @@ function openingPlan(){
  if(['Moonwatch','ReadingNook','HerbRoom','StarChart'].includes(detail))return moonwatch
  if(['Starspire','SouthGallery','StarVault','CarvedGate','TurretRoom','TurretArch','TurretCrown','NorthStep','NorthJoin','NorthWeb'].includes(detail))return starspire
  if(['GalleryLight','GalleryRail','GalleryHearth'].includes(detail))return starfall
- if(detail==='HighVault')return concertHall
+ if(detail==='DiningHall')return refectory
+ if(['HighVault','AssemblyHall'].includes(detail))return concertHall
  if(detail==='Beacon')return beacon
  if(['Sentinel','GreatLight','StairCourt'].includes(detail))return sentinel
  if(detail==='Westwatch')return westwatch

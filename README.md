@@ -34,6 +34,7 @@ Open **Twin Lodges** (`Plan.html#twinlodges`) or paint detached patches. **Inspe
 
 Open **Academy.html** and choose **Approach**. Follow the six arches to Dawn Gate. The smaller gabled hall on the left and the vaulted Refectory on the right use the same floor plan rules. Select either one and choose **Edit building**.
 
+- **Hall arrangement** — In **Floor plan → Stonework**, choose Dining hall, Assembly seating, Central orrery or Open floor. Furnishing follows the largest clear rectangle at least 18 × 20 m in a single-storey hall 10 m high or taller. Dining and Assembly leave the cross aisle open. A north doorway makes the orrery hang from the roof.
 - **Roof proportions** — Open **Style → Ridges**. Choose **All roofs**, a roof or a single ridge under **Apply to**. On a branched roof, click a line on the diagram to select it. Try **Great timber** and **112 cm** on the Refectory. **Ridge width** accepts 18–180 cm, independently of **Cap width** on the smaller trim. **Inherit** clears the local finish and width. **Use cap width** restores the building’s original sizing rule.
 - **Gothic fronts** — In **Floor plan**, set **Entrance** to **Carved Gothic**. Give a tall hall a clear gabled entrance at least 16 m wide for the rose and projecting stonework. On an unfortified gate, leave the automatic south entrance unlinked and use two 5 m storeys with a clear 12–24 m frontage. The flanking pinnacles are decorative. The arch remains open for walking.
 - **Domes** — Try **Astrology**. Change **Tower outline**, **Roof peak** and pitch to reshape the drum and ribbed copper roof.
@@ -51,6 +52,7 @@ Append a suffix to the address of Plan.html to open a specific view.
 | `#moonwatch` | Three turrets with six furnished rooms |
 | `?walk=lookout:0:1#moonwatch` | First floor of the southwest turret |
 | `?detail=ReadingNook`, `?detail=HerbRoom` or `?detail=StarChart` | Inspect individual fittings |
+| `?detail=DiningHall` or `?detail=AssemblyHall` | Asterfell’s Refectory and the Concert Hall in Vesper Court |
 | `?detail=NorthStep`, `?detail=NorthJoin` or `?detail=NorthWeb` | Starspire’s threshold, capital and vault springing |
 | `#starspire` | Editable tower study |
 | `?walk=lookout:2#starspire` | Start on foot in Starspire’s north turret, facing the entrance to the tower |
@@ -80,6 +82,7 @@ Append a suffix to the address of Plan.html to open a specific view.
 ```sh
 npm test
 npm run check:browser
+node tools/test-plots-editor.cjs
 node tools/test-ridge-editor.cjs
 node tools/compile.cjs examples/buildings/Starspire.json --check
 node tools/compile.cjs examples/buildings/Starspire.json output/Starspire.glb

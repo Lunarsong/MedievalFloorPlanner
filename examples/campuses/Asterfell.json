@@ -73,6 +73,7 @@
         "portal": "carved",
         "vault": "star",
         "stairTurret": "inside",
+        "hallUse": "dining",
         "ridgeWidth": 112,
         "cover": "royal",
         "trim": "hewn",

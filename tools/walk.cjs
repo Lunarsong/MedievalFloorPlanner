@@ -55,8 +55,8 @@ function walk(doc){
   })
  const radius=.235,roofs=new Map()
  // Locate obstacles from the same placements in the standalone and site walk.
- const furniture=doc.plan.filter((_,i)=>['Banquet','Dais'].includes(doc.components?.[i]?.kind))
-  .map(([,key,x,y],i)=>({x,y:-y,dais:key.startsWith('Dais')}))
+ const furniture=doc.plan.filter((_,i)=>['Banquet','Dais','Assembly'].includes(doc.components?.[i]?.kind))
+  .map(([,key,x,y])=>({x,y:-y,dais:key.startsWith('Dais'),chairs:key.startsWith('Assembly')}))
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
  const key=(x,y)=>Math.floor(x)+':'+Math.floor(y)
  for(const [name,m] of Object.entries(doc.surfaces)){
@@ -120,6 +120,10 @@ function walk(doc){
   if(z===null||x< -4||y< -4||x>2*recipe.rows[0].length+4||y>2*recipe.rows.length+4)return false
   if(z<2)for(const seat of furniture){
    const a=Math.abs(x-seat.x),b=Math.abs(y-seat.y)
+   if(seat.chairs){
+    if(require('./hall-work.cjs').obstructed(a,b,radius))return false
+    continue
+   }
    if(seat.dais?Math.hypot(a,b)<1.21+radius:b<2.18+radius&&
     (Math.abs(a-4.18)<.815+radius||Math.abs(a-5.53)<.22+radius||Math.abs(a-2.86)<.22+radius))return false
   }

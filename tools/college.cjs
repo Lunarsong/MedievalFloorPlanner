@@ -1040,7 +1040,7 @@ function kit(recipe,localGlass=()=>null){
    if(!real&&i%3===0)g.drum(x,y,.41+h,.134,.061,.17,i%2?'e5ae48':'ca5543',paint,5)
   }
  })
- return {shape,C,trim,gold,lanternTower,keepWall,keepCap,bartizan,drumBay,drumCap,watch,zenith,dial,swallow,beacon,path,towerWall,crown,gateWall,gateTop,passage,run,runRoof,facade,rib,feast,chandelier,dais,island,causeway,garden,
+ return {shape,C,trim,gold,armillary,lanternTower,keepWall,keepCap,bartizan,drumBay,drumCap,watch,zenith,dial,swallow,beacon,path,towerWall,crown,gateWall,gateTop,passage,run,runRoof,facade,rib,feast,chandelier,dais,island,causeway,garden,
   slab:(w,d)=>shape(g=>{g.box(0,0,-.31,w,d,.31,'ffeacc','Flags')}),
   standard:()=>shape(g=>g.banner(0,-.284,0,2.61,6.53))}
 }
