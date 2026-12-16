@@ -1,7 +1,10 @@
+import {plots,solvePlots,preview} from './plots.cjs'
+import {siteFromPlots} from './campus.cjs'
 import modules from '../models/local-meshes.json'
 import {turns} from './campus-stair.cjs'
 import {masonryPlans,masonryControls} from './studio-masonry.js'
 import {toPlan} from './masonry.cjs'
+import twins from '../examples/drawings/TwinLodges.json'
 import refectory from '../examples/buildings/Refectory.json'
 import astrology from '../examples/buildings/Astrology.json'
 import dawngate from '../examples/buildings/Dawngate.json'
@@ -50,7 +53,7 @@ for(const el of all('[data-icon]')){
  const size=el.dataset.tool?20:16
  el.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24"><path d="'+icons[el.dataset.icon]+'"/></svg>')
 }
-const clone=structuredClone,templates=[hall,lodge,inn,court,mercer,rowan,crescent,sunlark,tudor,acorn,starfall,lantern,meridian,bellfoundry,vesper,...Object.values(masonryPlans),refectory,concertHall,belfry,beacon,starspire,sentinel,westwatch,northwatch,moonwatch,dawngate,warden,astrology,zenith],previous=[],next=[]
+const clone=structuredClone,templates=[hall,lodge,inn,court,mercer,rowan,crescent,sunlark,tudor,acorn,starfall,lantern,meridian,bellfoundry,vesper,twins,...Object.values(masonryPlans),refectory,concertHall,belfry,beacon,starspire,sentinel,westwatch,northwatch,moonwatch,dawngate,warden,astrology,zenith],previous=[],next=[]
 const blank=()=>({...solve({rows:['#']}).recipe,name:'New house',rows:Array(10).fill('..........')})
 const pad=(rows,n)=>Array.from({length:n},(_,i)=>(rows[i]||'').slice(0,n).padEnd(n,'.'))
 const normalise=r=>r.kind==='building'?normalise(toPlan(clone(r))):({...blank(),...families[r.family],...(r.stone?{turretLevels:'single',turretRooms:{}}:{}),...clone(r),rows:pad(r.rows,Math.max(10,r.rows.length,r.rows[0].length))})
@@ -63,7 +66,7 @@ $('size').onchange=()=>{
  }
  edit(()=>r.rows=pad(r.rows,n),true)
 }
-const plans={...masonryPlans,moonwatch,starspire,sentinel,westwatch,northwatch,belfry,beacon,refectory,dawngate,warden,astrology,zenith,concerthall:concertHall,greathall:masonryPlans.hall,vesper,bellfoundry,mercer,starfall,lantern,meridian,sunlark,acorn,tudor,rowan,crescent,inn,hall,court,lodge}
+const plans={...masonryPlans,twinlodges:twins,moonwatch,starspire,sentinel,westwatch,northwatch,belfry,beacon,refectory,dawngate,warden,astrology,zenith,concerthall:concertHall,greathall:masonryPlans.hall,vesper,bellfoundry,mercer,starfall,lantern,meridian,sunlark,acorn,tudor,rowan,crescent,inn,hall,court,lodge}
 const shortcut=location.hash.slice(1)
 const detail=new URLSearchParams(location.search).get('detail')
 const linked=shortcut.startsWith('design=')&&window.opener
@@ -101,6 +104,7 @@ function openingPlan(){
 }
 const study=new URLSearchParams(location.search).get('study')
 const startPlan=variant(openingPlan(),detail,study)
+let buildings=[],activeCell=null,drawing
 let activeBridge=0,selectedFace='',zone='',r=normalise(startPlan),brush='#',cap='gable',data,view,tool='build',bay='door',direction='N',drag,hover,timer,rangeStart,raf,loading=true
 const display={pom:true,painting:false,mode:'orbit',level:0,roof:true,street:true,night:false,seams:false,flues:false,location:'entry',doors:false,window:0,open:new Set()}
 const states={showRoof:'roof',street:'street',night:'night',flues:'flues',seams:'seams',doors:'doors'}
@@ -149,15 +153,24 @@ for(const [label,isMasonry] of [['Timber plans',false],['Masonry plans',true]]){
 $('preset').prepend(new Option('Custom plan',''))
 $('preset').options[0].disabled=true
 const syncMasonry=masonryControls(()=>({r,data}),display,edit,presentation,startWalk,resizeFloors,note)
-$('placeDesign').hidden=!!linked
+function focusBuilding(i){
+ activeCell=buildings[i].cells[0]
+ chosenId='';selectedFace='';zone='';display.location='entry';display.window=0
+ $('ridgeTarget').value=''
+ refresh(true)
+}
+$('lotSelect').onchange=e=>focusBuilding(+e.target.value)
 $('placeDesign').onclick=()=>{
- if(data)window.open('Academy.html#place='+encodeURIComponent(JSON.stringify(data.recipe)),'_blank')
- else note('Finish the floor plan before placing it.')
+ if(!data)return note('Finish the floor plan before placing it.')
+ try{
+  const {site,adjusted}=buildings.length>1?siteFromPlots(buildings):{site:data.recipe}
+  window.open('Academy.html'+(adjusted?'?spaced=1':'')+'#place='+encodeURIComponent(JSON.stringify(site)),'_blank')
+ }catch(e){note(e.message)}
 }
 $('returnDesign').hidden=!linked
 $('returnDesign').onclick=()=>{
  if(!window.opener||window.opener.closed)return note('The layout tab is closed. Save this recipe to import it later.')
- if(data)window.opener.postMessage({action:'placeDesign',design:data.recipe},location.protocol==='file:'?'*':location.origin)
+ if(data&&buildings.length===1)window.opener.postMessage({action:'placeDesign',design:data.recipe},location.protocol==='file:'?'*':location.origin)
 }
 addEventListener('message',e=>{
  if(linked&&e.source===window.opener&&e.data?.action==='placed')note(e.data.message)
@@ -167,7 +180,7 @@ function load(p){
  if(!!p.stone!==!!r.stone)page(false)
  display.painting=false
  const old=clone(r)
- activeBridge=0;chosenId='';$('ridgeTarget').value='';view?.indicate('');selectedFace='';zone='';display.location='entry';display.flues=false;r=normalise(p);remember(old);brush='#';display.level=0;display.window=0;display.open.clear();display.mode='orbit';display.doors=false;display.roof=true;tool='build';refresh(true)
+ activeCell=null;activeBridge=0;chosenId='';$('ridgeTarget').value='';view?.indicate('');selectedFace='';zone='';display.location='entry';display.flues=false;r=normalise(p);remember(old);brush='#';display.level=0;display.window=0;display.open.clear();display.mode='orbit';display.doors=false;display.roof=true;tool='build';refresh(true)
 }
 $('preset').onchange=e=>load(templates[Number(e.target.value)])
 let chosenId='',inspecting=false
@@ -190,6 +203,11 @@ function page(detail){
  pieceControls()
 }
 function pick(id){
+ const lot=/^(\d+):(.+)$/.exec(id)
+ if(lot&&buildings[+lot[1]]){
+  focusBuilding(+lot[1])
+  id=lot[2]
+ }
  if(id&&!data?.components.some(c=>c.id===id))throw Error('Unknown component '+id)
  chosenId=id
  page('piece')
@@ -403,7 +421,7 @@ for(const b of all('[data-shape]'))b.onclick=()=>{
  if(!d)return
  const styles=r.doorStyles.filter(t=>t.slice(0,3).join('/')!==entryKey(d))
  styles.push([d.x,d.y,d.side,b.dataset.shape])
- try{solve({...r,doorStyles:styles})}catch(e){return note(e.message)}
+ try{solvePlots({...r,doorStyles:styles})}catch(e){return note(e.message)}
  edit(()=>r.doorStyles=styles)
 }
 function styleControls(){
@@ -425,11 +443,11 @@ function styleControls(){
 function trimEntrances(p){
  if(!p.doorStyles.length)return
  let base
- try{base=solve({...p,doorStyles:[]})}catch{return}
+ try{base=solvePlots({...p,doorStyles:[]}).buildings.flatMap(b=>b.doors)}catch{return}
  const keep=[]
  for(const t of p.doorStyles){
-  if(!base.doors.some(d=>entryKey(d)===t.slice(0,3).join('/')))continue
-  try{solve({...p,doorStyles:[...keep,t]});keep.push(t)}
+  if(!base.some(d=>entryKey(d)===t.slice(0,3).join('/')))continue
+  try{solvePlots({...p,doorStyles:[...keep,t]});keep.push(t)}
   catch{note('The second bay is occupied. Restored the arched entrance.')}
  }
  p.doorStyles=keep
@@ -748,7 +766,21 @@ function refresh(frame=false){
  for(const b of all('[data-f]'))select(b,Number(b.dataset.f)===r.floors)
  let problem=''
  trimEntrances(r)
- try{data=compile(r)}catch(e){data=null;problem=e.message}
+ try{
+  buildings=plots(r).buildings
+  data=buildings.find(b=>activeCell&&has(b.recipe.rows,...activeCell))||buildings[0]
+  activeCell=data.cells[0]
+  drawing=preview(buildings,data)
+ }catch(e){data=null;drawing=null;buildings=[];problem=e.message}
+ const multi=buildings.length>1
+ $('lotPanel').hidden=!multi
+ $('placeDesign').hidden=!!linked&&!multi
+ $('placeDesign').textContent=multi?'Open '+buildings.length+' buildings in Layout ↗':'Place in a new layout ↗'
+ $('returnDesign').hidden=!linked||multi
+ if(multi){
+  $('lotSelect').replaceChildren(...buildings.map((b,i)=>new Option('Building '+(i+1)+' · '+b.cells.length*4+' m²',i)))
+  $('lotSelect').value=buildings.indexOf(data)
+ }
  syncMasonry(data);styleControls();pieceControls()
  const truss=data?.roofs.filter(framed).sort((a,b)=>b.profile.frames.length-a.profile.frames.length||b.cells.length-a.cells.length)[0]
  $('gableTools').hidden=!truss||inspecting
@@ -770,8 +802,8 @@ function refresh(frame=false){
   for(const stop of turretStops(data))$('location').add(new Option('Turret '+stop.label,'lookout:'+stop.id))
   if(data.levels[0].core?.gallery)$('location').add(new Option('Upper gallery','gallery'))
   if(data.components.some(c=>c.kind==='Vault'))$('location').add(new Option('Beneath the vault','vault'))
-  if(data.wells?.[0]?.turret)for(let f=0;f<r.floors;f++)$('location').add(new Option('Stair turret · '+floorNames[f],'turret:'+f))
-  r.bridges.forEach((b,i)=>{
+  if(data.wells?.[0]?.turret)for(let f=0;f<data.recipe.floors;f++)$('location').add(new Option('Stair turret · '+floorNames[f],'turret:'+f))
+  data.recipe.bridges.forEach((b,i)=>{
    $('location').add(new Option('Under bridge '+(i+1),'under:'+i))
    $('location').add(new Option('Across bridge '+(i+1),'over:'+i))
   })
@@ -790,11 +822,11 @@ function refresh(frame=false){
  $('crook').textContent=params.wonk+'%';$('over').textContent=r.jetty+' cm'
  $('angle').textContent=params.pitch+'°';$('sweep').textContent=params.curve+unit
  showTools()
- const cells=data?.cells||trace(mask(r,0)).cells
- const area=data?.wells?.length?data.decks.filter(d=>d.floor===0).reduce((total,d)=>total+deckArea(d),0):4*cells.length
+ const cells=data?buildings.flatMap(b=>b.cells):trace(mask(r,0)).cells
+ const area=!multi&&data?.wells?.length?data.decks.filter(d=>d.floor===0).reduce((total,d)=>total+deckArea(d),0):4*cells.length
  $('area').textContent=cells.length+' squares  ·  '+Math.round(area)+' m² footprint'
  $('stage').classList.toggle('invalid',!data)
- $('returnDesign').disabled=!data
+ $('returnDesign').disabled=!data||multi
  $('export').disabled=!data||!view
  $('message').hidden=!!data&&!loading
  if(!data){
@@ -805,11 +837,12 @@ function refresh(frame=false){
   $('message').replaceChildren(strong,document.createTextNode(problem))
  }else{
   if(!view)$('message').textContent='Preparing timber and slate…'
-  const n=data.plan.reduce((sum,p)=>sum+(data.surfaces[p[1]]?.faces.length??modules[p[1]].faces.length),0)
+  const n=drawing.plan.reduce((sum,p)=>sum+(drawing.surfaces[p[1]]?.faces.length??modules[p[1]].faces.length),0)
   const count=data.folds.filter(f=>f.type==='valley'&&f.outer).length
   $('counts').textContent=r.floors+(r.floors===1?' storey':' storeys')+(r.loft?' + loft':'')+'   ·   '+(data.wells?.length?Math.round(data.decks.reduce((n,d)=>n+deckArea(d),0)):4*data.plan.filter(p=>p[1].startsWith('PlankFloor')||/^Chimney[0-9]+_Floor/.test(p[1])).length)+' m² floor panels   ·   '+count+(count===1?' valley':' valleys')+(r.hearths.length?'  ·  '+r.hearths.length+(r.hearths.length===1?' hearth':' hearths'):'')
-  $('foot').textContent=data.plan.length+' placements  /  '+n.toLocaleString('en-GB')+' triangles'+(data.shutterStops?.length?'  /  '+data.shutterStops.length+' shutter stops':'')
-  view?.build(data,frame)
+  if(multi)$('counts').textContent=buildings.length+' buildings · '+Math.round(area)+' m² footprint · Inspecting building '+(buildings.indexOf(data)+1)
+  $('foot').textContent=drawing.plan.length+' placements  /  '+n.toLocaleString('en-GB')+' triangles'+(data.shutterStops?.length?'  /  '+data.shutterStops.length+' shutter stops':'')
+  view?.build(data,frame,drawing)
  }
  if(inspecting)view?.indicate(chosenId)
  presentation(frame);draw()
@@ -837,7 +870,7 @@ function draw(){
  }
  for(const [x,y] of trace(r.rows).cells){
   const h=heightAt(r,x,y)
-  const fill=zone&&data?.roofs.some(q=>(q.anchor||q.cells[0]).join()===zone&&q.cells.some(p=>p[0]===x&&p[1]===y))?'#a9c7d2':!has(rows,x,y)?'#e7e6db':h===r.floors?'#ccdacb':h===1?'#edd1a4':'#becfdd'
+  const fill=buildings.length>1&&!has(data.recipe.rows,x,y)?'#d8d8cc':zone&&data?.roofs.some(q=>(q.anchor||q.cells[0]).join()===zone&&q.cells.some(p=>p[0]===x&&p[1]===y))?'#a9c7d2':!has(rows,x,y)?'#e7e6db':h===r.floors?'#ccdacb':h===1?'#edd1a4':'#becfdd'
   svg+='<rect x="'+x*32+'" y="'+y*32+'" width="32" height="32" fill="'+fill+'"/>'
   if(whole&&h!==r.floors)svg+='<text x="'+(x*32+16)+'" y="'+(y*32+19)+'" text-anchor="middle" fill="#875d37" font-family="system-ui" font-size="10">'+h+'</text>'
  }
@@ -852,7 +885,7 @@ function draw(){
  }
  r.bridges.forEach(drawSpan)
  if(drag?.bridge)drawSpan(bridgeFrom(drag.start,drag.last),-2)
- for(const {a,b,kind,skip,style,portal,joint} of data?.wall.filter(w=>w.f===(whole?0:floor))||trace(rows).edges){
+ for(const {a,b,kind,skip,style,portal,joint} of data?buildings.flatMap(b=>b.wall.filter(w=>w.f===(whole?0:floor))):trace(rows).edges){
   if(skip)continue
   const x=a[0]*16,y=-a[1]*16,rot=Math.atan2(a[1]-b[1],b[0]-a[0])*180/Math.PI
   svg+='<g transform="translate('+x+' '+y+') rotate('+rot+')"><path d="M0 0H32" stroke="#284d42" stroke-width="3.8"/>'
@@ -864,7 +897,7 @@ function draw(){
   if(kind==='brace')svg+='<path d="M9 -4L16 -1L23 -4" stroke="#476356" stroke-width="1.45" fill="none"/>'
   svg+='<rect width="5" height="5" x="-2.5" y="-2.5" fill="#1e3b32"/></g>'
  }
- for(const roof of data?.roofs||[])for(const e of roof.edges.filter(e=>e.gable)){
+ for(const roof of buildings.flatMap(b=>b.roofs))for(const e of roof.edges.filter(e=>e.gable)){
   svg+='<path d="M'+e.a[0]*16+' '+(-e.a[1]*16)+' L'+e.b[0]*16+' '+(-e.b[1]*16)+'" stroke="#a34025" stroke-width="4"/>'
  }
  if(data?.wells?.length){
@@ -893,11 +926,11 @@ function draw(){
   const [u,v]=dirs[s]
   svg+='<g transform="translate('+(x*32+16+u*32)+' '+(y*32+16+v*32)+')"><path d="M-12 -5L-5 -12H5L12 -5V5L5 12H-5L-12 5Z" fill="#dcc692" stroke="#855422" stroke-width="2"/><circle r="3" fill="#855422"/></g>'
  }
- for(const {x,y,side,fires} of data?.stacks||[]){
+ for(const {x,y,side,fires} of buildings.flatMap(b=>b.stacks)){
   const [u,v]=dirs[side]
   svg+='<g transform="translate('+(x*32+16+u*7)+' '+(y*32+16+v*7)+')"><rect x="-9" y="-8" width="18" height="16" rx="2" fill="#783526"/><path d="M0 -6Q-9 4 0 6Q8 6 4 -1L2 2Z" fill="'+(fires.includes(floor)?'#ffbf54':'#c0a797')+'"/></g>'
  }
- for(const {x,y,s} of data?.flights||[]){
+ for(const {x,y,s} of buildings.flatMap(b=>b.flights)){
   svg+='<g transform="translate('+(32*x+16)+' '+(32*y+16)+') rotate('+({N:0,S:180,E:90,W:-90})[s]+')"><rect x="-11" y="-46" width="22" height="60" stroke="#5c7566" fill="#f6eedb"/>'
   for(let i=-40;i<14;i+=6)svg+='<path d="M-11 '+i+'h22" stroke="#93a396"/>'
   const path=turns(r.storeyHeight)?'M-6 9V-37H6V9M2 2L6 9L10 2':'M0 9V-40M-5 -32L0 -40L5 -32'
@@ -1038,7 +1071,7 @@ function applyCell({x,y,side}){
   if(bay!=='auto')trial.bays.push([f,x,y,s,bay])
  }
  trimEntrances(trial)
- try{compile(trial)}catch(err){if(data)return note(err.message)}
+ try{plots(trial)}catch(err){if(data)return note(err.message)}
  edit(()=>r=trial)
 }
 function startStroke(e,cell){
@@ -1095,7 +1128,7 @@ $('file').onchange=async e=>{
 }
 for(const k of ['apply','save'])$(k).onclick=async()=>{
  try{
-  const input=JSON.parse($('source').value),spec=compile(input)
+  const input=JSON.parse($('source').value),spec=plots(input)
   if(k==='save'){await download(spec.recipe.name,spec.recipe,'json',spec);$('result').textContent='Recipe saved.';return}
   load(spec.recipe);$('recipe').close()
  }catch(e){$('result').textContent=e.message}
@@ -1103,13 +1136,13 @@ for(const k of ['apply','save'])$(k).onclick=async()=>{
 $('export').onclick=async()=>{
  if(!data)return
  $('export').disabled=true
- try{await download(r.name,r,'glb',data);note('Exported the complete building.')}
+ try{await download(r.name,r,'glb',drawing);note(buildings.length>1?'Exported all buildings.':'Exported the complete building.')}
  catch(err){note(err.message)}
  finally{$('export').disabled=!data}
 }
 window.MedievalFloorPlanner=window.Alderwick=Object.freeze({
- compile,inspectDormer,select:pick,patch,selection:()=>chosenId||null,walk:startWalk,position:()=>view?.position(),read:()=>clone(r),
- apply:input=>{const p=compile(input);load(p.recipe);return clone(r)}
+ compile,plots,inspectDormer,select:pick,patch,selection:()=>chosenId||null,walk:startWalk,position:()=>view?.position(),read:()=>clone(r),
+ apply:input=>{const p=plots(input);load(p.recipe);return clone(r)}
 })
 refresh(true)
 studio($('stage'),pick).then(scene=>{loading=false;view=scene

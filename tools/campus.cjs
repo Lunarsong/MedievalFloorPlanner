@@ -56,6 +56,45 @@ function replaceDesign(site,id,design){
  if(plan.stone)r.nodes[i].rooms=plan.rooms||{}
  return r
 }
+// Transfer a painted drawing as editable plans, preserving its centre offsets
+// wherever the site grid and the clearance used by Layout permit them.
+function siteFromPlots(buildings){
+ const {name,stone}=buildings[0].recipe
+ const site={version:1,kind:'campus',name,palette:stone||'midnight',sweep:60,gardens:false,approach:0,nodes:[],links:[]}
+ const profiles=buildings.map(b=>plot(b.recipe))
+ const placed=[]
+ let adjusted=false
+ for(const [i,b] of buildings.entries()){
+  const id='Building'+(i+1),plan={...b.recipe,name:name.slice(0,51)+' '+(i+1)}
+  delete plan.ports;delete plan.abutments
+  const ids=new Set([...b.components.map(c=>c.id),...b.folds.map(f=>f.ridgeId)])
+  plan.overrides=Object.fromEntries(Object.entries(plan.overrides).filter(([key])=>ids.has(key)))
+  const target=profiles[i].offset.map((v,k)=>profiles[0].offset[k]-v)
+  const snap=target.map(v=>2*Math.round(v/2))
+  const block={...profiles[i],at:snap}
+  // Search the closest free grid position. Prefer the original row or
+  // column when moving a close neighbour to make room for roofs and links.
+  const fits=()=>placed.every(o=>!overlaps(o,block,3))
+  for(let d=2;!fits()&&d<=240;d+=2){
+   const candidates=[]
+   for(let dx=-d;dx<=d;dx+=2)for(const dy of [d-Math.abs(dx),Math.abs(dx)-d]){
+    const at=[snap[0]+dx,snap[1]+dy]
+    if(at.every(v=>Math.abs(v)<=200))candidates.push(at)
+   }
+   candidates.sort((a,b)=>b[0]*target[0]+b[1]*target[1]-a[0]*target[0]-a[1]*target[1])
+   for(block.at of candidates)if(fits())break
+  }
+  check(fits(),'Leave more space around '+id+'.')
+  const at=block.at
+  if(at.some((v,k)=>Math.abs(v-target[k])>.001))adjusted=true
+  placed.push(block)
+  const node={id,at,plan,type:plan.stone&&plan.type!=='plain'?plan.type:'plan',levels:plan.floors}
+  if(plan.stone)node.rooms=plan.rooms
+  site.nodes.push(node)
+ }
+ layout(site)
+ return {site,adjusted}
+}
 function layout(input){
  check(input?.kind==='campus'&&input.version===1,'Expected a version 1 campus recipe.')
  const recipe=JSON.parse(JSON.stringify(input))
@@ -248,4 +287,4 @@ function compileCampus(input){
  Object.defineProperty(doc,'sites',{value:blocks.map(({id,half,extent,delta})=>({id,half,extent,delta}))})
  return doc
 }
-module.exports={compileCampus,layout,types,ways,size,replaceDesign}
+module.exports={compileCampus,layout,types,ways,size,replaceDesign,siteFromPlots}

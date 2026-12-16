@@ -22,6 +22,14 @@ Open **Plan.html** in a desktop browser with WebGL 2. Keep **Academy.html** besi
 
 Use **Walk** to follow floors and stairs or **Fly** to inspect joints. Drag to look, use WASD to move and press Escape to return to orbit. In Fly mode, Q and E change altitude.
 
+### Separate buildings
+
+Open **Twin Lodges** (`Plan.html#twinlodges`) or paint detached patches. **Inspect & walk** chooses the building for walking and detail edits. Global style controls apply to the drawing. **Recipe** and **Export GLB** include all the buildings.
+
+- Use **Bridge** on the original grid to create a single building with an upper passage. In Twin Lodges, drag east across columns 5–8 along row 4. Remove the span to separate the lodges.
+- Use **Open 2 buildings in Layout** for independent plans. Select the first building, choose **Connect**, pick **Paved walk** or **Skybridge**, then click the second building. Layout moves buildings when needed for grid alignment and roof clearance. Save the Layout recipe to keep independent edits and links.
+- Each multi-storey footprint needs room for stairs. For a small detached shed, set the paint height to 1. Node tools can use `plots(input)` in [plots.cjs](tools/plots.cjs) to obtain the individual compiled buildings from one drawing.
+
 ### Shaping Asterfell
 
 Open **Academy.html** and choose **Approach**. Follow the six arches to Dawn Gate. The smaller gabled hall on the left and the vaulted Refectory on the right use the same floor plan rules. Select either one and choose **Edit building**.

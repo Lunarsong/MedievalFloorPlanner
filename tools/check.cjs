@@ -2,7 +2,7 @@
 const {spawnSync}=require('node:child_process')
 const {join}=require('node:path')
 const suites=[
- 'plan','components','craft','bridges','details','hearth','join','polish',
+ 'plan','plots','components','craft','bridges','details','hearth','join','polish',
  'framing','roof-finish','masonry-plans','towers','stairs','gothic','lookouts','depth','unified','campus','academy'
 ]
 for(const name of suites){

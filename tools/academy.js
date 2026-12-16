@@ -165,7 +165,14 @@ $('planFile').onchange=async e=>{
   tool='add';hint('Click a free site to place '+(p.name||'the building')+'.')
  }catch(e){hint(e.message)}
 }
+$('newKind').replaceChildren(new Option('Automatic',''),...ways.map(k=>new Option(names[k],k)))
+$('newKind').onchange=()=>{
+ const kind=$('newKind').value
+ $('newHeight').hidden=!['bridge','wing'].includes(kind)
+ $('newHeight').firstElementChild.textContent=kind==='bridge'?'Level':'Storeys'
+}
 function hint(msg=''){
+ $('linkOptions').hidden=tool!=='link'
  $('note').textContent=msg||(tool==='add'?'Click open ground to place a tower. Esc cancels.':tool==='link'?'Choose a second building in the same row or column.':'Drag a building to move its connected row or column. Select a line to edit the crossing.')
  $('note').classList.toggle('error',!!msg)
  for(const id of ['link','add'])$(id).classList.toggle('on',tool===id)
@@ -221,7 +228,9 @@ map.onpointerdown=e=>{
   if(id===selected)return pick(id)
   const r=copy(recipe)
   const grid=r.nodes.some(n=>[selected,id].includes(n.id)&&n.type==='plan')
-  r.links.push({from:selected,to:id,type:grid?'path':'arcade',levels:1})
+  const type=$('newKind').value||(grid?'path':'arcade')
+  const levels=$('newHeight').hidden?1:+$('newLevel').value
+  r.links.push({from:selected,to:id,type,levels})
   return change(r,r.links.length-1)
  }
  if(id){
@@ -509,10 +518,12 @@ async function start(){
  await prepare();resize()
  let input=presets[preset]
  if(location.hash.startsWith('#place=')){
-  input=replaceDesign(presets.blank,'Heart',JSON.parse(decodeURIComponent(location.hash.slice(7))))
+  const placed=JSON.parse(decodeURIComponent(location.hash.slice(7)))
+  input=placed.kind==='campus'?placed:replaceDesign(presets.blank,'Heart',placed)
   preset=null
  }
  show(compileCampus(input),null,true)
+ if(new URLSearchParams(location.search).has('spaced'))$('note').textContent='Spacing adjusted to the 2 m grid and roof clearances. Drag to reposition, or select a building and choose Connect.'
  $('load').remove();$('export').disabled=false
  window.MedievalFloorLayout=window.AlderwickCampus={
   read:()=>copy(recipe),design:id=>copy(layout(recipe).blocks.find(b=>b.id===id)?.design),compile:compileCampus,apply:r=>change(r,null,true,null,true),

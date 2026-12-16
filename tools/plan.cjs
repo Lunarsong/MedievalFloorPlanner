@@ -47,6 +47,16 @@ function connect(cells,allow,found=new Set()){
  }
  return found.size
 }
+function regions(rows,cells=trace(rows).cells){
+ const groups=[],seen=new Set()
+ for(const cell of cells)if(!seen.has(key(...cell))){
+  const part=new Set()
+  connect([cell],(x,y,s,u,v)=>has(rows,u,v),part)
+  for(const k of part)seen.add(k)
+  groups.push(cells.filter(p=>part.has(key(...p))))
+ }
+ return groups
+}
 function run(edges,e){
  const line=edges.filter(p=>!p.attach&&p.side===e.side&&('NS'.includes(e.side)?p.y===e.y:p.x===e.x))
  const t=p=>'NS'.includes(e.side)?p.x:p.y
@@ -67,7 +77,7 @@ function canLight(r,[x,y,s]){
  }
  return true
 }
-function solve(input){
+function prepare(input){
  if(input?.kind==='building')input=require('./masonry.cjs').toPlan(input)
  expect(input&&typeof input==='object'&&!Array.isArray(input),'Use a plan object.')
  const recipe={family:'village',version:1,name:'My house',rows:null,storeyHeight:3,floors:1,pitch:48,curve:20,bow:0,bias:0,wonk:0,jetty:0,jetties:[],bridges:[],bend:0,bendAxis:'X',relative:false,front:'S',loft:false,bays:[],stair:'auto',dormers:[],gables:[],hearths:[],turrets:[],roofStyles:[],
@@ -101,18 +111,17 @@ function solve(input){
  expect(typeof recipe.skirting==='boolean'&&typeof recipe.storybook==='boolean','Use true or false for skirting and storybook.')
  expect(Array.isArray(recipe.doorStyles),'Use a list for doorStyles.')
  recipe.bridges=normalize(recipe,rawHeight)
+ return recipe
+}
+function solve(input){
+ const recipe=prepare(input)
+ const {rows,floors,bays,stair,dormers,gables,loft,front,jetty,hearths,turrets,roofStyles}=recipe
  const levels=[],roofs=[],lights=[],custom=new Map(),inner=[],doors=[],wall=[]
  for(let f=0;f<floors;f++){
   const occupied=mask(recipe,f),deck=trace(occupied),exposure=mask(recipe,f,true)
   const {cells,edges}=deck
   expect(cells.length,f?'Leave at least one square at full height or reduce Storeys.':'Paint a few floor squares to start.')
-  const groups=[],seen=new Set()
-  for(const cell of cells)if(!seen.has(key(...cell))){
-   const part=new Set()
-   connect([cell],(x,y,s,u,v)=>has(occupied,u,v),part)
-   for(const k of part)seen.add(k)
-   groups.push(cells.filter(p=>part.has(key(...p))))
-  }
+  const groups=regions(occupied,cells)
   expect(groups.length===1||recipe.bridges.some(b=>b.floor>f)&&groups.every(g=>g.some(p=>heightAt(recipe,...p)>f+1)),f?'Join the separate wings on floor '+(f+1)+'.':'Join the islands with floor squares or erase the separate section.')
   expect(new Set(edges.map(e=>key(...e.a))).size===edges.length,'Two corners touch at a point. Fill one adjoining square to join them.')
   levels.push({...deck,rows:occupied,groups})
@@ -594,4 +603,4 @@ function compile(input,pool){
  views.sort((a,b)=>b.level-a.level)
  return require('./bend.cjs').bend({...spec,shutterStops,plan,surfaces,folds,views,stacks,turretRooms,components:objects})
 }
-module.exports={compile,solve,trace,heights,fixedHeight,dirs,id,kinds,has,mask,run,onFloor,heightAt,canLight}
+module.exports={compile,solve,prepare,regions,trace,heights,fixedHeight,dirs,id,kinds,has,mask,run,onFloor,heightAt,canLight}

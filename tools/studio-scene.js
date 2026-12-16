@@ -318,12 +318,12 @@ export async function studio(stage,onPick){
  }
  new ResizeObserver(()=>frame()).observe(stage)
  await prepare()
- function build(data,reset=false){
+ function build(data,reset=false,drawing=data){
   // A finish edit should leave a first-person inspection in place.
   const layout=r=>JSON.stringify([r.type,r.rows,r.bridges,r.floors,r.storeyHeight,r.stair,r.loft,r.bays,r.jetty,r.jetties,r.hearths])
   if(reset||!assembly||layout(assembly.recipe)!==layout(data.recipe))player=null
   assembly=data;chart=path(data)
-  const next=assemble(data.recipe.name,data)
+  const next=assemble(data.recipe.name,drawing)
   if(building){
    scene.remove(building,lines,flues);dispose(building)
    effects.dispose();flues.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})

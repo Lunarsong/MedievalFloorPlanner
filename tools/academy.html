@@ -63,6 +63,10 @@ header .home{white-space:nowrap}
 <svg id="map" aria-label="Editable campus plan"></svg>
 <div class="row"><div class="pair"><button id="add">＋ Site</button><button id="importPlan">Import plan</button><button id="link">Connect</button></div><small>2 m grid &nbsp; N ↑</small></div>
 <input type="file" id="planFile" accept=".json,application/json" hidden>
+<div class="row" id="linkOptions" hidden>
+<label>Connect with <select id="newKind"></select></label>
+<label id="newHeight" hidden><span>Level</span><input id="newLevel" type="number" value="1" min="1" max="12"></label>
+</div>
 <p id="note" aria-live="polite"></p>
 <section>
 <div class="row"><h3 id="tag">Building</h3><button id="remove">Remove</button></div>

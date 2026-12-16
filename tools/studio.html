@@ -192,6 +192,10 @@ header .home{white-space:nowrap}
 <div class="row"><div class="seg" id="editPage"><button id="editPlan" class="on" aria-pressed="true">Floor plan</button><button id="editStyle" aria-pressed="false">Style</button><button id="editPiece" title="Select a component in 3D" aria-pressed="false">Piece</button></div><div class="actions"><button class="icon" id="undo" title="Undo (⌘Z)" aria-label="Undo" data-icon="undo"></button><button class="icon" id="redo" title="Redo (⇧⌘Z)" aria-label="Redo" data-icon="redo"></button></div></div>
 <div class="row"><select id="preset" aria-label="Load a starting plan"></select><button id="clear" data-icon="plus">New</button></div>
 <div id="gableTools" class="row" hidden><strong id="gableSummary"></strong><button id="editGable">Edit gable</button></div>
+<div id="lotPanel" hidden>
+<div class="row"><label for="lotSelect">Inspect &amp; walk</label><select id="lotSelect"></select></div>
+<p class="help">Style applies across the drawing. Paint a span with Bridge, or open Layout to edit and connect separate buildings.</p>
+</div>
 <button id="placeDesign" style="width:100%;margin-bottom:6px">Place in a new layout ↗</button>
 <button class="accent" id="returnDesign" hidden>Apply to layout</button>
 <section id="inspector" hidden>
