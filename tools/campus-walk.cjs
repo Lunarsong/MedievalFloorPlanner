@@ -1,7 +1,7 @@
 // Cache horizontal slices of each mesh once per local height. A slice only
 // takes its final position after instancing. No second floor plan to maintain.
 const {world,local}=require('./campus-stair.cjs')
-const projects=key=>/^(Rose|Buttress|Gatefront)@/.test(key)
+const projects=key=>/^(Rose|Buttress|Gatefront|CourtVault)@/.test(key)
 function clearance(plan,surfaces){
  const sections=new Map(),floors=new Map()
  function slice(name,h){

@@ -8,6 +8,7 @@ function walkMasonry(doc){
  const nav=require('./campus-walk.cjs').navigation(doc.gateApron?
   {...doc,decks:[...doc.decks,{...doc.gateApron,floor:0}]}:doc)
  function spawn(label='entry'){
+  if(label==='gatewalk'&&doc.gateApron?.beacon)return {...approach(doc.gateApron),x:doc.gateApron.at[0]-doc.gateApron.beacon,pitch:.22}
   if(label==='approach'&&doc.gateApron)return approach(doc.gateApron)
   const f=Number(label.split(':')[1])||0
   const s=doc.wells[0],core=doc.levels[0].core
@@ -181,6 +182,7 @@ function walk(doc){
   return {...p,x,y,h}
  }
  function spawn(label='entry'){
+  if(label==='gatewalk'&&doc.gateApron?.beacon)return {...approach(doc.gateApron),x:doc.gateApron.at[0]-doc.gateApron.beacon,pitch:.22}
   if(label==='approach'&&doc.gateApron)return approach(doc.gateApron)
   const a=doors[0],[u,v]=dirs[a.side]
   const p={x:a.center[0]+u*2.12,y:-a.center[1]+v*2.12,h:-.30,yaw:Math.atan2(u,v),pitch:0}

@@ -27,7 +27,7 @@ function resolve(input){
  const r={...profile.defaults,version:1,kind:'building',name:names[type],type,floors:fixed(type)||4,storeyHeight:type==='hall'?16.6:5,
   palette:'midnight',sweep:64,cover:'auto',trim:'auto',trimWidth:42,carving:'plain',shade:100,glazing:'auto',fortified:false,
   rooms:{},turretRooms:{},overrides:{},facing:[1,-1],phase:0,ports:[],abutments:[]}
- for(const field of ['hallUse','hallLight','ribFinish','hallGable','hallFront','gateFront','crownStyle','keepRoof'])if(Object.hasOwn(input,field))r[field]=input[field]
+ for(const field of ['hallUse','hallLight','ribFinish','hallGable','hallFront','gateFront','gateCourt','crownStyle','keepRoof'])if(Object.hasOwn(input,field))r[field]=input[field]
  if(Object.hasOwn(input,"ridgeWidth"))r.ridgeWidth=input.ridgeWidth
  for(const k of Object.keys(input))check(Object.hasOwn(r,k),'Unknown building field '+k)
  Object.assign(r,input)
@@ -53,6 +53,7 @@ function toPlan(input){
  const stone=m.palette,real=stone==='ashlar'
  return {version:1,name,rows,type,stone,floors,storeyHeight,rooms,turretRooms:m.turretRooms,fortified,phase,facing,ports,abutments,
   ...Object.fromEntries(Object.keys(profile.options).map(k=>[k,m[k]])),
+  ...(Object.hasOwn(m,'gateCourt')?{gateCourt:m.gateCourt}:{}),
   ...(Object.hasOwn(m,'gateFront')?{gateFront:m.gateFront}:{}),
   ...(Object.hasOwn(m,'hallFront')?{hallFront:m.hallFront}:{}),
   ...Object.fromEntries(Object.keys(hallWork.finishes).filter(k=>Object.hasOwn(m,k)).map(k=>[k,m[k]])),
@@ -68,6 +69,7 @@ function validateFinishes(r){
  for(const [k,options] of Object.entries(hallWork.finishes))if(Object.hasOwn(r,k))
   check(typeof r[k]==='string'&&Object.hasOwn(options,r[k]),'Invalid hall finish '+k)
  if(Object.hasOwn(r,'keepRoof'))check(typeof r.keepRoof==='string'&&Object.hasOwn(require('./keep-roof.cjs').styles,r.keepRoof),'Choose a keep roof.')
+ if(Object.hasOwn(r,'gateCourt'))check(typeof r.gateCourt==='string'&&Object.hasOwn(require('./gate-court.cjs').styles,r.gateCourt),'Choose a gate forecourt.')
  if(Object.hasOwn(r,'gateFront'))check(typeof r.gateFront==='string'&&Object.hasOwn(require('./gate-front.cjs').styles,r.gateFront),'Choose a gate front.')
  if(Object.hasOwn(r,'hallFront'))check(typeof r.hallFront==='string'&&Object.hasOwn(require('./hall-front.cjs').styles,r.hallFront),'Choose a hall front.')
  if(Object.hasOwn(r,'crownStyle'))check(typeof r.crownStyle==='string'&&Object.hasOwn(require('./clock-tower.cjs').styles,r.crownStyle),'Choose a crown finish.')
@@ -546,7 +548,12 @@ function fitRuns(spec,out,at,grouped){
    place('Gate@'+[end,f,gate,w,H,ornate,r.fortified,r.towerWindows,...corners]+(blindHead?',lantern':'')+(blind?',abut':''),()=>K.gateWall(end,f,gate,w,H,ornate,corners,blindHead,blind))
    if(ornate&&!r.fortified&&r.floors===2&&H>=4.5){
     if(lantern){
-     spec.gateApron={at:[at[0]+p[0],at[1]+p[1]-8],half:[4,8]}
+     const court=require('./gate-court.cjs'),fit=court.order(approach,r.gateCourt)
+     spec.gateApron={at:[at[0]+p[0],at[1]+p[1]-8],half:[fit?fit.x+2.26:4,8]}
+     if(fit){
+      spec.gateApron.beacon=fit.x
+      court.build(out,p,fit)
+     }
      place('Gatefront@'+[w,H,'lantern'],()=>K.shape(g=>require('./gate-front.cjs').build(g,K,approach,H,r.curve)))
     }else if(r.gateFront!=='lantern'){
      place('Gatefront@'+[w,H],()=>K.shape(g=>require('./fronts.cjs').gatefront(g,K,w,H)))

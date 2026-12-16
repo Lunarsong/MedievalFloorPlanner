@@ -2,9 +2,10 @@
 // shared transverse arch belongs to one bay only. The span walls carry
 // the springers and leave the full corridor axis open underneath.
 const {moulding}=require('./gothic.cjs')
-function vault(g,w,wing,first,K){
- const {C,gold,trim}=K,d=(wing?3.35:2.24)-.425,r=w/2
- const height=t=>4.615-1.859*t*t
+const halfWalk=2.24-.425,crown=t=>4.615-1.859*t*t
+function vault(g,w,wing,first,K,pier){
+ const {C,gold,trim}=K,d=wing?3.35-.425:halfWalk,r=w/2
+ const height=crown
  // Sweep continuous mitred ribs in each vertical plane. The vertical
  // offset of the narrow fillet follows the slope of the stone web.
  const segments=10
@@ -49,6 +50,7 @@ function vault(g,w,wing,first,K){
    if(s===1||first)rib(s*r,0,0,d,.077,.209)
   }
   if(s===1||first){
+   if(pier){pier(s*r,e*d);continue}
    g.drum(s*r,e*d,.316,.18,.142,2.358,trim,'Stone',8)
    g.band(s*r,e*d,0,.239,.331,C.edge,'Stone',8)
    g.drum(s*r,e*d,2.389,.147,.277,.24,trim,'Stone',8)
@@ -74,4 +76,4 @@ function vault(g,w,wing,first,K){
   }
  }
 }
-module.exports={vault}
+module.exports={vault,halfWalk,crown}

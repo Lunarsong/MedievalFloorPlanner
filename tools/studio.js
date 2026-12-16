@@ -667,7 +667,7 @@ function startWalk(location='entry'){
  const count=data?.stacks.reduce((n,s)=>n+s.fire.length,0)||0
  const span=/^(under|over):(\d+)$/.exec(location)
  const lookout=turretStops(data).find(stop=>'lookout:'+stop.id===location)
- const allowed=lookout||(location==='approach'&&data?.gateApron)||(location==='gallery'&&data?.levels[0].core?.gallery)||(location==='vault'&&data?.components.some(c=>c.kind==='Vault'))||(/^turret:\d+$/.test(location)&&data?.wells?.[0]?.turret&&+location.slice(7)<r.floors)||(/^deck:\d+$/.test(location)&&+location.slice(5)<r.floors+Number(r.loft))||['entry','room'].includes(location)||(span?data?.recipe.bridges[span[2]]:Number.isInteger(+location)&&+location>=0&&+location<count)
+ const allowed=lookout||(location==='gatewalk'&&data?.gateApron?.beacon)||(location==='approach'&&data?.gateApron)||(location==='gallery'&&data?.levels[0].core?.gallery)||(location==='vault'&&data?.components.some(c=>c.kind==='Vault'))||(/^turret:\d+$/.test(location)&&data?.wells?.[0]?.turret&&+location.slice(7)<r.floors)||(/^deck:\d+$/.test(location)&&+location.slice(5)<r.floors+Number(r.loft))||['entry','room'].includes(location)||(span?data?.recipe.bridges[span[2]]:Number.isInteger(+location)&&+location>=0&&+location<count)
  if(!data||!allowed)throw Error('Choose an available walk location.')
  Object.assign(display,{location:String(location),mode:'walk',doors:true,seams:false,roof:true,flues:false})
  $('location').value=display.location
@@ -836,6 +836,7 @@ function refresh(frame=false){
   $('location').replaceChildren(new Option('Entrance','entry'),new Option('Across the room','room'),...labels.map((s,i)=>new Option(s,String(i))))
   if(r.stone)for(let i=0;i<=data.last;i++)$('location').add(new Option(floorNames[i]+' floor','deck:'+i))
   for(const stop of turretStops(data))$('location').add(new Option('Turret '+stop.label,'lookout:'+stop.id))
+  if(data.gateApron?.beacon)$('location').add(new Option('West beacon','gatewalk'))
   if(data.gateApron)$('location').add(new Option('Gate approach','approach'))
   if(data.levels[0].core?.gallery)$('location').add(new Option('Upper gallery','gallery'))
   if(data.components.some(c=>c.kind==='Vault'))$('location').add(new Option('Beneath the vault','vault'))
@@ -1178,6 +1179,15 @@ $('export').onclick=async()=>{
  finally{$('export').disabled=!data}
 }
 window.MedievalFloorPlanner=window.Alderwick=Object.freeze({
+ // Match a saved view to a second renderer in the exported asset's coordinates.
+ inspect({eye,target,fovY=60}){
+  const point=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)
+  if(!point(eye)||!point(target)||eye.every((v,i)=>v===target[i])||!Number.isFinite(fovY)||fovY<=0||fovY>=180)
+   throw Error('Supply distinct eye and target points and a vertical field of view between 0 and 180 degrees.')
+  if(!view||!data)throw Error('Open a valid plan before inspecting a view.')
+  display.mode='fly';display.roof=true;display.flues=false;display.seams=false;presentation()
+  return view.inspect([eye,target],fovY)
+ },
  compile:compileDrawing,plots,inspectDormer,select:pick,patch,selection:()=>chosenId||null,walk:startWalk,position:()=>view?.position(),read:()=>clone(r),
  apply:input=>{const p=plots(input);load(p.recipe);return clone(r)}
 })

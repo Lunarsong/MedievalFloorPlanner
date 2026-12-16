@@ -194,6 +194,7 @@
           1
         ],
         "portal": "carved",
+        "gateCourt": "cloister",
         "gateFront": "lantern",
         "trimWidth": 42,
         "curve": 93,

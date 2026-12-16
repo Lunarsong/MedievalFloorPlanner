@@ -2,6 +2,7 @@ import {names,types,toPlan} from './masonry.cjs'
 import {palettes} from './college.cjs'
 import {styles as crownStyle} from './clock-tower.cjs'
 import {styles as keepRoof} from './keep-roof.cjs'
+import {styles as gateCourt} from './gate-court.cjs'
 import {styles as gateFront} from './gate-front.cjs'
 import {styles as hallFront} from './hall-front.cjs'
 import {styles as wagon} from './wagon-vault.cjs'
@@ -9,7 +10,7 @@ import {uses as hallUse,finishes} from './hall-work.cjs'
 import {defaults,options as towerSettings,supports,turretUses,turretStops} from './tower-profile.cjs'
 import {uses} from './campus-rooms.cjs'
 
-const settings={...towerSettings,...finishes,hallUse,hallFront,gateFront,crownStyle,keepRoof}
+const settings={...towerSettings,...finishes,hallUse,hallFront,gateFront,gateCourt,crownStyle,keepRoof}
 export const masonryPlans=Object.fromEntries(types.map(type=>[type,toPlan({type})]))
 const $=id=>document.getElementById(id)
 const options=(id,object)=>$(id).replaceChildren(...Object.entries(object).map(([id,label])=>new Option(label,id)))
@@ -18,7 +19,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
  for(const [key,choices] of Object.entries(settings)){
   options(key,choices)
   $(key).onchange=e=>{
-   const focus=({keepRoof:'seeKeep',crownStyle:'seeCrown',hallFront:'seeFront',gateFront:'seeGate'})[key]
+   const focus=({keepRoof:'seeKeep',crownStyle:'seeCrown',hallFront:'seeFront',gateCourt:'seeGate',gateFront:'seeGate'})[key]
    edit(()=>{
     const r=current().r
     r[key]=e.target.value
@@ -35,6 +36,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('level').value=e.target.value
   $('level').dispatchEvent(new Event('change'))
  }
+ $('walkCourt').onclick=()=>walk('gatewalk')
  $('walkGate').onclick=()=>walk('approach')
  $('seeGallery').onclick=()=>walk('gallery')
  $('seeVault').onclick=()=>walk('vault')
@@ -120,6 +122,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('hallLight').parentNode.hidden=r.type!=='hall'
   $('ribFinish').parentNode.hidden=r.type!=='hall'||!['rib','star'].includes(r.vault)
   $('hallGable').parentNode.hidden=r.type!=='hall'||!r.hallFront||r.hallFront==='classic'||r.portal!=='carved'
+  $('gateCourt').parentNode.hidden=r.type!=='gate'||r.gateFront!=='lantern'||r.fortified||r.portal!=='carved'
   $('gateFront').parentNode.hidden=r.type!=='gate'
   $('hallFront').parentNode.hidden=r.type!=='hall'
   $('keepRoof').parentNode.hidden=r.type!=='keep'
@@ -168,6 +171,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   if(r.type==='gate'&&r.gateFront==='lantern'){
    if(r.fortified||r.portal!=='carved')messages.push('Choose Carved Gothic and turn off Fortified stonework to restore the lantern towers.')
    else if(!has('Gatefront'))messages.push('Use two matching rectangular storeys, 12–24 m each way and 4.5–6 m high. Keep the south bays automatic and unlinked, with a clear roof.')
+   else if(data.gateApron?.beacon)messages.push('The forecourt extends 16 m south. Walk under the west beacon or follow the middle path through the arch.')
    else messages.push('The lantern towers flank an open arch. The upper room is lit from the sides and court.')
   }else if(!r.fortified&&r.portal==='carved'&&r.type==='gate'&&!has('Gatefront'))messages.push('Twin spires need two full storeys, an automatic south front and no fortifications.')
   if(r.vault&&r.vault!=='none'&&!$('vault').parentNode.hidden)messages.push(has('Vault')?(tower?'Vault over the top floor.':Object.hasOwn(wagon,r.vault)?'Timber arches span the hall. Choose the fittings under Hall lighting.':'Vaults replace the hall ties.'):(tower?'Vaults need a fitted tower.':'Vaults need a clear rectangular hall at least 18 × 20 m and 10 m high.'))
@@ -175,6 +179,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('gothicFit').textContent=messages.join(' ')
   $('seeGallery').hidden=!has('Loggia')
   $('seeVault').hidden=!has('Vault')
+  $('walkCourt').disabled=!data?.gateApron?.beacon
   $('walkGate').hidden=!data?.gateApron
   $('gothicViews').hidden=!has('Loggia')&&!has('Vault')&&!data?.gateApron
   $('towerFloors').value=r.floors

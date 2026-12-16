@@ -156,7 +156,7 @@ function belfry(g,K,x,y,z,R){
  K.lantern(g,x,y,z+.15*R,lamp)
  g.band(x,y,z+.947*R,.053,.332*R,gold,metal,8)
  g.drum(x,y,z-.042,.276*R,.197*R,.192*R,trim,stone,12)
- pinnacle(g,K,x,y,z+height+.468,R*1.059,R*2.83,true)
+ pinnacle(g,K,x,y,z+height+.468,R*1.059,R*2.83,true,true)
 }
 
 function build(g,K,seat,H,curve){

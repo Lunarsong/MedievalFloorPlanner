@@ -210,4 +210,4 @@ function build({K,put},r,core,R,x,y,z,pitch){
    K.shape(g=>light(g,K,R,count,base,astral,raised)))
  }
 }
-module.exports={cupola,build}
+module.exports={cupola,build,copper}
