@@ -15,6 +15,8 @@ function hash(m){
 }
 function compare(r){
  const d=compile(r),placed=new Map(d.components.map((c,i)=>[c.id,d.plan[i]]))
+ // Opening and saving a stock layout should not rewrite its metadata.
+ assert.deepEqual(d.recipe,r,r.name+' recipe round trip')
  assert.equal(placed.size,d.plan.length)
  let count=0
  for(const b of layout(r).blocks){
