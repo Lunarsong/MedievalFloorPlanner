@@ -44,6 +44,18 @@ Open **Academy.html** and choose **Approach**. Follow the six arches to Dawn Gat
 Recipes may omit `ridgeWidth` to inherit `trimWidth`. A roof's `Flashing` override applies to its ridges before the individual `Ridge` overrides. A run is keyed to its roof and endpoints in plan coordinates. Pitch and palette edits keep the selection. After changing the footprint or moving a ridge endpoint, check the diagram and reapply any local settings on the new run. Layout stores the number of gate bridge spans in `approach` and assumes four for older recipes. The optional `approachStyle` is `processional` or `solid` (default). The limestone finish uses `stone: "ivory"` on a plan and `palette: "ivory"` in a layout.
 
 
+### Cloisters and skybridges
+
+In **Academy.html**, choose **Walk to… → Viaduct court** to see Asterfell’s central arcade at eye level. Select **Walk below** and follow the aisle between the paired piers or walk across it through any of the five arches. Choose **Skybridge** to walk along the vaulted gallery 15 m above. In **Highmere**, the same rules give the ashlar crossings stone pinnacles and a quieter finish.
+
+Select the line between two buildings on the map. The **Arcade** setting changes just this connection.
+
+- **Plain** keeps the original gallery and a clear span below a raised walk.
+- **Carved Gothic** adds pointed arches, clustered shafts, mouldings and pinnacles. Raised walks also have open stone rails. Choose this for a long bridge without ground piers.
+- **Gothic viaduct** adds a second tier of arches beneath a skybridge. Spans under 18 m have one arch. Longer spans use an odd number to leave the centre open, with a clear route between the supports underneath. The arch count and upper bays adjust as you drag a building. Use **Walk below** to check the clearance.
+
+Layout saves the choice in each link’s `arcadeStyle`. A missing value means `plain`. Both `arcade` and `bridge` accept `carved`. Only `bridge` accepts `viaduct`. Use **Edit building** to change either end in the floor planner. The layout refits the crossing on return.
+
 ### Castle courts
 
 Open **Academy.html#gloamkeep** for a red-roofed citadel with an offset keep and an open route through the gate to Emberhall. Try **Academy.html#greyhaven** for slate roofs, narrow windows and a long dining hall in the east wall. Select a building and choose **Edit building** to change its plan.

@@ -106,4 +106,20 @@ for(const [id,file,eye,look,lens,range] of [
  total+=inspect(compile(require('../examples/buildings/'+file+'.json')),id,[eye,look,lens],range)
  viewsChecked++
 }
+// Inspect the shortest carved link with the actual end buildings in place.
+// Grazing views catch doubled traceries and exposed landing edges.
+{
+ const site=require('../examples/campuses/Asterfell.json')
+ const link=site.links.find(l=>l.from==='Elm'&&l.to==='Sentinel')
+ const nodes=site.nodes.filter(n=>[link.from,link.to].includes(n.id))
+ const doc=compile({...site,nodes,links:[link],gardens:false})
+ for(const [id,eye,target] of [
+  ['Transverse crown',[66.005,-35.03,11.68],[65,-33.89,14.35]],
+  ['Window forks',[67.42,-33.514,11.68],[70.2,-36.6,12.04]],
+  ['Arcade return',[67.31,-43.3,2.1],[68.31,-35,6.99]]
+ ]){
+  total+=inspect(doc,id,[eye,target,28],23)
+  viewsChecked++
+ }
+}
 console.log(total,'visible surface samples checked in',viewsChecked,'close-ups')

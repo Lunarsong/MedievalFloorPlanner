@@ -6,6 +6,7 @@ import {names as footprints} from './masonry.cjs'
 import {uses} from './campus-rooms.cjs'
 import {world} from './campus-stair.cjs'
 import {navigation} from './campus-walk.cjs'
+import {rhythm,courtView} from './arcades.cjs'
 import {move} from './campus-edit.cjs'
 import vespercourt from '../examples/campuses/VesperCourt.json'
 import highmere from '../examples/campuses/Highmere.json'
@@ -98,7 +99,7 @@ function pick(id){
 }
 const label=id=>id.replace(/([a-z])([A-Z])/g,'$1 $2').replaceAll('_',' ')
 function inspector(){
- const n=node(),l=recipe.links[selected],o=n||l
+ const n=node(),l=recipe.links[selected],o=n||l,path=n?null:layout(recipe).paths[selected]
  $('selected').textContent=n?label(n.id):label(l.from)+' → '+label(l.to)
  $('tag').textContent=n?'Building':'Connection'
  $('design').hidden=!n;$('connection').hidden=!!n
@@ -106,6 +107,15 @@ function inspector(){
  $('kind').value=o.type
  const fixed=n||['wall','arcade','path'].includes(o.type)
  $('height').hidden=fixed
+ $('stonework').hidden=!!n||!['bridge','arcade'].includes(o.type)
+ $('arcadeStyle').options[2].disabled=o.type!=='bridge'
+ $('arcadeStyle').value=o.arcadeStyle||'plain'
+ $('underpass').hidden=!!n||o.type!=='bridge'
+ if(!$('underpass').hidden){
+  const {arches}=rhythm(path.L,path.arcadeStyle)
+  $('supports').textContent=arches>1?arches+' arches below':'Single clear span'
+  $('below').disabled=!nav.can(...path.at,0)
+ }
  $('height').firstElementChild.textContent=o.type==='bridge'?'Level':'Storeys'
  $('level').min=n?2:1;$('level').value=o.levels
  $('rooms').hidden=!n||!doc.rooms.some(room=>room.id===n.id)
@@ -115,8 +125,8 @@ function inspector(){
   $('storey').innerHTML=Array.from({length:n.levels},(_,i)=>'<option value="'+i+'">'+(i?'Level '+i:'Ground')+'</option>').join('')
   $('storey').value=f;describe()
  }
- const half=n?layout(recipe).blocks.find(b=>b.id===n.id).extent:null
- $('metric').textContent=n?half[0]*2+' × '+half[1]*2+' m  ·  '+n.at.join(', ')+' m':layout(recipe).paths[selected].L+' m span · '+(o.type==='bridge'?o.levels*5+' m above court':o.levels*5+' m high')
+ const half=n?doc.sites.find(b=>b.id===n.id).extent:null
+ $('metric').textContent=n?half[0]*2+' × '+half[1]*2+' m  ·  '+n.at.join(', ')+' m':path.L+' m span · '+(o.type==='bridge'?o.levels*5+' m above court':o.levels*5+' m high')
  $('remove').disabled=!!n&&recipe.nodes.length===1
  $('link').disabled=!n||recipe.nodes.length<2
  $('approach').value=String(recipe.approach??4)
@@ -285,9 +295,10 @@ function show(docNext,id,frame=false){
  if(doc.wells.length)stops.push('stairs')
  if(doc.wells.some(s=>s.turret))stops.push('turret')
  if(recipe.links.some(l=>!['wall','path'].includes(l.type)))stops.push('vault')
+ if(recipe.links.some(l=>l.arcadeStyle==='viaduct'))stops.push('viaduct')
  stops.push(...new Set(doc.rooms.map(r=>r.use)))
  $('dest').hidden=!stops.length
- $('dest').innerHTML='<option value="">Walk to…</option>'+stops.map(k=>'<option value="'+k+'">'+(uses[k]||({stairs:'Staircase',turret:'Stair turret',vault:'Vaulted walk'})[k])+'</option>').join('')
+ $('dest').innerHTML='<option value="">Walk to…</option>'+stops.map(k=>'<option value="'+k+'">'+(uses[k]||({stairs:'Staircase',turret:'Stair turret',vault:'Vaulted walk',viaduct:'Viaduct court'})[k])+'</option>').join('')
  pick(id??recipe.nodes[0].id)
  light()
  if(frame||person&&!nav.can(person.x,person.y,person.f))camera(doc.gate&&recipe.approach>=6?'frontage':'orbit')
@@ -315,10 +326,14 @@ $('remove').onclick=()=>{
  else r.links.splice(selected,1)
  change(r,r.nodes[0].id)
 }
-$('kind').onchange=$('level').onchange=()=>{
+$('kind').onchange=$('level').onchange=$('arcadeStyle').onchange=()=>{
  if(node())return
  const r=copy(recipe),o=r.links[selected]
  o.type=$('kind').value;o.levels=Math.max(1,+$('level').value)
+ const style=$('arcadeStyle').value
+ if(o.type==='bridge'&&style!=='plain')o.arcadeStyle=style
+ else if(o.type==='arcade'&&style!=='plain')o.arcadeStyle='carved'
+ else delete o.arcadeStyle
  change(r)
 }
 $('approachStyle').onchange=e=>change({...recipe,approachStyle:e.target.value})
@@ -366,7 +381,7 @@ function camera(mode,target){
   else if(mode==='frontage'){
    const distance=Math.max(s*1.12,1.62*s/cam.aspect,peak*1.7)
    controls.target.set(x-s*.044,peak*.244,-y)
-   cam.position.set(x+distance*.298,peak*.391,-y+distance)
+   cam.position.set(x+distance*(recipe.approachStyle==='processional'?.139:.298),peak*.391,-y+distance)
   }else cam.position.set(x+d*.344,peak*.26+d*.288,-y+d*.946)
   cam.fov=43;cam.near=.17;controls.enabled=true;controls.update()
   $('help').textContent='Drag to orbit · Scroll to zoom · Right-drag to pan · Click a building to select'
@@ -376,7 +391,8 @@ function camera(mode,target){
   if(mode==='gate')p=doc.gate?{x:doc.gate[0],y:doc.lo[1]+approachView(recipe),f:0,pitch:recipe.approachStyle==='processional'?.135:.19}:visitPoint(recipe.nodes[0])
   if(mode==='hall')p=visitPoint(recipe.nodes.find(n=>n.type==='hall'))
   if(mode==='bridge'){
-   const path=layout(recipe).paths.find(p=>p.type==='bridge')
+   const paths=layout(recipe).paths
+   const path=paths[selected]?.type==='bridge'?paths[selected]:paths.find(p=>p.type==='bridge')
    p=visitPoint(path)
    p[path.k?'y':'x']-=path.L*.391
    p.pitch=.185
@@ -400,6 +416,16 @@ function visitPoint(o){
 }
 for(const id of ['orbit','frontage','top','hall','gate','bridge'])$(id).onclick=()=>camera(id)
 function visit(key){
+ if(key==='viaduct'){
+  const paths=layout(recipe).paths
+  const p=paths.filter(a=>a.arcadeStyle==='viaduct'&&nav.can(...a.at,0)).sort((a,b)=>b.L-a.L)[0]
+  if(!p)return false
+  pick(paths.indexOf(p))
+  const view=courtView(p,nav.can)
+  if(view)camera('visit',view)
+  else walkBelow(p)
+  return true
+ }
  if(key==='vault'){
   const paths=layout(recipe).paths,p=paths.find(a=>a.type==='wing')||paths.find(a=>!['wall','path'].includes(a.type))
   if(!p)return false
@@ -418,6 +444,18 @@ function visit(key){
 }
 $('dest').onchange=e=>{visit(e.target.value);e.target.value=''}
 $('focus').onclick=()=>camera('visit',visitPoint(node()||layout(recipe).paths[selected]))
+function walkBelow(path){
+ const p={...visitPoint(path),f:0,pitch:.29}
+ // Stand in the first opening with both rows of piers in view.
+ const {arches}=rhythm(path.L,path.arcadeStyle)
+ const distance=path.L*(arches>1?.5-.5/arches:.33),key=path.k?'y':'x'
+ for(let i=0;i<distance;i+=.25){
+  p[key]-=.25
+  if(!nav.can(p.x,p.y)){p[key]+=.25;break}
+ }
+ camera('visit',p)
+}
+$('below').onclick=()=>walkBelow(layout(recipe).paths[selected])
 $('dusk').onclick=()=>{dusk=!dusk;light()}
 $('roof').onclick=()=>{if(cut)roofs=true;else roofs=!roofs;cut=false;visibility()}
 $('cut').onclick=()=>{if(person)camera('orbit');cut=!cut;visibility()}

@@ -1,24 +1,37 @@
 // Four intersecting barrel surfaces meet at the diagonal ribs. The
 // shared transverse arch belongs to one bay only. The span walls carry
 // the springers and leave the full corridor axis open underneath.
+const {moulding}=require('./gothic.cjs')
 function vault(g,w,wing,first,K){
  const {C,gold,trim}=K,d=(wing?3.35:2.24)-.425,r=w/2
  const height=t=>4.615-1.859*t*t
- const rib=(a,b,thickness,col=trim,mat='Stone')=>g.bar(a,b,thickness,thickness,col,mat)
+ // Sweep continuous mitred ribs in each vertical plane. The vertical
+ // offset of the narrow fillet follows the slope of the stone web.
+ const segments=10
+ function rib(x,y,u,v,drop,width,col=trim,mat='Stone'){
+  const span=Math.hypot(u,v),c=u/span,s=v/span
+  const path=Array.from({length:2*segments+1},(_,i)=>{
+   const t=(i-segments)/segments
+   return [t*span,height(t)-drop*Math.hypot(1,3.718*t/span)]
+  })
+  const rot=p=>p.map(([a,b,z])=>[x+c*a-s*b,y+s*a+c*b,z])
+  moulding({loft:(a,b,...args)=>g.loft(rot(a),rot(b),...args),
+   face:(a,...args)=>g.face(rot(a),...args)},path,width/2,width,width,col,false,mat)
+ }
  for(const s of [-1,1])for(const e of [-1,1]){
   const xy=(u,v,z)=>[s*r*u,e*d*v,z]
   // Unroll both barrels from the crown and keep the same station on
   // either side of the centre line. Groins remain hard edges.
   const arc=[0,0]
   // Triangular patches, descending from each crown line to one corner.
-  for(let i=0;i<6;i++){
-   const t=i/6,u=(i+1)/6,z=height(t),h=height(u)
+  for(let i=0;i<segments;i++){
+   const t=i/segments,u=(i+1)/segments,z=height(t),h=height(u)
    const p=xy(t,t,z),q=xy(u,u,h)
    for(const side of [0,1]){
     const end=(a,b)=>side?xy(a,1,b):xy(1,a,b)
-    const verts=i===5?[p,end(t,z),q]:[p,end(t,z),end(u,h),q]
+    const verts=i===segments-1?[p,end(t,z),q]:[p,end(t,z),end(u,h),q]
     if((s*e>0)!==!!side)verts.reverse()
-    const span=side?r:d,step=Math.hypot(span/6,h-z)
+    const span=side?r:d,step=Math.hypot(span/segments,h-z)
     const uv=verts.map(([x,y,v])=>{
      const distance=arc[side]+(v===h?step:0)
      return side?[s*distance/3,y/3]:[x/3,e*distance/3]
@@ -27,13 +40,16 @@ function vault(g,w,wing,first,K){
     g.face(verts,'Limewash',C.tile==='Slates'?'e5d6bd':'ffe6bd',uv,normals)
     arc[side]+=step
    }
-   const low=(p,z)=>[p[0],p[1],p[2]-z]
-   rib(low(p,.046),low(q,.046),.158)
-   rib(low(p,.139),low(q,.139),.047,gold,'Metal')
-   if(first||s===1)rib(xy(1,t,z-.077),xy(1,u,h-.077),.209)
+  }
+  // Cross the crown in a single sweep so the ends of two half ribs
+  // cannot expose coincident side faces on either side of the joint.
+  if(e===1){
+   rib(0,0,s*r,d,.046,.158)
+   rib(0,0,s*r,d,.133,.047,gold,'Metal')
+   if(s===1||first)rib(s*r,0,0,d,.077,.209)
   }
   if(s===1||first){
-   g.drum(s*r,e*d,0,.185,.142,2.674,trim,'Stone',8)
+   g.drum(s*r,e*d,.316,.18,.142,2.358,trim,'Stone',8)
    g.band(s*r,e*d,0,.239,.331,C.edge,'Stone',8)
    g.drum(s*r,e*d,2.389,.147,.277,.24,trim,'Stone',8)
    g.band(s*r,e*d,2.61,.277,.124,gold,'Metal',8)

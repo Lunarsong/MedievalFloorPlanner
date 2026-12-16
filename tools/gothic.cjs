@@ -70,7 +70,14 @@ function triplet(g,x,y,foot,spring,r,rise,trim){
  for(let i=-1;i<=1;i++){
   const peak=i?spring+.275*rise:cz-eye
   const curve=arch.concat(arch.slice(0,-1).reverse().map(([a,b])=>[-a,b]))
-  const run=curve.map(([a,b])=>[x+(2*i+a)*r/3,base+b*(peak-base)])
+  // Two neighbouring lights spring from opposite shoulders of the
+  // same capital, leaving the centre for the stem leading to the eye.
+  const shoulder=.86*thick
+  const run=curve.map(([a,b])=>{
+   // Keep the two outermost springers seated in the jambs.
+   const reach=r/3-(a*i>0?0:shoulder)
+   return [x+2*i*r/3+a*reach,base+b*(peak-base)]
+  })
   moulding(g,run,y+.174,thick*.81,.24,trim)
  }
  for(const s of [-1,1]){

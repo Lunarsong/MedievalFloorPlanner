@@ -3,6 +3,7 @@
 const {assembly}=require('./assembly.cjs')
 const {toPlan,size,types,gateDrums}=require('./masonry.cjs')
 const {vault}=require('./campus-vault.cjs')
+const arcades=require('./arcades.cjs')
 const {palettes}=require('./college.cjs')
 const approachView=r=>r.approach===0?1:r.approachStyle==='processional'?-13:-10
 const ways=['wing','wall','bridge','arcade','path']
@@ -148,6 +149,9 @@ function layout(input){
   check(a.at[t]===b.at[t],'Connections need buildings in one row or column.')
   if(a.at[k]>b.at[k])[a,b]=[b,a]
   const {type}=l,bridge=type==='bridge',wing=type==='wing',wall=type==='wall'
+  const arcadeStyle=l.arcadeStyle===undefined?'plain':l.arcadeStyle
+  check(arcadeStyle==='plain'||arcadeStyle==='carved'&&(bridge||type==='arcade')||arcadeStyle==='viaduct'&&bridge,
+   'Use carved stone for a cloister or skybridge. A viaduct needs a skybridge.')
   if(!bridge&&!wing)l.levels=1
   const floor=bridge?l.levels:wall?1:0,count=wing?l.levels:1
   const max=Math.min(a.levels,b.levels)
@@ -167,6 +171,16 @@ function layout(input){
     const {contact}=require('./masonry.cjs')
     const seats=Array.from({length:count},(_,i)=>contact(o.levelsSolved,side,floor+i))
     check(seats.every(q=>q.fits&&q.distance===seats[0].distance),o.id+' needs a centred wall at every linked floor.')
+    // A clear upper landing can sit behind a lower wing. Only a
+    // viaduct needs to carry its end piers down through the entire site.
+    if(arcadeStyle==='viaduct')for(let f=0;f<floor;f++){
+     const blocked=o.levelsSolved[f].cells.some(([i,j])=>{
+      const p=[i*2+1+o.offset[0],-j*2-1+o.offset[1]]
+      // Test the full 2 m cell against the outer edge of the capital.
+      return Math.abs(p[t])<2.553+1&&sign*p[k]+1>seats[0].distance+.001
+     })
+     check(!blocked,o.id+' projects into the viaduct on level '+f+'. Set back the lower wall or use a clear span.')
+    }
     return seats[0].distance
    }
    const door=o.entries.find(d=>d.side===side&&Math.abs(d.center[t])<.01&&Math.abs(d.center[k]*sign-o.half[k]+2)<.01)
@@ -177,7 +191,8 @@ function layout(input){
   check(L>=4,'Leave 4 m clear for the connection.')
   const at=a.at.slice(),half=[wing?3.35:2.24,wing?3.35:2.24]
   at[k]=(start+end)/2;half[k]=L/2
-  const path={at,half,k,L,type,floor,count,id:a.id+'~'+b.id}
+  if(arcadeStyle!=='plain')half[t]=3.26
+  const path={at,half,k,L,type,floor,count,arcadeStyle,id:a.id+'~'+b.id}
   for(const o of [...blocks,...paths])if(o!==a&&o!==b)check(!overlaps(o,path),path.id+' would intersect '+o.id+'.')
   paths.push(path)
  }
@@ -247,9 +262,10 @@ function compileCampus(input){
    for(const item of from||[])to.push({...item,id:b.id,at:shift(item.at)})
   for(const lamp of d.lamps||[])lamps.push(shift(lamp))
  }
- for(const {at:[x,y],half,k,L,type,floor,count,id} of paths){
+ for(const {at:[x,y],half,k,L,type,floor,count,id,arcadeStyle} of paths){
   out.group(id)
-  const a=k*90,n=Math.max(1,Math.round(L/5)),w=L/n
+  const {arches,bays:n}=arcades.rhythm(L,arcadeStyle)
+  const a=k*90,w=L/n,carved=arcadeStyle!=='plain'
   if(type==='path'){
    put(0,'Walk@'+L,x,y,0,a,()=>K.shape(g=>{
     g.box(0,0,-.156,L,2.32,.17,'efdfcb','Flags')
@@ -258,16 +274,28 @@ function compileCampus(input){
    continue
   }
   for(let f=floor;f<floor+count;f++){
-   deck([x,y],half,f)
-   put(f,'Span@'+[type,L,floor],x,y,f*5,a,()=>K.run(type,L,floor*5))
+   // The projecting ornaments reserve space, but the walkable slab
+   // ends at the colonnade. Only the viaduct adds ground supports.
+   const slab=half.slice()
+   if(carved)slab[1-k]=2.24
+   deck([x,y],slab,f)
+   put(f,'Span@'+[type,L,floor,arcadeStyle],x,y,f*5,a,()=>K.run(type,L,floor*5,arcadeStyle))
+   if(carved)for(let i=1;i<n;i++){
+    const u=i*w-L/2,banner=recipe.palette!=='ashlar'&&(arches>1?i%(n/arches)===0:i%2===1)
+    for(const e of [0,180])put(f,'Pier@'+[type,banner],x+u*(1-k),y+u*k,f*5,a+e,
+     ()=>K.shape(g=>arcades.pier(g,K,banner,!!f)))
+   }
    for(let i=0;i<n;i++){
     const u=(i+.5)*w-L/2,door=type==='wing'&&!f&&i===Math.floor(n/2)
     if(type!=='wall'){
      put(f,'Groin@'+[w,type==='wing',!i],x+u*(1-k),y+u*k,f*5,a,()=>K.shape(g=>vault(g,w,type==='wing',!i,K)))
      lamps.push([x+u*(1-k),y+u*k,f*5+3.282,'warm',24])
     }
-    for(const e of type==='wall'?[0]:[0,180])
-     put(f,'Gallery@'+[type,w,door],x+u*(1-k),y+u*k,f*5,a+e,()=>K.passage(type,w,door),e?-u:u)
+    for(const e of type==='wall'?[0]:[0,180]){
+     if(carved&&f)put(f,'Balustrade@'+w,x+u*(1-k),y+u*k,f*5,a+e,()=>K.shape(g=>arcades.balustrade(g,K,w)))
+     put(f,'Gallery@'+[type,w,door,carved],x+u*(1-k),y+u*k,f*5,a+e,
+      ()=>carved?K.shape(g=>arcades.gallery(g,K,w)):K.passage(type,w,door),e?-u:u)
+    }
    }
   }
   if(type==='wall'&&L>=18&&recipe.fortified){
@@ -287,7 +315,7 @@ function compileCampus(input){
   }
  }
  if(recipe.gardens){
-  const walkways=[...blocks,...projections,...paths.filter(p=>p.type!=='bridge')]
+  const walkways=[...blocks,...projections,...paths.filter(p=>p.type!=='bridge'||p.arcadeStyle!=='plain')]
   // Keep the gatehouse, the inner court and the long front wall visible.
   // Reserve the central aisle between each keep and the southern wall.
   if(recipe.fortified&&gate)for(const b of blocks.filter(b=>b.type==='keep')){
@@ -295,6 +323,13 @@ function compileCampus(input){
    if(depth>0)walkways.push({at:[b.at[0],gate.at[1]+depth/2],half:[b.half[0]+4,depth/2]})
   }
   const vistas=[]
+  // Keep the axis under the principal arches clear. Either side of it
+  // switch to low beds so the high openings can be seen from the court.
+  const viaducts=paths.filter(p=>p.arcadeStyle==='viaduct'&&p.L>=18)
+  for(const {at,k,L} of viaducts)vistas.push((x,y)=>{
+   const p=[x,y]
+   return Math.abs(p[k]-at[k])<Math.max(5,L*.193)&&Math.abs(p[1-k]-at[1-k])<Math.max(24,L*1.4)
+  })
   const viewY=lo[1]+approachView(recipe)
   // Keep a broad forecourt in front of ceremonial entrances.
   for(const b of blocks)if(b.design.portal==='carved'&&b.type==='hall'){
@@ -315,7 +350,8 @@ function compileCampus(input){
     (Math.abs(o.at[0]-x)<3.7&&Math.abs(o.at[1]-y)<o.half[1]+9)||
     (Math.abs(o.at[1]-y)<3.7&&Math.abs(o.at[0]-x)<o.half[0]+9)))continue
    const v=Math.abs(x*13+y*43+Math.round(y*.4))%3
-   put('Garden','Fir@'+v,x,y,0,0,()=>K.garden(v))
+   const low=viaducts.some(({at,k,L})=>Math.abs([x,y][k]-at[k])<=L*.52&&Math.abs([x,y][1-k]-at[1-k])<L*1.9)
+   put('Garden',(low?'Parterre@':'Fir@')+v,x,y,0,0,()=>K.garden(v,low))
   }
  }
  const triangles=plan.reduce((a,[,p])=>a+surfaces[p].faces.length,0)

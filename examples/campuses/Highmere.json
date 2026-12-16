@@ -450,13 +450,15 @@
       "from": "Archives",
       "to": "WestChoir",
       "type": "bridge",
-      "levels": 3
+      "levels": 3,
+      "arcadeStyle": "carved"
     },
     {
       "from": "Zenith",
       "to": "Refectory",
       "type": "arcade",
-      "levels": 1
+      "levels": 1,
+      "arcadeStyle": "carved"
     },
     {
       "from": "Sundial",
@@ -468,7 +470,8 @@
       "from": "Weather",
       "to": "Nightglass",
       "type": "bridge",
-      "levels": 4
+      "levels": 4,
+      "arcadeStyle": "carved"
     },
     {
       "from": "Belfry",
@@ -480,25 +483,29 @@
       "from": "WestChoir",
       "to": "Refectory",
       "type": "arcade",
-      "levels": 1
+      "levels": 1,
+      "arcadeStyle": "carved"
     },
     {
       "from": "Refectory",
       "to": "EastChoir",
       "type": "arcade",
-      "levels": 1
+      "levels": 1,
+      "arcadeStyle": "carved"
     },
     {
       "from": "EastChoir",
       "to": "Nightglass",
       "type": "bridge",
-      "levels": 3
+      "levels": 3,
+      "arcadeStyle": "viaduct"
     },
     {
       "from": "Belfry",
       "to": "Library",
       "type": "bridge",
-      "levels": 2
+      "levels": 2,
+      "arcadeStyle": "viaduct"
     },
     {
       "from": "WestChoir",
@@ -522,13 +529,15 @@
       "from": "Library",
       "to": "Grove",
       "type": "arcade",
-      "levels": 1
+      "levels": 1,
+      "arcadeStyle": "carved"
     },
     {
       "from": "Lyceum",
       "to": "Alchemy",
       "type": "bridge",
-      "levels": 2
+      "levels": 2,
+      "arcadeStyle": "viaduct"
     },
     {
       "from": "Library",
@@ -540,13 +549,15 @@
       "from": "Grove",
       "to": "Oak",
       "type": "arcade",
-      "levels": 1
+      "levels": 1,
+      "arcadeStyle": "carved"
     },
     {
       "from": "Lyceum",
       "to": "Elm",
       "type": "arcade",
-      "levels": 1
+      "levels": 1,
+      "arcadeStyle": "carved"
     },
     {
       "from": "Alchemy",

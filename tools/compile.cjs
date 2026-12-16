@@ -3,7 +3,26 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os')
 const {spawnSync}=require('node:child_process')
 const {compileDrawing}=require('./plots.cjs')
-function run(){
+const {pipeline}=require('node:stream/promises')
+// A campus can exceed V8's string limit even though each reusable part
+// is small. Emit the same JSON object one mesh at a time, with backpressure.
+function* fields(object,plan=false){
+ yield '{'
+ let comma=''
+ for(const [key,value] of Object.entries(object)){
+  if(value===undefined)continue
+  yield comma+JSON.stringify(key)+':'
+  if(plan&&key==='surfaces')yield* fields(value)
+  else yield JSON.stringify(value)
+  comma=','
+ }
+ yield '}'
+}
+function* document(doc){
+ yield* fields(doc,true)
+ yield '\n'
+}
+async function run(){
  const [file,out,...rest]=process.argv.slice(2)
  if(!file||file==='--help'||rest.length){
   console.log('node tools/compile.cjs input.json|- [--check|plan.json|house.glb|house.blend]')
@@ -22,17 +41,17 @@ function run(){
   stats.turretRooms=doc.decks?.filter(d=>d.lookout!=null).length||0
  }
  if(out==='--check'){console.log(JSON.stringify(stats));return}
- if(!out){process.stdout.write(JSON.stringify(doc)+'\n');return}
+ if(!out)return pipeline(document(doc),process.stdout)
  const ext=path.extname(out).toLowerCase()
  if(!['.json','.blend','.glb'].includes(ext))throw Error('Output must end in .json, .glb or .blend')
  if(file!=='-'&&path.resolve(file)===path.resolve(out))throw Error('Keep the source recipe separate from the compiled output.')
  fs.mkdirSync(path.dirname(out),{recursive:true})
- if(ext==='.json')fs.writeFileSync(out,JSON.stringify(doc)+'\n')
+ if(ext==='.json')await pipeline(document(doc),fs.createWriteStream(out))
  else{
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'medieval-floor-planner-'))
   try{
    const src=path.join(tmp,'plan.json')
-   fs.writeFileSync(src,JSON.stringify(doc))
+   await pipeline(document(doc),fs.createWriteStream(src))
    const blender=process.env.BLENDER||(process.platform==='darwin'?'/Applications/Blender.app/Contents/MacOS/Blender':'blender')
    const result=spawnSync(blender,['-b','--factory-startup','--python-exit-code','1','--python',path.join(__dirname,'plan-blender.py'),'--',src,path.resolve(out)],{encoding:'utf8',maxBuffer:16e6})
    if(result.error)throw result.error
@@ -45,4 +64,4 @@ function run(){
  }
  console.log(JSON.stringify({...stats,path:out}))
 }
-try{run()}catch(e){console.error(JSON.stringify({ok:false,error:e.message}));process.exitCode=1}
+run().catch(e=>{console.error(JSON.stringify({ok:false,error:e.message}));process.exitCode=1})

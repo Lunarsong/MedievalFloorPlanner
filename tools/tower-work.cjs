@@ -80,8 +80,10 @@ function wall(g,K,w,mode,door,blocked,N,warm,balcony=false,lookout=false){
 // Painted wing openings share the same mitred course as the solid faces.
 function cap(g,{trim},w,N){
  const mould=(...args)=>course(g,-w/2,w/2,N,w,...args)
- mould(4.702,.283,-.252,.472,trim)
- mould(4.606,.106,-.31,-.067,'dbc7a7')
+ // Cover the full 310 mm edge of the landing. A shallow gap below
+ // the cornice used to expose the coplanar wall and slab faces.
+ mould(4.658,.327,-.252,.472,trim)
+ mould(4.569,.106,-.31,-.067,'dbc7a7')
  mould(4.585,.159,.31,.57,trim)
 }
 

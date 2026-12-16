@@ -587,6 +587,14 @@ function kit(recipe,localGlass=()=>null){
   const at=(s,i,x)=>[x,s*w*(1-i/m),z+H*i/m*(1-lift*.68*(1-i/m))]
   const slant=[0],unit=repeats[C.tile]
   for(let j=0;j<m;j++)slant.push(slant[j]+Math.hypot(w/m,at(1,j+1,0)[2]-at(1,j,0)[2])/unit)
+  // Mitre both rakes through the crown. Separate square-ended bars
+  // exposed overlapping metal on the return above short links.
+  const verge=Array.from({length:2*m+1},(_,i)=>at(i<m?-1:1,m-Math.abs(m-i),0).slice(1))
+  for(const x of [-L/2,L/2]){
+   const rotate=p=>p.map(([y,u,z])=>[x-u,y,z])
+   gothic.moulding({loft:(a,b,...args)=>g.loft(rotate(a),rotate(b),...args),
+    face:(a,...args)=>g.face(rotate(a),...args)},verge,.14,.34,.28,ends?gold:shade,false,iron)
+  }
   for(const s of [-1,1])for(let i=0;i<m;i++){
    const q=[at(s,i,s*L/2),at(s,i,-s*L/2),at(s,i+1,-s*L/2),at(s,i+1,s*L/2)]
    const uv=q.map(([x],j)=>[-s*x/unit,slant[i+(j>>1)]])
@@ -594,7 +602,6 @@ function kit(recipe,localGlass=()=>null){
    g.face(q.map(([x,y,h])=>[x,y,h-.14]).reverse(),oak,'c08f62')
    for(const e of [-1,1]){
     const x=e*L/2,a=at(s,i,x),b=at(s,i+1,x)
-    g.bar(a,b,.28,.34,ends?gold:shade,iron)
     if(ends){
      const f=t=>[x-e*.71,t[1],t[2]-.14]
      const base=t=>[x-e*.71,t[1],z-.01]
@@ -607,7 +614,7 @@ function kit(recipe,localGlass=()=>null){
    }
   }
   for(const s of [-1,1]){
-   g.box(0,s*w,z-.33,L,.36,.38,shade,oak)
+   g.box(0,s*w,z-.33,L,.36,.27,shade,oak)
    g.box(0,s*w,z-.06,L,.41,.112,gold,iron)
    if(ends)g.pennant(L/2*s,0,z+H,1.7)
   }
@@ -644,7 +651,7 @@ function kit(recipe,localGlass=()=>null){
    g.box(0,-d+.21,.54,w,.346,.11,C.metal,iron)
   }
  })
- const run=(type,L,base)=>shape(g=>{
+ const run=(type,L,base,style='plain')=>shape(g=>{
   const w=type==='wing'?6.7:type==='wall'?4:4.48
   if(type==='wall'){
    for(const s of [-1,1]){
@@ -662,15 +669,18 @@ function kit(recipe,localGlass=()=>null){
    }
   }
   g.box(0,0,-.32,L,w,.32,'fff0df','Flags')
-  if(type==='bridge'){
+  const arcades=require('./arcades.cjs')
+  if(style!=='plain')arcades.bands(g,{trim,gold,C},L,type==='bridge')
+  if(style==='viaduct')arcades.undercroft(g,{trim,gold,C},L,base,arcades.rhythm(L,style).arches)
+  else if(type==='bridge'){
    // Parabolic intrados across the full span. Leave the carriageway open.
    const rise=Math.min(base-3.34,L*.21),h=t=>-.73-rise*(2*t-1)**2
    for(const s of [-1,1]){
     const p=(i,z=0)=>[L*(i/20-.5),h(i/20)+z]
     for(let i=0;i<20;i++){
-     const a=p(i),b=p(i+1)
-     g.wall([a,b,[b[0],-.31],[a[0],-.31]],s*1.74-.26,.52)
-     g.prism([p(i,-.32),p(i+1,-.32),p(i+1,.05),p(i,.05)],s*1.74-.35,.7,i%3?trim:'e7d2b4')
+     const a=p(i,.05),b=p(i+1,.05)
+     g.wall([a,b,[b[0],-.32],[a[0],-.32]],s*1.74-.26,.52)
+     g.prism([p(i,-.32),p(i+1,-.32),b,a],s*1.74-.35,.7,i%3?trim:'e7d2b4')
     }
    }
    g.jewel(0,0,-1.18,.62)
@@ -1125,13 +1135,24 @@ function kit(recipe,localGlass=()=>null){
    }
   }
  }
- const garden=k=>shape(g=>{
+ const garden=(k,low=false)=>shape(g=>{
   g.band(0,0,-.16,2.73,.45,trim,stone,10)
   g.band(0,0,.244,2.76,.134,'c8b78d',stone,10)
   g.band(0,0,.37,2.54,.074,'a2ba72','Earth',10)
-  fir(g,-.48,.14,.425,.86+k*.228,k+4,7)
-  fir(g,1.12,.98,.43,.456+k*.081,k+5,6)
-  fir(g,-1.31,-.93,.43,.47,k-7,5)
+  if(low){
+   g.drum(0,0,.438,1.86,1.61,.35,'38552d',paint,10)
+   g.drum(0,0,.788,1.61,1.28,.177,'658244',paint,10)
+   for(let j=0;j<9;j++){
+    const x=1.16*sin(j*TAU/9),y=1.16*cos(j*TAU/9)
+    g.drum(x,y,.911,.323,.167,.236,'789249',paint,6)
+    g.drum(x,y,1.067,.217,.127,.151,['b94a5c','ffca48','e4b8ec'][k],paint,6)
+   }
+   fir(g,0,0,.847,.34+k*.061,k,4)
+  }else{
+   fir(g,-.48,.14,.425,.86+k*.228,k+4,7)
+   fir(g,1.12,.98,.43,.456+k*.081,k+5,6)
+   fir(g,-1.31,-.93,.43,.47,k-7,5)
+  }
   for(let i=0;i<15;i++){
    const x=2.12*sin(i*TAU/15),y=2.12*cos(i*TAU/15),h=.39+.42*cos(i*2)**2
    g.drum(x,y,.43,.44,.166,h,i%2?'416337':'697c3d',paint,5)

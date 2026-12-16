@@ -12,9 +12,12 @@ function build(out,s,r,{R}){
   put(f,'Apron@'+[R,f?f===s.levels-1?'top':'mid':'base'],0,0,f*5,roll,
    ()=>K.shape(g=>slab(g,s,'spire',R,f,K.C,trim,K.gold,poly,true)))
   for(let i=1;i<poly.length;i++){
-   const a=plan[i],b=plan[(i+1)%plan.length],u=b[0]-a[0],v=b[1]-a[1],w=Math.hypot(u,v)
+   const a=plan[i],b=plan[(i+1)%plan.length],u=b[0]-a[0],v=b[1]-a[1]
+   // A translated or rotated turret has the same panel lengths. Keep
+   // round-off from the site transform out of both mesh and cache key.
+   const w=Number(Math.hypot(u,v).toFixed(9))
    const side=w>5,end=w>2&&!side
-   put(f,'Lancet@stair'+[w.toFixed(3),!f],a[0]+u/2,a[1]+v/2,5*f,Math.atan2(v,u)*180/Math.PI,()=>K.shape(g=>{
+   put(f,'Lancet@stair'+[w,!f],a[0]+u/2,a[1]+v/2,5*f,Math.atan2(v,u)*180/Math.PI,()=>K.shape(g=>{
     if(side)for(const j of [-1,1])g.lancet(j*w/4,0,0,w/2,5,.37,1.61,1.12,true)
     else if(end)g.lancet(0,0,0,w,5,.67,1.35,1.19,true)
     else g.wall([[-w/2,0],[w/2,0],[w/2,5],[-w/2,5]],0,.44)

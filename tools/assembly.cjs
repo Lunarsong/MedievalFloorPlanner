@@ -36,7 +36,7 @@ function assembly(recipe,pool={}){
   }
   // A rigid transform moves the panel, but its paving stays on a single
   // grid across the stair cut, the polygon infills and the painted wing.
-  if(['Landing','WingFlags','Spandrel','Terrace','Loggia','OrielDeck','Apron','StairLanding'].includes(kind)){
+  if(['Span','Landing','WingFlags','Spandrel','Terrace','Loggia','OrielDeck','Apron','StairLanding'].includes(kind)){
    const unit=repeats.Flags,c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180)
    name+='@uv'+[x%unit,y%unit,a].map(v=>v.toFixed(5)).join(',')
    if(!pool[name]){

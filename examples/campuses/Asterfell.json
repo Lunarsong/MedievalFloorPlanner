@@ -19,7 +19,7 @@
       "id": "Refectory",
       "type": "hall",
       "at": [
-        24,
+        30,
         -34
       ],
       "levels": 1,
@@ -190,7 +190,7 @@
       "id": "Sundial",
       "type": "spire",
       "at": [
-        24,
+        30,
         58
       ],
       "levels": 5,
@@ -240,12 +240,12 @@
     },
     {
       "id": "WestChoir",
-      "type": "dome",
+      "type": "spire",
       "at": [
         -24,
-        26
+        14
       ],
-      "levels": 5,
+      "levels": 4,
       "style": {
         "towerShape": "octagon",
         "towerWindows": "great",
@@ -257,10 +257,10 @@
       "id": "EastChoir",
       "type": "spire",
       "at": [
-        24,
-        26
+        30,
+        14
       ],
-      "levels": 4,
+      "levels": 5,
       "style": {
         "towerShape": "round",
         "towerWindows": "great",
@@ -273,7 +273,7 @@
       "type": "spire",
       "at": [
         -54,
-        26
+        14
       ],
       "levels": 6,
       "plan": {
@@ -357,12 +357,111 @@
     },
     {
       "id": "Nightglass",
-      "type": "dome",
       "at": [
         74,
-        26
+        14
       ],
-      "levels": 6
+      "type": "dome",
+      "levels": 6,
+      "plan": {
+        "family": "village",
+        "version": 1,
+        "name": "Nightglass",
+        "rows": [
+          ".............",
+          ".............",
+          "..#########..",
+          "..#########..",
+          "..#########..",
+          "..#########..",
+          "..#########..",
+          "..#########..",
+          "..#########..",
+          "..#########..",
+          "..#########..",
+          ".............",
+          "............."
+        ],
+        "storeyHeight": 5,
+        "floors": 6,
+        "pitch": 47,
+        "curve": 93,
+        "bow": 26,
+        "bias": 0,
+        "wonk": 0,
+        "jetty": 0,
+        "jetties": [],
+        "bridges": [],
+        "bend": 0,
+        "bendAxis": "X",
+        "relative": true,
+        "front": "S",
+        "loft": false,
+        "bays": [],
+        "stair": "auto",
+        "dormers": [],
+        "gables": [],
+        "hearths": [],
+        "turrets": [],
+        "roofStyles": [],
+        "doorStyles": [],
+        "shutters": "none",
+        "lining": "plaster",
+        "skirting": true,
+        "ceiling": "boards",
+        "palette": "blue",
+        "storybook": true,
+        "hipTrim": "auto",
+        "valleyTrim": "auto",
+        "edgeTrim": "auto",
+        "bands": "auto",
+        "cover": "auto",
+        "trim": "auto",
+        "trimWidth": 42,
+        "trimBow": 1,
+        "trimTwist": 0,
+        "dormerRise": 72,
+        "windowShape": "lancet",
+        "masonry": "dressed",
+        "carving": "plain",
+        "roofLift": 0,
+        "porch": "plain",
+        "postBend": 0,
+        "braceBend": 0,
+        "beamBend": 0,
+        "timberVariation": 0,
+        "sillDepth": 18,
+        "glazing": "amber",
+        "dressing": "plain",
+        "shade": 100,
+        "overrides": {},
+        "postWidth": 23,
+        "studWidth": 15,
+        "joistWidth": 11,
+        "girderWidth": 24,
+        "towerShape": "auto",
+        "towerWindows": "auto",
+        "buttresses": "auto",
+        "turretLevels": "single",
+        "turretGlass": "auto",
+        "cluster": "none",
+        "apex": "centre",
+        "gallery": "none",
+        "portal": "plain",
+        "vault": "none",
+        "stairTurret": "inside",
+        "stone": "ivory",
+        "type": "dome",
+        "rooms": {},
+        "turretRooms": {},
+        "fortified": false,
+        "facing": [
+          -1,
+          -1
+        ],
+        "phase": 3
+      },
+      "rooms": {}
     },
     {
       "id": "Grove",
@@ -375,18 +474,110 @@
     },
     {
       "id": "Library",
-      "type": "dome",
       "at": [
         -54,
         -8
       ],
-      "levels": 3,
-      "style": {
+      "type": "dome",
+      "levels": 4,
+      "plan": {
+        "family": "village",
+        "version": 1,
+        "name": "Library",
+        "rows": [
+          "............",
+          "............",
+          "..########..",
+          "..########..",
+          "..########..",
+          "..########..",
+          "..########..",
+          "..########..",
+          "..########..",
+          "..########..",
+          "............",
+          "............"
+        ],
+        "storeyHeight": 5,
+        "floors": 4,
+        "pitch": 47,
+        "curve": 93,
+        "bow": 26,
+        "bias": 0,
+        "wonk": 0,
+        "jetty": 0,
+        "jetties": [],
+        "bridges": [],
+        "bend": 0,
+        "bendAxis": "X",
+        "relative": true,
+        "front": "S",
+        "loft": false,
+        "bays": [],
+        "stair": "auto",
+        "dormers": [],
+        "gables": [],
+        "hearths": [],
+        "turrets": [],
+        "roofStyles": [],
+        "doorStyles": [],
+        "shutters": "none",
+        "lining": "plaster",
+        "skirting": true,
+        "ceiling": "boards",
+        "palette": "blue",
+        "storybook": true,
+        "hipTrim": "auto",
+        "valleyTrim": "auto",
+        "edgeTrim": "auto",
+        "bands": "auto",
+        "cover": "auto",
+        "trim": "auto",
+        "trimWidth": 42,
+        "trimBow": 1,
+        "trimTwist": 0,
+        "dormerRise": 72,
+        "windowShape": "lancet",
+        "masonry": "dressed",
+        "carving": "plain",
+        "roofLift": 0,
+        "porch": "plain",
+        "postBend": 0,
+        "braceBend": 0,
+        "beamBend": 0,
+        "timberVariation": 0,
+        "sillDepth": 18,
+        "glazing": "amber",
+        "dressing": "plain",
+        "shade": 100,
+        "overrides": {},
+        "postWidth": 23,
+        "studWidth": 15,
+        "joistWidth": 11,
+        "girderWidth": 24,
         "towerShape": "octagon",
         "towerWindows": "great",
         "buttresses": "stepped",
-        "stairTurret": "W"
-      }
+        "turretLevels": "single",
+        "turretGlass": "auto",
+        "cluster": "none",
+        "apex": "centre",
+        "gallery": "none",
+        "portal": "plain",
+        "vault": "none",
+        "stairTurret": "W",
+        "stone": "ivory",
+        "type": "dome",
+        "rooms": {},
+        "turretRooms": {},
+        "fortified": false,
+        "facing": [
+          1,
+          1
+        ],
+        "phase": 2
+      },
+      "rooms": {}
     },
     {
       "id": "Alchemy",
@@ -477,12 +668,18 @@
     },
     {
       "id": "Elm",
-      "type": "dome",
+      "type": "spire",
       "at": [
-        50,
+        58,
         -34
       ],
-      "levels": 4
+      "levels": 3,
+      "style": {
+        "towerShape": "chamfer",
+        "towerWindows": "great",
+        "buttresses": "stepped",
+        "apex": "east"
+      }
     },
     {
       "id": "Warden",
@@ -651,7 +848,8 @@
       "from": "Archives",
       "to": "WestChoir",
       "type": "bridge",
-      "levels": 3
+      "levels": 3,
+      "arcadeStyle": "carved"
     },
     {
       "from": "Sundial",
@@ -663,7 +861,8 @@
       "from": "Weather",
       "to": "Nightglass",
       "type": "bridge",
-      "levels": 4
+      "levels": 4,
+      "arcadeStyle": "carved"
     },
     {
       "from": "Belfry",
@@ -675,13 +874,15 @@
       "from": "EastChoir",
       "to": "Nightglass",
       "type": "bridge",
-      "levels": 3
+      "levels": 3,
+      "arcadeStyle": "viaduct"
     },
     {
       "from": "Belfry",
       "to": "Library",
       "type": "bridge",
-      "levels": 2
+      "levels": 2,
+      "arcadeStyle": "viaduct"
     },
     {
       "from": "WestChoir",
@@ -699,7 +900,8 @@
       "from": "Library",
       "to": "Grove",
       "type": "arcade",
-      "levels": 1
+      "levels": 1,
+      "arcadeStyle": "carved"
     },
     {
       "from": "Alchemy",
@@ -711,31 +913,36 @@
       "from": "Elm",
       "to": "Sentinel",
       "type": "bridge",
-      "levels": 2
+      "levels": 2,
+      "arcadeStyle": "carved"
     },
     {
       "from": "Warden",
       "to": "Dawngate",
       "type": "arcade",
-      "levels": 1
+      "levels": 1,
+      "arcadeStyle": "carved"
     },
     {
       "from": "Library",
       "to": "Warden",
       "type": "arcade",
-      "levels": 1
+      "levels": 1,
+      "arcadeStyle": "carved"
     },
     {
       "from": "WestChoir",
       "to": "EastChoir",
       "type": "bridge",
-      "levels": 2
+      "levels": 3,
+      "arcadeStyle": "viaduct"
     },
     {
       "from": "Refectory",
       "to": "EastChoir",
       "type": "arcade",
-      "levels": 1
+      "levels": 1,
+      "arcadeStyle": "carved"
     }
   ],
   "approach": 6,
