@@ -440,8 +440,12 @@ const entryKey=({x,y,side})=>[x,y,side].join('/')
 const chosenEntry=()=>data?.doors.find(d=>entryKey(d)===$('doorTarget').value)
 function entryDetail(){
  const d=chosenEntry()
- for(const b of all('[data-shape]')){b.disabled=!d;select(b,b.dataset.shape===d?.style)}
- $('doorNote').textContent=!d?'Add a ground-floor entrance in Floor plan.':d.style==='round'?'Two bays share a 2.30 m round opening. Changing shape restores the other bay.':'A round door replaces a neighbouring wall or window and uses two bays.'
+ for(const b of all('[data-shape]')){
+  b.hidden=b.dataset.shape==='college'&&!data?.levels[0].core
+  b.disabled=!d
+  select(b,b.dataset.shape===d?.style)
+ }
+ $('doorNote').textContent=!d?'Add a ground-floor entrance in Floor plan.':d.style==='college'?'Paired doors swing inward. Choose the college entrance in Walk to start on its landing.':d.style==='round'?'Two bays share a 2.30 m round opening. Changing shape restores the other bay.':'A round door replaces a neighbouring wall or window and uses two bays.'
 }
 $('doorTarget').onchange=entryDetail
 for(const b of all('[data-shape]'))b.onclick=()=>{
@@ -476,7 +480,7 @@ function trimEntrances(p){
  for(const t of p.doorStyles){
   if(!base.some(d=>entryKey(d)===t.slice(0,3).join('/')))continue
   try{solvePlots({...p,doorStyles:[...keep,t]});keep.push(t)}
-  catch{note('The second bay is occupied. Restored the arched entrance.')}
+  catch{note('The surround no longer fits. Restored the arched entrance.')}
  }
  p.doorStyles=keep
 }
@@ -668,7 +672,8 @@ function startWalk(location='entry'){
  const count=data?.stacks.reduce((n,s)=>n+s.fire.length,0)||0
  const span=/^(under|over):(\d+)$/.exec(location)
  const lookout=turretStops(data).find(stop=>'lookout:'+stop.id===location)
- const allowed=lookout||(location==='gatewalk'&&data?.gateApron?.beacon)||(location==='approach'&&data?.gateApron)||(location==='gallery'&&data?.levels[0].core?.gallery)||(location==='vault'&&data?.components.some(c=>c.kind==='Vault'))||(/^turret:\d+$/.test(location)&&data?.wells?.[0]?.turret&&+location.slice(7)<r.floors)||(/^deck:\d+$/.test(location)&&+location.slice(5)<r.floors+Number(r.loft))||['entry','room'].includes(location)||(span?data?.recipe.bridges[span[2]]:Number.isInteger(+location)&&+location>=0&&+location<count)
+ const porch=/^porch:(\d+)$/.exec(location)
+ const allowed=(porch&&data?.doors[+porch[1]]?.style==='college')||lookout||(location==='gatewalk'&&data?.gateApron?.beacon)||(location==='approach'&&data?.gateApron)||(location==='gallery'&&data?.levels[0].core?.gallery)||(location==='vault'&&data?.components.some(c=>c.kind==='Vault'))||(/^turret:\d+$/.test(location)&&data?.wells?.[0]?.turret&&+location.slice(7)<r.floors)||(/^deck:\d+$/.test(location)&&+location.slice(5)<r.floors+Number(r.loft))||['entry','room'].includes(location)||(span?data?.recipe.bridges[span[2]]:Number.isInteger(+location)&&+location>=0&&+location<count)
  if(!data||!allowed)throw Error('Choose an available walk location.')
  Object.assign(display,{location:String(location),mode:'walk',doors:true,seams:false,roof:true,flues:false})
  $('location').value=display.location
@@ -837,6 +842,7 @@ function refresh(frame=false){
   $('location').replaceChildren(new Option('Entrance','entry'),new Option('Across the room','room'),...labels.map((s,i)=>new Option(s,String(i))))
   if(r.stone)for(let i=0;i<=data.last;i++)$('location').add(new Option(floorNames[i]+' floor','deck:'+i))
   for(const stop of turretStops(data))$('location').add(new Option('Turret '+stop.label,'lookout:'+stop.id))
+  for(const [i,d] of data.doors.entries())if(d.style==='college')$('location').add(new Option('College entrance · '+d.side+' '+d.x+', '+d.y,'porch:'+i))
   if(data.gateApron?.beacon)$('location').add(new Option('West beacon','gatewalk'))
   if(data.gateApron)$('location').add(new Option('Gate approach','approach'))
   if(data.levels[0].core?.gallery)$('location').add(new Option('Upper gallery','gallery'))

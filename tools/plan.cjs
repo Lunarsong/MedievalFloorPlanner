@@ -365,7 +365,7 @@ function solve(input){
  // post. Keep both wall records for the editor, footing and collision tests.
  const entryStyles=new Map()
  for(const item of recipe.doorStyles){
-  expect(Array.isArray(item)&&item.length===4&&validEdge(item.slice(0,3))&&['square','arch','round'].includes(item[3]),'Use [x,y,side,arch / square / round] for each entrance.')
+  expect(Array.isArray(item)&&item.length===4&&validEdge(item.slice(0,3))&&['square','arch','round','college'].includes(item[3]),'Use [x,y,side,arch / square / round / college] for each entrance.')
   const k=loc(...item)
   expect(doors.some(e=>signature(e)===k)&&!entryStyles.has(k),'Choose an existing exterior door once per style.')
   entryStyles.set(k,item[3])
@@ -373,6 +373,14 @@ function solve(input){
  for(const entry of doors){
   const style=entryStyles.get(signature(entry))||'arch'
   const e=wall.find(w=>!w.f&&signature(w)===signature(entry))
+  if(style==='college'){
+   const core=levels[0].core
+   const outside=core&&(e.x<core.i||e.x>=core.i+core.R||e.y<core.j||e.y>=core.j+core.R)
+   expect(recipe.stone&&outside&&recipe.storeyHeight===5&&e.authored&&!e.projected&&!e.portal&&!e.offset&&!recipe.bend,
+    'Paint a ground-floor door on a straight masonry wing outside the tower, clear of links.')
+   expect([e.a,e.b].every(p=>wall.some(q=>q!==e&&q.outer&&!q.f&&q.side===e.side&&!q.portal&&
+    [q.a,q.b].some(v=>v[0]===p[0]&&v[1]===p[1]))),'Leave one straight bay either side of the college entrance.')
+  }
   let start=e
   if(style==='round'){
    expect(!e.portal,'Keep the linked arch open.')

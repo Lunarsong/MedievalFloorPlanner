@@ -258,7 +258,7 @@ function fitFacets({recipe:r,wall,levels,roofs},out,core,inside,grouped){
     const key=[R,door,'light',h.toFixed(5),mode,blind,warm,N,balcony,!!lookout]
     if(r.towerWindows==='stacked'&&!door&&!blind&&h>=1.79){
      lights[i].push({f,x,y,deg,warm,h,kind,station})
-    }else put(f,kind+'@'+key,x,y,f*H,deg,()=>K.shape(g=>stonework.wall(g,K,2*h,mode,door,blind,N,warm,balcony,lookout)),station)
+    }else put(f,kind+'@'+key,x,y,f*H,deg,()=>K.shape(g=>stonework.wall(g,K,2*h,mode,door,blind,N,warm,balcony,lookout)),station,h)
     if(r.portal==='carved'&&i===entrance&&!portal){
      const radius=stonework.doorway(2*h,mode)
      put(0,'Archivolt@'+[radius,h],x,y,0,deg,()=>K.shape(g=>gothic.portal(g,K,radius,4.42,1.34,h-radius)))
@@ -459,6 +459,13 @@ function fitRuns(spec,out,at,grouped){
   return q
  }
  for(const e of wall){
+  if(e.style==='college'){
+   check(!grouped.has(e),'Move the college entrance clear of the tower.')
+   grouped.add(e)
+   const course=e.center[e.rot%180===0?0:1]*(e.rot>=180?-1:1)
+   require('./college-entry.cjs').entry(out,e.center.map((v,i)=>v-at[i]),e.rot,H,course)
+   continue
+  }
   if(grouped.has(e)||e.projected||!e.outer||e.offset||e.style==='round'||e.style==='square'&&!e.portal||e.kind==='turret'||e.authored&&
    (['hatch','oriel','brace'].includes(e.kind)||e.kind==='door'&&!e.portal||e.kind==='window'&&r.windowShape!=='lancet'))continue
   if(e.kind==='door')e.archway=true

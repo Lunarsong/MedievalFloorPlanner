@@ -5,9 +5,28 @@ function approach({at:[x,y]}){
  return {x,y:7-y,h:0,yaw:0,pitch:.291}
 }
 function walkMasonry(doc){
- const nav=require('./campus-walk.cjs').navigation(doc.gateApron?
-  {...doc,decks:[...doc.decks,{...doc.gateApron,floor:0}]}:doc)
+ const {navigation}=require('./campus-walk.cjs')
+ const source=doc.gateApron?{...doc,decks:[...doc.decks,{...doc.gateApron,floor:0}]}:doc
+ const closed=navigation(source)
+ let opened
+ function passage(open){
+  if(!open)return closed
+  if(!opened){
+   opened=!doc.components.some(c=>c.hinge)?closed:navigation({...source,plan:doc.plan.map((part,i)=>{
+    const hinge=doc.components[i].hinge
+    return hinge?[...part.slice(0,5),hinge.closed+hinge.swing]:part
+   })})
+  }
+  return opened
+ }
  function spawn(label='entry'){
+  if(label.startsWith('porch:')){
+   const d=doc.doors[+label.slice(6)]
+   if(d?.style==='college'){
+    const [u,v]=dirs[d.side]
+    return {x:d.center[0]+u*1.34,y:-d.center[1]+v*1.34,h:0,yaw:Math.atan2(u,v),pitch:.099}
+   }
+  }
   if(label==='gatewalk'&&doc.gateApron?.beacon)return {...approach(doc.gateApron),x:doc.gateApron.at[0]-doc.gateApron.beacon,pitch:.22}
   if(label==='approach'&&doc.gateApron)return approach(doc.gateApron)
   const f=Number(label.split(':')[1])||0
@@ -26,7 +45,7 @@ function walkMasonry(doc){
    const h=5*(s.levels-1)
    for(const a of [-.68,.68,-1.86,1.86])for(const b of [-3.54,3.54,-2.64,2.64]){
     const [x,y]=[core.at[0]+a,core.at[1]+b]
-    if(nav.can(x,y,s.levels-1))return {x,y:-y,h,yaw:Math.atan2(a,-b),pitch:.749}
+    if(closed.can(x,y,s.levels-1))return {x,y:-y,h,yaw:Math.atan2(a,-b),pitch:.749}
    }
   }
   if(label.startsWith('turret:')&&s.turret){
@@ -36,7 +55,8 @@ function walkMasonry(doc){
   }
   return {x:doc.origin[0],y:-doc.origin[1],h:f*5,yaw:doc.wells[0].sign*Math.PI/2,pitch:.08}
  }
- function advance(p,dx,dy){
+ function advance(p,dx,dy,open){
+  const nav=passage(open)
   const q={x:p.x,y:-p.y,z:p.h,f:Math.round(p.h/5)}
   const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.063))
   for(let i=0;i<n;i++){

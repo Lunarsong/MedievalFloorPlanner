@@ -27,7 +27,10 @@ for i,(layer,part,x,y,z,angle) in enumerate(doc['plan']):
         meshes[part]=build_mesh(part,doc['surfaces'][part] if part in doc['surfaces'] else parts[part])
     ob=bpy.data.objects.new(part,meshes[part])
     c.objects.link(ob);ob.parent=root;ob.location=(x,y,z);ob.rotation_euler.z=radians(angle)
-    ob['component']=doc['components'][i]['id']
+    component=doc['components'][i]
+    ob['component']=component['id']
+    if 'hinge' in component:
+        ob['hinge']=component['hinge']
     ob['part']=part.split('@')[0]
 bpy.context.view_layer.update()
 if dest.suffix.lower()=='.glb':

@@ -28,8 +28,10 @@ function compare(r){
    const c=own.components[i],id=b.id+'/'+c.id
    const row=placed.get(id)
    assert(row,id)
-   const open=grid&&/Door$/.test(c.kind)
-   assert.deepEqual(row,[layer.replace(/^Floor/,'Deck'),row[1],x+dx,y+dy,z+(grid?.30:0),a+(open?90:0)],id)
+   // Layout opens both halves into the room. Check the expected handedness
+   // independently of the hinge data exported with each component.
+   const swing=c.kind==='CollegeRightDoor'?-90:c.kind==='CollegeLeftDoor'||grid&&/Door$/.test(c.kind)?90:0
+   assert.deepEqual(row,[layer.replace(/^Floor/,'Deck'),row[1],x+dx,y+dy,z+(grid?.30:0),a+swing],id)
    assert.equal(hash(d.surfaces[row[1]]),hash(own.surfaces[key]||stock[key]),id+' '+key)
    count++
   }

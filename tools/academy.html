@@ -90,9 +90,14 @@ header .home{white-space:nowrap}
 <div class="row"><label for="courtStyle">Inner court</label><select id="courtStyle"></select><button id="visitCourt" aria-label="Walk in the inner court">Walk</button></div>
 <p id="courtFit" aria-live="polite"></p>
 <div class="row"><label for="sweep">Roof sweep</label><output id="amt"></output></div>
-<label><input type="checkbox" checked id="pom"> Parallax relief · close views</label>
 <label title="Saved building plans have their own Fortified stonework switch in Style"><input type="checkbox" id="fortified"> Fortified walls and defaults</label>
 <input id="sweep" type="range" min="0" max="100">
+</section>
+<section id="display">
+<div class="row"><label for="detail">Preview detail</label><select id="detail"><option value="auto">Automatic</option><option value="fast">Performance</option><option value="full">Full detail</option></select></div>
+<p>Automatic simplifies distant trees and interiors. Performance also limits resolution on high-density screens. Exports retain full detail.</p>
+<label><input type="checkbox" checked id="pom"> Parallax relief · close views</label>
+<p>In view · <span id="frame"></span></p>
 </section>
 <footer id="stats"></footer>
 </aside>

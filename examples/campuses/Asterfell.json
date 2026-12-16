@@ -1010,7 +1010,14 @@
         "hearths": [],
         "turrets": [],
         "roofStyles": [],
-        "doorStyles": [],
+        "doorStyles": [
+          [
+            13,
+            7,
+            "S",
+            "college"
+          ]
+        ],
         "shutters": "none",
         "lining": "plaster",
         "skirting": true,

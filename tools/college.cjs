@@ -96,11 +96,13 @@ function kit(recipe,localGlass=()=>null){
     star(x,y-.206,z-.41*h,.37*w)
     if(!real)hoop([x,y-.163,z-.41*h],.287*w,.012*w,[1,0,0],[0,0,1],gold,iron,16)
    }
-   function star(x,y,z,r){
+   function star(x,y,z,r,back=false){
     const p=(i,a)=>[x+cos(i*PI/8)*a*r,y,z+sin(i*PI/8)*a*r]
     for(let i=0;i<16;i++){
      const R=j=>j%2?.272:j%4?.68:1
-     face([[x,y-.105*r,z],p(i,R(i)),p(i+1,R(i+1))],iron,i%2?gold:'ffde86')
+     const a=p(i,R(i)),b=p(i+1,R(i+1)),tint=i%2?gold:'ffde86'
+     face([[x,y-.105*r,z],a,b],iron,tint)
+     if(back)face([[x,y+.105*r,z],b,a],iron,tint)
     }
    }
    // Open arrises and a two-centred pointed head. Both the opening and
@@ -216,7 +218,7 @@ function kit(recipe,localGlass=()=>null){
     openings.push([(l+r)/2,y,(r-l)/2,z])
     pane(points,warm&&!real,localGlass('turretGlass'),3)
    }
-   fn({face,bar,loft,drum,band,box,prism,wall,pennant,banner,star,lancet,hoop,jewel,transom})
+   fn({face,bar,loft,drum,band,box,prism,wall,pennant,banner,star,lancet,hoop,jewel,transom,pane})
   })
   // A clock stage uses one proportional order at every radius. Scale
   // before metric projection to preserve the masonry course height.

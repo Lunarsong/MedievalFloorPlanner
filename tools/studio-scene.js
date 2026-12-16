@@ -531,7 +531,7 @@ export async function studio(stage,onPick){
     if(/Door$/.test(part.userData.part)){
      if(!part.userData.pivot)part.userData.pivot=part.quaternion.clone()
      part.quaternion.copy(part.userData.pivot)
-     if(settings.doors)part.rotateY(Math.PI/2)
+     if(settings.doors)part.rotateY(T.MathUtils.degToRad(part.userData.hinge?.swing??90))
     }
    }
   }

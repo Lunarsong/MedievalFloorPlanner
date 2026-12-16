@@ -84,12 +84,22 @@ export async function prepare(){
   library[name]=new T.MeshStandardMaterial({name,vertexColors:true,emissive:new T.Color(...rgb),emissiveIntensity:power})
  }
 }
-function swept(key,part){
+export function swept(key,part,cache){
  const group=new T.Group()
  group.name=key;group.userData={part:key,triangles:part.faces.length}
+ // A new course origin only changes specific materials. Reuse untouched
+ // frames, glass and trim when the compiler shares the underlying faces.
+ const previous=cache?.get(part.faces)
+ const reusable=previous&&previous.verts===part.verts&&previous.materials===part.materials&&previous.smooth===part.smooth
+ const reuse=new Map(reusable?previous.meshes:[])
+ if(reusable)for(let j=0;j<part.faces.length;j++){
+  if(part.uvs[j]!==previous.uvs[j]||part.tints[j]!==previous.tints[j])reuse.delete(part.materials[j])
+ }
  const batches={}
  for(let j=0;j<part.faces.length;j++){
-   const material=part.materials[j],data=batches[material]??={v:[],c:[],uv:[],smooth:[]}
+   const material=part.materials[j]
+   if(reuse.has(material))continue
+   const data=batches[material]??={v:[],c:[],uv:[],smooth:[]}
    const c=new T.Color('#'+part.tints[j])
    part.faces[j].forEach((vi,i)=>{
     const [x,y,z]=part.verts[vi],[u,v]=part.uvs[j][i]
@@ -98,24 +108,29 @@ function swept(key,part){
     data.v.push(x,z,-y);data.c.push(c.r,c.g,c.b);data.uv.push(u,1-v)
    })
  }
+ for(const [kind,geo] of reuse)batches[kind]={geo}
  for(const [kind,data] of Object.entries(batches)){
-   const geo=new T.BufferGeometry()
-   geo.setAttribute('position',new T.Float32BufferAttribute(data.v,3))
-   geo.setAttribute('color',new T.Float32BufferAttribute(data.c,3))
-   geo.setAttribute('uv',new T.Float32BufferAttribute(data.uv,2))
-   geo.setIndex(Array.from({length:data.v.length/3},(_,i)=>i))
-   geo.computeVertexNormals()
-   for(const corner of data.smooth)geo.attributes.normal.setXYZ(...corner)
-   geo.computeTangents()
+   const geo=data.geo||new T.BufferGeometry()
+   if(!data.geo){
+    geo.setAttribute('position',new T.Float32BufferAttribute(data.v,3))
+    geo.setAttribute('color',new T.Float32BufferAttribute(data.c,3))
+    geo.setAttribute('uv',new T.Float32BufferAttribute(data.uv,2))
+    geo.setIndex(Array.from({length:data.v.length/3},(_,i)=>i))
+    geo.computeVertexNormals()
+    for(const corner of data.smooth)geo.attributes.normal.setXYZ(...corner)
+    geo.computeTangents()
+   }
    const o=new T.Mesh(geo,library[kind])
    o.name=key+'_'+kind
    o.castShadow=o.receiveShadow=!kind.endsWith('Glass');o.userData.dynamic=true
    group.add(o)
  }
+ if(cache&&!previous)cache.set(part.faces,{verts:part.verts,materials:part.materials,smooth:part.smooth,
+  uvs:part.uvs,tints:part.tints,meshes:group.children.map(o=>[o.material.name,o.geometry])})
  return group
 }
 export function assemble(title,{params,recipe,plan,surfaces,components},base={}){
- const g=new T.Group(),groups={},variants={}
+ const g=new T.Group(),groups={},variants={},cache=recipe?.kind==='campus'?new WeakMap():null
  params=params??recipe
  g.name=title;g.userData.parameters=params
  for(const [i,[key,name,x,y,z,rot]] of plan.entries()){
@@ -124,15 +139,16 @@ export function assemble(title,{params,recipe,plan,surfaces,components},base={})
     layer=groups[key]=new T.Group()
     layer.name=key;layer.userData.layer=key;g.add(layer)
    }
-   const block=base[name]&&!surfaces[name]?base[name].children[0].clone():(variants[name]??=swept(name,surfaces[name]||modules[name])).clone()
+   const block=base[name]&&!surfaces[name]?base[name].children[0].clone():(variants[name]??=swept(name,surfaces[name]||modules[name],cache)).clone()
    if(components)block.userData.component=components[i].id
+   if(components?.[i].hinge)block.userData.hinge=components[i].hinge
    if(name.includes('@'))block.userData.part=name.split('@')[0]
    block.position.set(x,z,-y);block.rotation.set(0,T.MathUtils.degToRad(rot),0)
    layer.add(block)
  }
  return g
 }
-export function dispose(g){g?.traverse(o=>{if(o.userData.dynamic)o.geometry.dispose();if(o.isInstancedMesh)o.dispose()})}
+export function dispose(g){g?.traverse(o=>{if(o.userData.dynamic)o.geometry.dispose();if(o.isInstancedMesh||o.isBatchedMesh)o.dispose()})}
 export async function download(title,config,format,recipe,base){
  let data
  if(format==='json')data=!base?JSON.stringify(config,null,2):JSON.stringify({title,params:recipe.params,plan:recipe.plan,surfaces:recipe.surfaces},null,1)

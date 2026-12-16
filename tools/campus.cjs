@@ -286,9 +286,9 @@ function compileCampus(input){
    const name=key+(grid||d.outline==='grid'?'@site'+b.id:shared?suffix:'@building'+b.id)
    surfaces[name]??=d.surfaces[key]||require('../models/local-meshes.json')[key]
    const c=d.components[i]
-   const open=grid&&/Door$/.test(c.kind)
-   plan.push([layer,name,x+dx,y+dy,z+dz,turn+(open?90:0)])
-   components.push({...c,layer,id:b.id+'/'+c.id})
+   const swing=c.hinge?.swing??(grid&&/Door$/.test(c.kind)?90:0)
+   plan.push([layer,name,x+dx,y+dy,z+dz,turn+swing])
+   components.push({...c,layer,id:b.id+'/'+c.id,...(c.hinge?{hinge:{...c.hinge,pivot:[x+dx,y+dy,z+dz]}}:{})})
   }
   if(grid||d.outline==='grid')plots.push({b,d,dx,dy,dz})
   for(const [from,to] of [[d.decks,decks],[d.wells,wells],[d.rooms,rooms]])

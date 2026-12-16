@@ -30,14 +30,24 @@ Open **Twin Lodges** (`Plan.html#twinlodges`) or paint detached patches. **Inspe
 - Use **Open 2 buildings in Layout** for independent plans. Select the first building, choose **Connect**, pick **Paved walk** or **Skybridge**, then click the second building. Layout moves buildings when needed for grid alignment and roof clearance. Save the Layout recipe to keep independent edits and links.
 - Each multi-storey footprint needs room for stairs. For a small detached shed, set the paint height to 1. Node tools can use `plots(input)` in [plots.cjs](tools/plots.cjs) to obtain the individual compiled buildings from one drawing.
 
+### Layout preview detail
+
+Change **Preview detail** in Layout to tune rendering for your screen. **Automatic** simplifies distant tree crowns and skips distant interior fittings. Move closer, hide the roofs or use a cutaway to see those fittings. **Performance** switches earlier and caps resolution at one render pixel per CSS pixel. **Full detail** keeps every piece at its original resolution. **In view** reports the triangles and draw calls for the current camera.
+
+These settings affect the preview only. Saved plans and GLB exports retain the original detail.
+
 ### Larkspur House and the lantern court
 
 Open **Plan.html#larkspur** or select **Larkspur** north of the five-arch crossing in Asterfell and choose **Edit building**. Its four-storey stair tower serves a three-storey west gable and a two-storey east wing. The paved walk at the back connects to Zenith.
 
+- Choose **Walk → College entrance** and hold **W** to enter Larkspur’s ground-floor library. In Orbit, toggle **Open doors** to see both leaves swing inward beneath the fixed fanlight.
+- To use the same entrance elsewhere, paint a ground-floor door on a straight masonry wing outside the tower core. Use a 5 m storey, leave a straight bay on either side and keep the door clear of links. In **Style → Entrances & windows**, select the door and choose **College**. Select the fanlight surround in **Piece** to override the glazing.
 - In **Floor plan → Stonework**, try **Wing windows → Grouped tracery**. Automatic masonry bays combine in groups of two or three on walls at least 4 m high. A painted opening or a connection ends the group.
 - Choose **Furnish wings → Beds and desks**. In a wing outside the tower, paint a solid wall at the centre of a clear three-by-two cell patch, with the long side along the wall. On a **Bedchamber** floor the bay gets a bed, bedside table and desk. **Library** and **Observatory** floors get a reading desk and globe. Repaint the wall as a window to release that bay.
 - Open **Refectory** and change **Ridge lantern** to **Copper lantern** or **Unbroken ridge**. The lantern needs a straight gabled hall at least 10 m wide with a 14 m ridge. A loft, chimney, curved plan or obstructing dormer can prevent it fitting.
 - In **Layout**, select a skybridge or wing at least 10 m long to change its own **Ridge lantern**. A multi-arch viaduct puts a pair over the central piers. Other spans get one. Under **Layout defaults**, enable **Gardens** and switch **Planting** between firs and a flowering orchard.
+
+The [paired entrance](tools/college-entry.cjs) occupies a 2 m bay. In local metres the origin is the threshold centre, X runs along the wall, Y goes inward and Z goes up. The leaf pivots are at (±0.626, 0.253, 0). GLB nodes carry `extras.hinge` with a pivot in plan coordinates (metres, Z up) and `closed` and `swing` angles in degrees. Plan Studio exports closed leaves. Layout places them open. Use the angles as absolute and relative values respectively to avoid opening a leaf twice.
 
 ### Shaping Asterfell
 

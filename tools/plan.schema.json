@@ -134,7 +134,7 @@
     "doorStyles": {
       "description":"One [x,y,side,shape] per exterior entrance. Arches by default. A round surround also occupies a neighbouring bay.",
       "type":"array","uniqueItems":true,"default":[],
-      "items":{"type":"array","minItems":4,"maxItems":4,"prefixItems":[{"$ref":"#/$defs/axis"},{"$ref":"#/$defs/axis"},{"$ref":"#/$defs/direction"},{"enum":["arch","square","round"]}]}
+      "items":{"type":"array","minItems":4,"maxItems":4,"prefixItems":[{"$ref":"#/$defs/axis"},{"$ref":"#/$defs/axis"},{"$ref":"#/$defs/direction"},{"enum":["arch","square","round","college"]}]}
     },
     "shutters": {"enum":["open","closed","folded","none"],"default":"open"},
     "lining": {"enum":["plaster","panels","exposed"],"default":"plaster"},

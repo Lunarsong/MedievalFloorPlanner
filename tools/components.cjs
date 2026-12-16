@@ -1,5 +1,6 @@
 // A component is a logical placement. Its ID belongs to the plan, never to a
 // triangle index, export name, instance number or a position after bending.
+const {turns}=require('./college-entry.cjs')
 const knobs={
  gableWonk:['Gable wonkiness',0,100,'%'],
  roofLift:['Ridge lift',0,100,'%'],ridgeWidth:['Ridge width',18,180],trimWidth:['Cap width',18,42],trimBow:['Cap camber',-5,8],trimTwist:['Cap twist',-18,18,'°'],dormerRise:['Dormer rise',35,100,'%'],postWidth:['Post width',18,28],studWidth:['Stud width',8,21],girderWidth:['Girder width',16,36],joistWidth:['Joist width',7,18],
@@ -30,7 +31,7 @@ const defaults={hipTrim:'auto',valleyTrim:'auto',edgeTrim:'auto',bands:'auto',co
 const bayId=(part,f,x,y,side)=>[part,f,x,y,side].join('/')
 function fields(part){
  const shape={
-  Bay:['glazing'],Lookout:['glazing','turretGlass'],Mural:['glazing'],Keep:['glazing'],Gate:['glazing'],DrumLight:['glazing'],Lancet:['glazing'],Rose:['glazing'],
+  CollegeEntry:['glazing'],Bay:['glazing'],Lookout:['glazing','turretGlass'],Mural:['glazing'],Keep:['glazing'],Gate:['glazing'],DrumLight:['glazing'],Lancet:['glazing'],Rose:['glazing'],
   UpperPost:['postWidth'],Clerestory:['glazing','studWidth'],UpperPanel:['studWidth'],
   Post:['postWidth','postBend','timberVariation'],Brace:['studWidth','postBend','braceBend','beamBend','timberVariation'],
   Wall:['studWidth','postBend','beamBend','timberVariation'],Knee:['studWidth','postBend','beamBend','timberVariation'],
@@ -82,7 +83,8 @@ function catalogue(r,plan,ids){
   used.add(id)
   const kind=id.split('/')[0]
   const fields=editable(r,kind).filter(k=>k!=='turretGlass'||kind==='Lookout'||name.includes('@stacked,'))
-  return {id,kind,layer,fields}
+  const swing=turns[kind]
+  return {id,kind,layer,fields,...(swing?{hinge:{pivot:[x,y,z],closed:turn,swing}}:{})}
  })
 }
 module.exports={families,settings,validate,bayId,knobs,choices,defaults,station,fields,catalogue}

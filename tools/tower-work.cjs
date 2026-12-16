@@ -90,7 +90,7 @@ function stack({put,K},column,N){
    for(let u=0;u<size;u++){
     const {f,kind,x,y,deg,h,warm,station}=column[j+u]
     const name=kind+'@'+['stacked',h,N,warm,u,size]
-    put(f,name,x,y,5*f,deg,()=>K.shape(g=>tier(g,K,h*2,N,warm,u,size)),station)
+    put(f,name,x,y,5*f,deg,()=>K.shape(g=>tier(g,K,h*2,N,warm,u,size)),station,h)
    }
    j+=size
   }

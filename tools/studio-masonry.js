@@ -89,6 +89,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   edit(()=>{
    if(!stone){
     for(const k of ['type','stone','rooms','turretRooms','fortified','phase','facing',...Object.keys(settings)])delete r[k]
+    r.doorStyles=r.doorStyles.filter(t=>t[3]!=='college')
     if(!r.ports.length){delete r.ports;delete r.abutments}
     return
    }

@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {lightRoomAt} from './room-lights.js'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {assemble,instance,relief,prepare,dispose,download} from './surface.js'
+import {batchLayout} from './layout-detail.js'
+import {assemble,relief,prepare,dispose,download} from './surface.js'
 import {compileCampus,layout,approachView,size,replaceDesign,ways} from './campus.cjs'
 import {pathStyles} from './procession.cjs'
 import {styles as lanterns} from './ridge-lantern.cjs'
@@ -26,6 +27,7 @@ let pending,doc,model,recipe,nav,selected,tool='',preset=Object.hasOwn(presets,l
 let undo=[],redo=[],view='orbit',roofs=true,cut=false,dusk=false,slice=0,person=null,drag=null,look=null
 let dirty=true,guide=[]
 const down=new Set(),scene=new T.Scene(),cam=new T.PerspectiveCamera(43,1,.17,1900)
+const detail={mode:'auto',exposed:false}
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
@@ -315,7 +317,7 @@ map.onpointercancel=()=>{drag=null;paint()}
 function snapshot(){return {recipe,selected,preset}}
 function show(docNext,id,frame=false){
  const next=assemble(docNext.recipe.name,docNext)
- instance(next)
+ batchLayout(next,docNext.recipe,detail)
  if(model){scene.remove(model);dispose(model)}
  guide=[]
  scene.add(next);model=next;doc=docNext;recipe=doc.recipe;nav=navigation(doc)
@@ -386,12 +388,18 @@ $('sweep').oninput=e=>$('amt').value=e.target.value+'%'
 $('sweep').onchange=e=>change({...recipe,sweep:+e.target.value})
 $('palette').onchange=e=>change({...recipe,palette:e.target.value})
 $('fortified').onchange=e=>change({...recipe,fortified:e.target.checked})
+$('detail').onchange=()=>{
+ detail.mode=$('detail').value
+ renderer.setPixelRatio(Math.min(devicePixelRatio,detail.mode==='fast'?1:1.6))
+ dirty=true
+}
 $('pom').onchange=()=>{relief($('pom').checked);dirty=true}
 $('gardenStyle').onchange=e=>change({...recipe,gardenStyle:e.target.value})
 $('gardens').onchange=e=>change({...recipe,gardens:e.target.checked})
 function visibility(){
  const max=Math.max(...recipe.nodes.map(n=>n.levels))-1
  slice=clamp(slice,0,max)
+ detail.exposed=cut||!roofs
  for(const layer of model.children){
   const key=layer.name
   layer.visible=key==='Roof'?roofs&&!cut:key.startsWith('Deck')?!cut||+key.slice(4)<=slice:true
@@ -574,7 +582,7 @@ canvas.addEventListener('pointerup',e=>{
  const hit=r.intersectObjects(model.children.filter(l=>l.visible),true)[0]
  if(!hit)return
  const d=hit.object.userData
- const key=(d.ids?.[hit.instanceId]||d.component||'').split('/')[0]
+ const key=(d.ids?.[hit.batchId??hit.instanceId]||d.component||'').split('/')[0]
  if(recipe.nodes.some(n=>n.id===key))pick(key)
  else{
   const i=layout(recipe).paths.findIndex(p=>p.id===key)
@@ -622,7 +630,13 @@ function tick(now){
   }
   updatePerson()
  }
- if(dirty){horizon.position.copy(cam.position);renderer.render(scene,cam);dirty=false}
+ if(dirty){horizon.position.copy(cam.position)
+  renderer.render(scene,cam)
+  const {triangles,calls}=renderer.info.render
+  const summary=triangles.toLocaleString()+' triangles · '+calls.toLocaleString()+' draws'
+  if($('frame').textContent!==summary)$('frame').textContent=summary
+  dirty=false
+ }
  requestAnimationFrame(tick)
 }
 $('recipe').onclick=()=>{$('json').value=JSON.stringify(recipe,null,2);$('error').textContent='';$('editor').showModal()}
