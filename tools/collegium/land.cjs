@@ -72,18 +72,18 @@ class Land{
    let z=s.z+(d>0?roll-.35*exp(-d/.7)*q.f:0)
    if(d<=0){
     // The face: courses of stone, steeper where the rock is hard, with a shelf at the water here and there.
-    const t=-d,hard=noise(x/17,y/17,31),w=lerp(2.2,6.2,hard**1.5)*(q.f<.5?.55:1),foot=SEA+lerp(-2.4,1.15,step(.38,.72,noise(x/21,y/21,37)))*(q.f<.5?.4:1)
+    const t=-d,hard=noise(x/17,y/17,31),w=lerp(2.2,6.2,hard**1.5)*(q.f<.5?.55:1),foot=SEA+lerp(-2.6,.3,step(.38,.72,noise(x/21,y/21,37)))*(q.f<.5?.4:1)
     const u=min(1,t/w),c=3.2,n=u*c+.55*(fbm(x/4.2,y/4.2,41,3)-.5),courses=min(1,max(0,(floor(n)+step(.35,.95,n-floor(n)))/c)),slope=lerp(u,courses,.72)
     z=lerp(s.z-.35*q.f,foot,min(1,slope))
     if(t>w){const out=t-w;z=lerp(min(z,foot-.07*out),-30,step(0,26,out)*.62)}
    }
    if(z>h){h=z;on=s.name}
   }
-  for(const [a,b,r,t] of skerries){const q=hypot(x-a,y-b);away=min(away,max(0,q-r)+9);if(q<r*3){const e=q/r+.5*(fbm(x/3.1,y/3.1,53,3)-.5);const z=SEA+t-(t+9)*step(.35,2.3,e);if(z>h){h=z;on='skerry'}}}
+  for(const [a,b,r,t] of skerries){const q=hypot(x-a,y-b);away=min(away,max(0,q-r)+9);if(q<r*2){const e=q/r+.5*(fbm(x/3.1,y/3.1,53,3)-.5);const z=SEA+t-(t+9)*step(.22,1.25,e);if(z>h){h=z;on='skerry'}}}
   for(const [i,[a,b,r,t]] of far.entries()){
    const dx=x-a,dy=y-b,q=hypot(dx,dy);if(q>r*2.2)continue
    const turn=Math.atan2(dy,dx),lobe=1+.2*sin(2*turn+i)+.13*sin(3*turn+i*2.1),e=q/(r*lobe)+.42*(fbm(x/26,y/26,61,4)-.5)
-   const ridge=1-abs(2*fbm(x/34+i,y/34,67,4)-1),back=t*(.34+.66*ridge**1.4)*(1-.5*e*e),z=e<1?SEA+back*step(1,.80,e)+lerp(1.5,0,step(.86,1,e)):SEA-9*step(1,1.55,e)
+   const ridge=1-abs(2*fbm(x/34+i,y/34,67,4)-1),back=t*(.34+.66*ridge**1.4)*(1-.5*e*e),z=e<1?SEA+back*(.35*step(1,.95,e)+.65*step(1,.84,e)):SEA-9*step(1,1.22,e)
    away=min(away,max(0,(e-1)*r));if(z>h){h=z;on='far'}
   }
   const bed=SEA-2.6-15*(1-exp(-away/30))+1.1*(fbm(x/19,y/19,71)-.5)*2

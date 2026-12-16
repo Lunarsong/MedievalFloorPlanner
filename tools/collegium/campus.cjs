@@ -6,9 +6,9 @@
 // The plan's origin is the middle of the Rain Court's pool. X east, Y north, Z up. One unit of the plan is UNIT metres:
 // the isles and the houses are drawn at one size and built at another, and what people use keeps theirs (Builder.life).
 const fs=require('node:fs'),path=require('node:path')
-const {Builder,random,lerp,hash,PI,TAU}=require('./core.cjs'),P=require('./parts.cjs'),F=require('./flora.cjs'),V=require('./gardens.cjs'),R=require('./terrain.cjs'),B=require('./buildings.cjs'),W=require('./wings.cjs'),S=require('./furnish.cjs'),H=require('./hall.cjs'),G=require('./glb.cjs'),{settle}=require('./settle.cjs')
+const {Builder,random,lerp,hash,PI,TAU}=require('./core.cjs'),P=require('./parts.cjs'),F=require('./flora.cjs'),V=require('./gardens.cjs'),R=require('./terrain.cjs'),B=require('./buildings.cjs'),W=require('./wings.cjs'),S=require('./furnish.cjs'),H=require('./hall.cjs'),K=require('./rocks.cjs'),G=require('./glb.cjs'),{settle}=require('./settle.cjs')
 const {theme:T,materials}=require('./materials.cjs'),{sin,cos,abs,max,min,round,hypot}=Math
-const L=require('./land.cjs'),{isles,upper,SEA,UP}=L
+const {scans}=K,L=require('./land.cjs'),{isles,upper,SEA,UP}=L
 const UNIT=1.5,GROWTH=1.2,HOME=.85 // metres: of the plan, of a tree; and how much of the plan's size a Residence has
 const shore=Object.fromEntries(Object.entries(isles).map(([k,v])=>[k,v.shore]))
 const inAny=(list,x,y)=>list.some(([x0,y0,x1,y1])=>x>x0&&x<x1&&y>y0&&y<y1)
@@ -29,29 +29,6 @@ const quay=[[38,-55],[47,-53.2],[53,-49.6]]
 const onRoute=(x,y,k,list)=>list.some(r=>{for(let i=0;i<r.p.length-1;i++){const [a,b]=[r.p[i],r.p[i+1]],X=b[0]-a[0],Y=b[1]-a[1],t=max(0,min(1,((x-a[0])*X+(y-a[1])*Y)/(X*X+Y*Y)));if(hypot(x-a[0]-t*X,y-a[1]-t*Y)<r.w/2+k)return true}return false})
 
 const reachOf=b=>{let r=0;for(const p of b.parts.values())for(let i=0;i<p.pos.length;i+=3)r=max(r,hypot(p.pos[i],p.pos[i+1]));return r}
-// Scanned rocks (CC0; scans.cjs): models of their own that the campus only places.
-const scans={CliffA:{wide:8.3,high:4.9},CliffB:{wide:20.2,high:7.2},BoulderA:{wide:2.5,high:.9},BoulderB:{wide:2.5,high:1.5},BoulderC:{wide:1.3,high:1},ShoreRock:{wide:4,high:1.3}}
-function rocks(land,atBridge,culverts,places){
- const go=random(4711),put=(name,x,y,z,yaw,scale)=>places.push({name,at:[x,y,z],yaw,scale})
- const shut=(k,x,y)=>atBridge(x,y,5.5)||(k==='main'&&y<-50&&(abs(x)<8.5||culverts.some(c=>abs(x-c[0])<c[1]/2+2.6)))||(k==='gate'&&abs(x)<8.5&&y>-166)||(k==='workshop'&&x>106&&abs(y-64)<6.5)
- // Where the ground has fallen to half way, going out from a place on the shore.
- const face=(x,y,n,top)=>{for(let t=-2;t<14;t+=.4)if(land.height(x+n[0]*t,y+n[1]*t)<(top+SEA)/2)return t;return 3}
- for(const k in isles){
-  const s=isles[k],p=s.shore,len=[0];for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length];len.push(len[i]+hypot(c[0]-a[0],c[1]-a[1]))}
-  const all=len.at(-1),at=u=>{u=((u%all)+all)%all;let i=len.findIndex(q=>q>u)-1;const a=p[i],c=p[(i+1)%p.length],t=(u-len[i])/(len[i+1]-len[i]),l=hypot(c[0]-a[0],c[1]-a[1]);return {x:lerp(a[0],c[0],t),y:lerp(a[1],c[1],t),n:[(c[1]-a[1])/l,(a[0]-c[0])/l]}}
-  const ccw=R.area(p)>0?1:-1,high=s.z-SEA+1.6
-  for(const row of [0,1])for(let u=row*5,i=0;u<all;i++){
-   const big=go()<(row?.3:.45),m=scans[big?'CliffB':'CliffA'],k1=(row?.62:1)*high*(.92+.3*go())/m.high*(big?.82:1),w=m.wide*k1,q=at(u+w/2);u+=w*(big?.55:.6)
-   const n=q.n.map(v=>v*ccw);if(shut(k,q.x,q.y)||shut(k,q.x-n[1]*w*.36,q.y+n[0]*w*.36)||shut(k,q.x+n[1]*w*.36,q.y-n[0]*w*.36))continue
-   const t=face(q.x,q.y,n,s.z),out=row?t+1.9+1.3*go():t+(big?.1:.5)*k1-.2,yaw=Math.atan2(n[1],n[0])*180/PI-90+16*(go()-.5)
-   put(big?'CliffB':'CliffA',q.x+n[0]*out,q.y+n[1]*out,row?SEA-1.5+(go()-.5)*1.2:s.z-m.high*k1*.93+(go()-.62)*.9,yaw,k1)
-  }
-  // Blocks that have fallen to the water.
-  for(let u=0;u<all;u+=3.6+3.4*go()){const q=at(u),n=q.n.map(v=>v*ccw);if(shut(k,q.x,q.y))continue;const t=face(q.x,q.y,n,s.z)+2+5*go()**1.5,x=q.x+n[0]*t,y=q.y+n[1]*t,name=['BoulderA','BoulderB','BoulderC','ShoreRock','BoulderB'][Math.floor(go()*5)],m=scans[name],size=(1.8+3.6*go()**1.6)/m.wide*(name==='ShoreRock'?1.8:1);put(name,x,y,max(land.height(x,y),SEA-1.3)-.22*m.high*size,go()*360,size)}
- }
- for(const [x,y,r,h] of L.skerries){const n=round(2+r*.55);for(let i=0;i<n;i++){const a=i*2.4+go(),d=r*.62*Math.sqrt(i/n),name=i<2?'BoulderB':['BoulderA','BoulderC','ShoreRock','BoulderB'][Math.floor(go()*4)],m=scans[name],size=(i<2?h*1.05/m.high:(1.6+.45*r*go())/m.wide)*(1+.2*go()),X=x+d*cos(a),Y=y+d*sin(a);put(name,X,Y,max(land.height(X,Y),SEA-1.5)-.3*m.high*size,go()*360,size)}}
- for(const [x,y,r,h] of L.far)for(let i=0;i<7;i++){const a=TAU*(i+go()*.6)/7,d=r*(.72+.2*go()),X=x+d*cos(a),Y=y+d*sin(a),k1=h*(.45+.4*go())/7;put('CliffB',X,Y,land.height(X,Y)-4.6*k1,a*180/PI-90+40*(go()-.5),max(1.2,k1))}
-}
 function build(recipe){
  const modules=new Map(),places=[],solids=[],lights=[],doors=[],ways=[]
  const make=(name,fn,unit)=>{if(!modules.has(name)){const b=new Builder(unit);fn(b);settle(b);modules.set(name,b)}return modules.get(name)}
@@ -160,9 +137,10 @@ function build(recipe){
    for(let i=0;i<4;i++)F.hedge(b,[...at(4.55,lerp(a0+.08,a1-.08,i/4)),0],[...at(4.55,lerp(a0+.08,a1-.08,(i+1)/4)),0],.4,.42,q*9+i+50)
    for(const [r,m] of [[5.3,5],[6.15,6],[7.0,7]])for(let i=0;i<m;i++){const p=at(r+.2*(hash(i,q,r)-.5),lerp(a0+.12,a1-.12,(i+.5)/m));F.blooms(b,...p,0,.62+.16*hash(q,i,r),i+q*7+round(r*9),tints[(q+(r>6&&r<6.5?1:0))%4])}
    const m=(a0+a1)/2,p=at(9.35,m);b.at(...p,.04,m*D-90,g=>{g.box(0,.35,.42,2.2,.55,.12,'Trim','fbeccb',{chamfer:.03});for(const x of [-.8,.8])g.box(x,.35,0,.3,.45,.42,'Trim','ecd6ac');g.solid(0,.35,0,2.2,.55,.5)})
+   {const q=at(9.75,a0+.10);b.at(...q,.04,0,g=>{g.lathe([[.24,0],[.24,.10],[.15,.20],[.07,.36],[.055,1.5],[.10,1.58],[.10,1.64],[0,1.66]],14,'Iron','2f6f68',{crease:40});P.lamp(g,0,0,1.64,.2,{range:9});g.solid(0,0,0,.35,.35,2)})}
    for(const a of [a0,a1])F.clump(b,...at(8.0,a),1.05,[.55,.55,.55],30,q*3+round(a*9),{size:.4,up:.6,least:-.5})
    b.solid(...at(6.4,m),0,3.0,6.2,1,{yaw:m*D})}
- },0,0)
+ },0,0,0,0,{light:true})
  for(let i=0;i<8;i++){const a=TAU*(i+.5)/8,x=-45.2+12.1*cos(a),y=-32.5+12.1*sin(a);if(y<-47||onRoute(x,y,1.2,ways0)||x<-58)continue;garden.push([x,y,i%2?'lilac':'pink'])}
 
  // ---- What grows. Trees are things of their own; the low planting is drawn by quarters.
@@ -179,6 +157,9 @@ function build(recipe){
  for(const [x,y,k] of [[-24.5,28,'cypress'],[-24.6,33,'cypress'],[-17,42,'cypress'],[8,42.5,'cypress']])grow(x,y,up(x,y),k)
  for(const [x,y,k] of garden)grow(x,y,up(x,y),k)
  for(const y of [-40,-29.5,-19.8])grow(27.6,y,.05,y===-29.5?'lilac':'pink')
+ // More of them about the rims, where the lawn ends: an isle is seen against its own green.
+ const rim=(sh,n,bad,gap,list,wide)=>{for(const [x,y] of scatter(sh,0,n,(x,y)=>R.away(sh,x,y)>7||bad(x,y),gap,wide))grow(x,y,up(x,y),pick(list))}
+ rim(shore.main,20,badMain(1.5),2.5,V.plants.main.trees);for(const k of low4)rim(shore[k],6,badHome(k,1.4),3.4,V.plants[k].trees,1)
  const quarter={};const low=(x,y,k)=>(quarter['Planting '+(k||`main ${y<-18?'south':'north'} ${x<0?'west':'east'}`)]??=[]).push([x,y,up(x,y)])
  for(const p of scatter(shore.main,0,390,badMain(.6),1.05))low(...p);for(const k of low4)for(const p of scatter(shore[k],0,128,badHome(k,.6),1.1))low(...p,k);for(const p of scatter(shore.workshop,0,52,badShop,1.1))low(...p,'workshop')
  // Beds before the hall, in stone curbs: a hedge's foot, and balls of flowers that lean over the edge.
@@ -189,8 +170,13 @@ function build(recipe){
   const n=max(1,round(w/.68));for(let i=0;i<n;i++){const x=a+(i+.5)*w/n,q=round(x*13);F.blooms(b,x,y0+.42+.08*hash(i,q),.36,.52+.12*hash(q,i),q+200,['b88cf0','c9a4ff','9d8bff','f2a3cf'][(i+(s>0?1:0))%4]);if(i%2)F.blooms(b,x+.2,y1-.3,.5,.62+.14*hash(i,q),q+260,['a98cf5','d9b8ff'][i%4>1?1:0]);F.clump(b,x+.1,y1-.22,.52,[.36,.24,.34],14,q+300,{size:.36,up:.7,least:-.2,tint:'dcecb0'})}
  }},0,0)
 for(let i=0;i<9;i++)low(-50+i*3.4,-14.9)
+ // Borders: in long drifts along the walks, on one side, on both or on none.
+ const border=(p,w,bad,k)=>{let run=0,next=.6;for(let i=1;i<p.length;i++){const [a,c]=[p[i-1],p[i]],l=hypot(c[0]-a[0],c[1]-a[1])||1,n=[(a[1]-c[1])/l,(c[0]-a[0])/l];for(;next<run+l;next+=.95+.5*go()){const t=(next-run)/l
+  for(const s of [-1,1])for(const e of [.75,1.75]){const d=w/2+e+.35*go(),x=lerp(a[0],c[0],t)+s*n[0]*d,y=lerp(a[1],c[1],t)+s*n[1]*d
+   if(L.fbm(x/7.5+s*9,y/7.5,91,2)<(e>1?.54:.46)||bad(x,y)||Object.values(keep).flat().some(q=>hypot(q[0]-x,q[1]-y)<q[2])||taken.some(q=>hypot(q[0]-x,q[1]-y)<.8)||land.height(x,y)<(k?isles[k].z:0)-.6)continue;taken.push([x,y]);low(x,y,k)}}run+=l}}
+ for(const r of bends.main)border(r.p,r.w,badMain(.45));for(const k of low4)for(const r of paths[k])border(r.p,r.w,badHome(k,.45),k)
  const flowers={};for(const [k,n] of [['rowan',160],['briar',150],['wren',160],['lark',560],['faculty',140],['workshop',90],['main',230]])flowers[k]=scatter(shore[k],0,n,k==='main'?badMain(.5):k==='workshop'?badShop:badHome(k,.45),k==='lark'?.5:.65)
- for(const [k,list] of Object.entries(quarter)){const g=V.plants[k.slice(9)]||V.plants.main,mix=g.low.flatMap(([n,c])=>Array(c).fill(n));put(k,b=>list.forEach(([x,y,z],i)=>{const t=mix[Math.floor(hash(x,y)*mix.length)],r=.55+.5*hash(y,x);t==='shrub'?F.shrub(b,x,y,z,r,i+7):t==='fern'?F.fern(b,x,y,z,r*1.1,i+3):F.blooms(b,x,y,z,r,i+9,g.tints[Math.floor(hash(i,x)*g.tints.length)])}),0,0)}
+ for(const [k,list] of Object.entries(quarter)){const g=V.plants[k.slice(9)]||V.plants.main,mix=g.low.flatMap(([n,c])=>Array(c).fill(n));put(k,b=>list.forEach(([x,y,z],i)=>{const own=hash(x,y)<.3,drift=(s,n)=>Math.floor(max(0,min(.999,(L.fbm(x/5.5,y/5.5,s,2)-.22)/.56))*n),t=mix[own?Math.floor(hash(y,x+1)*mix.length):drift(93,mix.length)],r=.55+.5*hash(y,x);t==='shrub'?F.shrub(b,x,y,z,r,i+7):t==='fern'?F.fern(b,x,y,z,r*1.1,i+3):F.blooms(b,x,y,z,r,i+9,g.tints[own?Math.floor(hash(i,x)*g.tints.length):drift(97,g.tints.length)])}),0,0)}
  for(const [k,list] of Object.entries(flowers)){const f=V.plants[k].flowers||[0,1,2,3];put('Flowers '+k,b=>list.forEach(([x,y],i)=>{const q=f[Math.floor(hash(Math.round(x/5),Math.round(y/5),3)*f.length*.999)];F.meadow(b,x,y,up(x,y),.55+.3*hash(x,y),hash(i,y)<.8?q:f[i%f.length],i)}),0,0)}
  // The green edge of each isle: bushes that lean out over the cliff, flowers among them, and trails that hang.
  for(const k in isles){if(k==='gate')continue
@@ -203,10 +189,17 @@ for(let i=0;i<9;i++)low(-50+i*3.4,-14.9)
    if(e<.40)F.clump(b,x+n[0]*.25,y+n[1]*.25,z+h*.18,[h,h,h*.75],20,i+500,{size:h*.95,up:.7,least:-.5,droop:.34,tint:['eef8c4','dcecb0','fff8c8'][i%3]})
    else if(e<.66)F.blooms(b,x,y,z-.05,h*.85,i+700,g.tints[i%g.tints.length])
    else b.at(x+n[0]*.55,y+n[1]*.55,0,yaw,q=>{F.ivy(q,0,-.25,z+.2,1.8+h,1.8+2.2*h,i+900,{n:30});F.clump(q,0,.45,z+.1,[.7,.5,.4],12,i+950,{size:.62,up:.7,least:-.3,droop:.3,tint:'e6f2b8'})})}),0,0)}
- // Woods on the far isles and a tree on the greater rocks.
- for(const [x,y,r] of L.far){const n=round(r*.34);let q=0;for(let i=0;i<n*14&&q<n;i++){const a=go()*TAU,d=r*.66*Math.sqrt(go()),X=x+d*cos(a),Y=y+d*sin(a),Z=land.height(X,Y);if(Z<SEA+4||L.fbm(X/17,Y/17,57,3)<.42||abs(land.height(X+2,Y)-Z)>1.5||abs(land.height(X,Y+2)-Z)>1.5)continue
-  const k=pick(['leaf','leaf','olive','olive','cypress','cypress','pink','lilac']),m=1+Math.floor(go()*3);if(modules.has(`Tree ${k} ${m}`))places.push({name:`Tree ${k} ${m}`,at:[X,Y,Z-.2].map(v=>v*UNIT),yaw:round(go()*360),scale:(1.25+.6*go())*UNIT/GROWTH});q++}}
- {const list=[];rocks(land,atBridge,culverts,list);for(const p of list)places.push({...p,at:p.at.map(v=>v*UNIT),scale:p.scale*UNIT})}
+ // Woods on the far isles.
+ for(const i of [1,2,3,4])make('Far wood '+i,b=>K.wood(b,i))
+ for(const [x,y,r] of L.far){
+  const spots=(many,least,gap,f)=>{let q=0;const own=[];for(let i=0;i<many*30&&q<many;i++){const a=go()*TAU,d=r*.86*Math.sqrt(go()),X=x+d*cos(a),Y=y+d*sin(a),Z=land.height(X,Y);if(Z<SEA+4||L.fbm(X/17,Y/17,57,3)<least||abs(land.height(X+2,Y)-Z)>2.2||abs(land.height(X,Y+2)-Z)>2.2||own.some(o=>hypot(o[0]-X,o[1]-Y)<gap))continue;own.push([X,Y]);f(X,Y,Z);q++}}
+  spots(round(r*.34),.46,6.5,(X,Y,Z)=>places.push({name:'Far wood '+(1+Math.floor(go()*4)),at:[X,Y,Z-.9].map(v=>v*UNIT),yaw:round(go()*360),scale:(.85+.5*go())}))
+  spots(round(r*.16),.40,3,(X,Y,Z)=>{const k=pick(['leaf','olive','cypress','cypress','pink','lilac']),m=1+Math.floor(go()*3);if(modules.has(`Tree ${k} ${m}`))places.push({name:`Tree ${k} ${m}`,at:[X,Y,Z-.2].map(v=>v*UNIT),yaw:round(go()*360),scale:(1.25+.6*go())*UNIT/GROWTH})})}
+ // The rocks, what grows on their ledges, and a tree on the greater ones of the near sea.
+ {const list=K.rocks(land,atBridge,culverts);for(const {where,...p} of list)places.push({...p,at:p.at.map(v=>v*UNIT),scale:p.scale*UNIT})
+  const by={};for(const q of K.ledges(land,list,5))(by[q.where==='sea'?`of the sea ${q.at[1]<-95?'south':'north'} ${q.at[0]<0?'west':'east'}`:q.where]??=[]).push(q)
+  for(const [k,l] of Object.entries(by))put('Cliff green '+k,b=>K.green(b,l,(V.plants[k]||V.plants.main).tints),0,0)
+  for(const [i,[x,y,r,t]] of L.skerries.entries())if(r>=6){const k=pick(['olive','leaf','pink','lilac']),m=1+i%3;if(modules.has(`Tree ${k} ${m}`))places.push({name:`Tree ${k} ${m}`,at:[x,y,SEA+t-.1].map(v=>v*UNIT),yaw:round(go()*360),scale:.62+.2*go()})}}
  // Pots with clipped cypress at the hall's front and round the court.
  const topiary=b=>{P.pot(b,0,0,0,1.15);F.cypress(b,5,2.9);b.solid(0,0,0,.9,.9,2)}
  for(const x of [-21.4,-15.75,-10.35,10.35,15.75,21.4])put('Potted cypress',topiary,x,-49.3,0,0,{unit:1.35});for(const [x,y] of [[-18,-8],[-18,10.5],[18,-8.5],[18,10.5],[-5.6,-19],[5.6,-19],[-17,-13],[17,-13]])put('Potted cypress',topiary,x,y,0,0,{unit:1.35})

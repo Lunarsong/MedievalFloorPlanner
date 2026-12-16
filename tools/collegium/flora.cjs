@@ -95,11 +95,11 @@ function meadow(b,x,y,z,h,kind,seed){const go=random(seed*977+5),a=go()*PI;for(c
 function hedge(b,p,q,w=.8,h=.9,seed=1,o={}){
  const l=hypot(q[0]-p[0],q[1]-p[1]),a=Math.atan2(q[1]-p[1],q[0]-p[0])*180/PI,go=random(seed*613+round(l*10)),size=o.size||.40,tint=o.tint||'e8f4bc'
  b.at(p[0],p[1],p[2]||0,a,g=>{
-  g.box(l/2,0,0,l,w*.72,h*.86,'Foliage','27461f',{skip:'b',chamfer:min(.12,w*.2)})
+  g.box(l/2,0,0,l,w*.72,h*.82,'Foliage','3d6a26',{skip:'b',chamfer:min(.12,w*.2)})
   const put=(c,m,d)=>{const s=size*(.8+.45*go()),k=.74+.34*go();spray(g,'Leaf',floor(go()*4),c,unit(add(d,[(go()-.5)*.9,(go()-.5)*.5,(go()-.5)*.5])),m,s,s,()=>unit(add(m,[(go()-.5)*.3,0,.25])),tone(tint,k*.62),tone(tint,k),.05)}
-  for(let i=0,n=Math.ceil(l*w*17);i<n;i++)put([l*(i+.5)/n,(go()-.5)*w*.8,h*.78],[0,0,1],[go()-.5,go()-.5,.55])
-  for(const e of [-1,1])for(let i=0,n=Math.ceil(l*h*11);i<n;i++)put([l*(i+.5)/n,e*w*.30,h*(.02+.74*go())],[0,e,.2],[(go()-.5)*.6,e*.42,.8])
-  for(const e of [0,l])for(let i=0,n=Math.ceil(w*h*13);i<n;i++)put([e-(e?1:-1)*.06,(go()-.5)*w*.6,h*(.05+.7*go())],[e?1:-1,0,.2],[e?.4:-.4,(go()-.5)*.6,.8])
+  for(let i=0,n=Math.ceil(l*w*22);i<n;i++)put([l*(i+.5)/n,(go()-.5)*w*.8,h*.78],[0,0,1],[go()-.5,go()-.5,.55])
+  for(const e of [-1,1])for(let i=0,n=Math.ceil(l*h*26);i<n;i++)put([l*(i+.5)/n,e*w*.31,h*(-.06+.80*((i*.618034)%1))],[0,e,.2],[(go()-.5)*.9,e*.34,.7])
+  for(const e of [0,l])for(let i=0,n=Math.ceil(w*h*24);i<n;i++)put([e-(e?1:-1)*.06,(go()-.5)*w*.6,h*(.05+.7*go())],[e?1:-1,0,.2],[e?.4:-.4,(go()-.5)*.6,.8])
  })
 }
 // Ivy on a wall that faces -Y: hangs from z down by `drop`, or climbs when `climb` is set. `bloom` puts roses on it.

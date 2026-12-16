@@ -22,6 +22,7 @@ the lamps, the rooms and the materials. Axes are the kit's: x east, y north, z u
 | `paint.cjs` | The painted textures: banners, runners, panes, water, crystal |
 | `surfaces.cjs` | Stone, paving, roofs, wood, metal, cloth: our layouts, the grain of CC0 scans (`node tools/collegium/surfaces.cjs <downloads>`, needs `sharp`) |
 | `sprays.cjs`, `scans.cjs` | Cards of leaves and flowers, rocks and grounds, from CC0 pictures and scans (`<downloads>` as above) |
+| `rocks.cjs` | Where the scanned rocks stand along the shores, what grows on their ledges, the woods of the far isles |
 | `land.cjs`, `gardens.cjs` | The heights and paths of the isles for the engine's terrain; the garden and the plants of each isle |
 | `core.cjs`, `glb.cjs` | The mesh builder and the GLB writer |
 | `settle.cjs`, `audit.cjs` | Lifts the smaller of two flush faces of a module by 6 mm as it is made; looks at the placed campus for what is left |

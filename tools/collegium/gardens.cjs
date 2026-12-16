@@ -64,12 +64,12 @@ const gardens={
 }
 // What grows on each isle, the trees and the low things.
 const plants={
- main:{trees:['leaf','leaf','olive','pink','lilac','lilac','cypress','cypress'],low:[['shrub',5],['bloom',4],['fern',2]],tints:['b88cf0','c9a2f5','ffa6cf','ffc27a','ffb98a']},
- rowan:{trees:['rowan','rowan','rowan','leaf','olive','cypress'],low:[['shrub',4],['bloom',4],['fern',2]],tints:['ffb45a','ff8a50','ffdc8c','ff6f4e'],flowers:[0,0,3]},
- briar:{trees:['pink','pink','white','leaf','leaf','cypress'],low:[['shrub',3],['bloom',6],['fern',1]],tints:['ff7fa8','ffd0de','ea4a72','ffa98e'],flowers:[1,1,2]},
+ main:{trees:['leaf','leaf','olive','pink','lilac','lilac','cypress','cypress'],low:[['shrub',5],['bloom',4],['fern',2]],tints:['b88cf0','c9a2f5','ffa6cf','fff1d6','ff9cc4']},
+ rowan:{trees:['rowan','rowan','rowan','leaf','olive','cypress'],low:[['shrub',4],['bloom',4],['fern',2]],tints:['ff8a50','ffeccb','ff6f4e','ff9f7a'],flowers:[0,0,3]},
+ briar:{trees:['pink','pink','white','leaf','leaf','cypress'],low:[['shrub',3],['bloom',6],['fern',1]],tints:['ff7fa8','ffd0de','ea4a72','fff0e6'],flowers:[1,1,2]},
  wren:{trees:['willow','willow','lilac','lilac','leaf','olive'],low:[['shrub',3],['bloom',3],['fern',5]],tints:['b590ff','9fb2ff','dcc8ff'],flowers:[2,2,1]},
- lark:{trees:['white','white','leaf','leaf','olive','lilac'],low:[['shrub',3],['bloom',2],['fern',1]],tints:['ffb0c6','ffd976','b4c4ff','ff9fc0'],flowers:[0,1,2,3]},
+ lark:{trees:['white','white','leaf','leaf','olive','lilac'],low:[['shrub',3],['bloom',2],['fern',1]],tints:['ffb0c6','fff3b8','b4c4ff','ff9fc0'],flowers:[0,1,2,3]},
  faculty:{trees:['cypress','cypress','cypress','olive','olive','lilac'],low:[['shrub',5],['bloom',4],['fern',1]],tints:['d8c6ff','ffb3d2','b79cff'],flowers:[1,2]},
- workshop:{trees:['olive','leaf','cypress'],low:[['shrub',5],['bloom',2],['fern',3]],tints:['ffcf8a','b88cf0'],flowers:[0,3]}
+ workshop:{trees:['olive','leaf','cypress'],low:[['shrub',5],['bloom',2],['fern',3]],tints:['fff1c4','b88cf0'],flowers:[0,3]}
 }
 module.exports={gardens,plants,pool,lily,lotus,seat,arch}
