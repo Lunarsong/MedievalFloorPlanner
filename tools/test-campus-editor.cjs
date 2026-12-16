@@ -2,6 +2,37 @@ const {resolve}=require('node:path')
 const {chromium}=require(resolve(process.env.DEPS||'node_modules','playwright'))
 const validator=require(resolve(process.env.DEPS||'node_modules','gltf-validator'))
 const assert=require('node:assert/strict'),fs=require('node:fs')
+async function checkTurning(p,at){
+  // Layout stores clockwise headings. Turning right must also point the
+  // compass and the next forward step to the right of the starting view.
+  const start=await at(),stage=await p.locator('#stage canvas').boundingBox()
+  const cx=stage.x+stage.width/2,cy=stage.y+stage.height/2
+  await p.mouse.move(cx,cy)
+  await p.mouse.down()
+  await p.mouse.move(cx+100,cy-20,{steps:3})
+  const right=await at()
+  assert(right.yaw>start.yaw&&right.pitch>start.pitch,'drag right and up')
+  assert(await p.locator('#walker').evaluate(el=>el.transform.baseVal.getItem(1).angle)>0)
+  await p.mouse.up()
+  await p.keyboard.down('w')
+  try{await p.waitForFunction(y=>MedievalFloorLayout.position().y>y,start.y,{timeout:8000})}
+  finally{await p.keyboard.up('w')}
+  assert((await at()).x>start.x,'forward follows the right turn')
+  await p.mouse.down()
+  await p.mouse.move(cx,cy)
+  await p.mouse.up()
+  assert(Math.abs((await at()).yaw-start.yaw)<1e-6,'drag left')
+  const turned=await at()
+  for(const [key,sign] of [['ArrowLeft',-1],['ArrowRight',1]]){
+   const angle=(await at()).yaw
+   await p.keyboard.down(key)
+   try{
+    await p.waitForFunction(([a,s])=>(MedievalFloorLayout.position().yaw-a)*s>0,[angle,sign],{timeout:8000})
+   }finally{await p.keyboard.up(key)}
+  }
+  assert.equal((await at()).x,turned.x)
+  assert.equal((await at()).y,turned.y)
+}
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
  try{
@@ -25,6 +56,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs')
   assert.equal(await p.inputValue('#courtStyle'),'orrery')
   await p.selectOption('#dest','court')
   assert.equal((await at()).y,-44)
+  await checkTurning(p,at)
   await p.selectOption('#courtStyle','parade')
   assert.match(await p.textContent('#courtFit'),/27 m walk · 4 lamps/)
   await p.click('#undo');assert.deepEqual(await read(),orig)
