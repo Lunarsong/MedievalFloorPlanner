@@ -401,7 +401,7 @@ function updatePerson(){
  const station=atCompass()
  $('lower').disabled=!station||!f;$('higher').disabled=!station||station.levels<=f+1
  $('floor').textContent='Level '+f
- $('help').textContent=guide.length?'Following stairs · WASD to take over · Esc to orbit':'Drag to look · ← → to turn · WASD to walk · '+(station?'Q / E follow stairs at '+label(station.id):'Shift to run · Q / E at a compass')+' · Esc to orbit'
+ $('help').textContent=guide.length?'Following stairs · WASD to take over · Esc to orbit':'Drag to look · WASD to walk · '+(station?'Q / E follow stairs at '+label(station.id):'Shift to run · Q / E at a compass')+' · Esc to orbit'
  marker();dirty=true
 }
 function camera(mode,target){
@@ -549,8 +549,7 @@ canvas.addEventListener('pointerdown',e=>{
 })
 canvas.addEventListener('pointermove',e=>{
  if(!look||!person)return
- // Layout measures heading clockwise from north. updatePerson negates it for Three.js.
- person.yaw+=(e.clientX-look[0])*.004
+ person.yaw-=(e.clientX-look[0])*.004
  person.pitch=clamp(person.pitch-(e.clientY-look[1])*.004,-1.49,1.49)
  look=[e.clientX,e.clientY];updatePerson()
 })
@@ -575,10 +574,9 @@ window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase()
  if(k==='escape'){tool='';pending=null;paint();hint();if(person)camera('orbit')}
  if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();return}
- if(person&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
+ if(person){
   if(!e.repeat&&['q','e'].includes(k))step(k==='q'?-1:1)
-  if(k==='arrowleft'||k==='arrowright')e.preventDefault()
-  if(['w','a','s','d','shift','arrowleft','arrowright'].includes(k)){guide=[];down.add(k)}
+  if(['w','a','s','d','shift'].includes(k)){guide=[];down.add(k)}
  }
 })
 window.addEventListener('keyup',e=>down.delete(e.key.toLowerCase()))
@@ -601,10 +599,9 @@ function tick(now){
   updatePerson()
  }
  if(person&&down.size){
-  person.yaw+=dt*1.77*(down.has('arrowright')-down.has('arrowleft'))
   const u=down.has('d')-down.has('a'),v=down.has('w')-down.has('s'),c=Math.cos(person.yaw),s=Math.sin(person.yaw)
   const m=dt*(down.has('shift')?10:4)/Math.max(1,Math.hypot(u,v)),n=Math.ceil(m/.105)||1
-  for(let i=0;(u||v)&&i<n;i++){
+  for(let i=0;i<n;i++){
    const x=person.x+m*(v*s+u*c)/n,y=person.y+m*(v*c-u*s)/n
    nav.move(person,x,person.y)
    nav.move(person,person.x,y)

@@ -1,0 +1,63 @@
+# The collegium family
+
+A bright, slightly stylized magical academy: cream ashlar, round-arched amber windows, teal iron and
+glass, gilt finials, roofs in their own colours, pale blocky cliffs and lilac trees. It stands beside
+the Gothic family and shares no code with it, so neither changes the other.
+
+```sh
+node tools/collegium/paint.cjs                    # paints textures/collegium (only after a change of it)
+npm run collegium                                 # examples/collegium/Tideglass.json -> output/tideglass
+npm run collegium -- <recipe.json> <folder> --textures         # models with one shared folder of pictures beside them
+npm run collegium -- <recipe.json> <folder> --textures=embed   # each model carries its own pictures (large)
+npm run check:collegium                           # valid, deterministic, the walker's ways open, nothing that flickers or tears
+npm run audit:collegium                           # names each pair of faces in one plane, and the texels a meter of each material
+```
+
+The output is one GLB a module and `campus.json`: where each stands, the boxes that stop a walker,
+the lamps, the rooms and the materials. Axes are the kit's: x east, y north, z up, meters.
+
+| File | Holds |
+| --- | --- |
+| `materials.cjs` | **The palette** (`theme`) and every material: start here to change a colour |
+| `paint.cjs` | The painted textures: banners, runners, panes, water, crystal |
+| `surfaces.cjs` | Stone, paving, roofs, wood, metal, cloth: our layouts, the grain of CC0 scans (`node tools/collegium/surfaces.cjs <downloads>`, needs `sharp`) |
+| `sprays.cjs`, `scans.cjs` | Cards of leaves and flowers, rocks and grounds, from CC0 pictures and scans (`<downloads>` as above) |
+| `land.cjs`, `gardens.cjs` | The heights and paths of the isles for the engine's terrain; the garden and the plants of each isle |
+| `core.cjs`, `glb.cjs` | The mesh builder and the GLB writer |
+| `settle.cjs`, `audit.cjs` | Lifts the smaller of two flush faces of a module by 6 mm as it is made; looks at the placed campus for what is left |
+| `parts.cjs` | Walls with round-arched openings, glazing, columns, roofs, balustrades, banners, lamps |
+| `flora.cjs`, `furnish.cjs`, `terrain.cjs` | Plants; furniture, the golem and the crane; cliffs, isles, causeway |
+| `buildings.cjs`, `wings.cjs`, `hall.cjs` | Observatory, glasshouse, workshop, court; the wings and residences with their rooms; the Great Hall |
+| `campus.cjs` | The layout of Tideglass Collegium |
+
+The Great Hall has two sets of furniture, `dining` and `assembly`: each place and box of one carries
+`set`, and the game shows the set of the hour. Recipe fields: `name`, `seed`, and `hall`, the set that
+a still picture shows.
+
+The plan is drawn in units of 1.5 m (`UNIT` in `campus.cjs`; `unit` in `campus.json`), so the campus can grow
+without a new plan; doors, rails, steps and furniture keep their size for a person. Residences have rooms:
+a common room with its hearth and gallery, a study, a games room, a lounge, beds above and under the roof.
+Doors are modules of their own: `doors` in `campus.json` gives each leaf its hinge, its turn and whether it
+stands open, and the shut box that stops a walker.
+
+## Rules
+
+- **Two faces never share a plane.** Floors that overlap differ by 8 mm or more; an underside stops where the
+  reveal of a wall begins; two modules that meet differ a little in height. `settle` mends what is left within a
+  module, `check` refuses a campus with 1 m2 or more.
+- **What the wind moves has one normal at a place** (`Banner`), rows enough to bend, and `uv.y` 0 where it is held.
+  A cloth in a room is `BannerStill`.
+- **A leaf's foot is the lower edge of its quarter of the sheet**: the game moves a spray by its `uv.y`.
+- Parts join by overlap (2 cm or more), not edge to edge: no seam opens when a part moves or rounds.
+- **A normal map's green goes up the picture** (OpenGL, as glTF asks). glTF counts v downward, so the bitangent of
+  a right tangent points against growing v. `check` holds every mapped module to it.
+- **A way is walked, slopes too**: `check` tests each way against the boxes in their own turn and pitch, and proves
+  itself first on a way that is blocked on purpose.
+
+## Sources
+
+Photographed surfaces, plants and rocks are [Poly Haven CC0](https://polyhaven.com/license), by these names there:
+aerial_beach_01, bark_brown_02, boulder_01, coast_rocks_05, concrete_wall_008, fern_02, flower_empodium, flower_gazania,
+gravel_floor, green_metal_rust, jacaranda_tree, large_floor_tiles_02, leafy_grass, marble_01, namaqualand_boulder_02,
+namaqualand_boulder_03, namaqualand_cliff_01, namaqualand_cliff_02, oak_veneer_01, painted_plaster_wall, periwinkle_plant,
+rock_face_03, rough_linen, sandstone_blocks_04, sandstone_cracks, shrub_03. The rest is painted by `paint.cjs`.
