@@ -76,6 +76,7 @@ header .home{white-space:nowrap}
 <div class="row"><h3>Layout defaults</h3><button id="reset">Reset plan</button></div>
 <div class="row"><select id="palette" aria-label="Materials"><option value="ashlar">Weathered ashlar</option><option value="midnight">Midnight slate</option><option value="garnet">Garnet clay</option><option value="frost">Glacier blue</option></select>
 <label><input type="checkbox" id="gardens">Fir gardens</label></div>
+<div class="row"><label for="approach" title="Needs an open south gate">Gate bridge</label><select id="approach"><option value="0">No bridge</option><option value="4">4 arches · 44 m</option><option value="6">6 arches · 66 m</option><option value="8">8 arches · 88 m</option></select></div>
 <div class="row"><label for="sweep">Roof sweep</label><output id="amt"></output></div>
 <label><input type="checkbox" checked id="pom"> Parallax relief · close views</label>
 <label><input type="checkbox" id="fortified"> Gate drums and wall towers</label>
@@ -86,7 +87,7 @@ header .home{white-space:nowrap}
 <div id="stage">
 <canvas tabindex="0" aria-label="Campus model"></canvas>
 <div id="title"></div>
-<div class="bar" id="views"><button id="orbit">Orbit</button><button id="top">Plan</button><button id="gate">Gate</button><button id="hall">Hall</button><button id="bridge">Skybridge</button><select id="dest" aria-label="Walk to a room"></select><button id="full" aria-label="Fullscreen">⛶</button></div>
+<div class="bar" id="views"><button id="orbit">Orbit</button><button id="frontage" title="Look across the approach from the south">Approach</button><button id="top">Plan</button><button id="gate">Gate</button><button id="hall">Hall</button><button id="bridge">Skybridge</button><select id="dest" aria-label="Walk to a room"></select><button id="full" aria-label="Fullscreen">⛶</button></div>
 <div id="warning" role="alert"></div>
 <div class="bar" id="actions"><button id="roof">Roofs</button><button id="cut">Cutaway</button><button id="lower" aria-label="Go down">−</button><span id="floor"></span><button id="higher" aria-label="Go up">＋</button><button id="dusk">☾ Dusk</button></div>
 <div id="help"></div><div id="load">Raising the towers…</div>

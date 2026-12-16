@@ -23,6 +23,7 @@ function resolve(input){
  const r={...profile.defaults,version:1,kind:'building',name:names[type],type,floors:fixed(type)||4,storeyHeight:type==='hall'?16.6:5,
   palette:'midnight',sweep:64,cover:'auto',trim:'auto',trimWidth:42,carving:'plain',shade:100,glazing:'auto',fortified:false,
   rooms:{},turretRooms:{},overrides:{},facing:[1,-1],phase:0,ports:[],abutments:[]}
+ if(Object.hasOwn(input,"ridgeWidth"))r.ridgeWidth=input.ridgeWidth
  for(const k of Object.keys(input))check(Object.hasOwn(r,k),'Unknown building field '+k)
  Object.assign(r,input)
  check(r.version===1&&r.kind==='building'&&typeof r.name==='string'&&r.name.trim()&&r.name.length<=56,'Choose a name up to 56 characters and version 1.')
@@ -46,7 +47,7 @@ function toPlan(input){
  const stone=m.palette,real=stone==='ashlar'
  return {version:1,name,rows,type,stone,floors,storeyHeight,rooms,turretRooms:m.turretRooms,fortified,phase,facing,ports,abutments,
   ...Object.fromEntries(Object.keys(profile.options).map(k=>[k,m[k]])),
-  cover,trim,trimWidth,carving,shade,overrides,palette:({midnight:'blue',garnet:'clay',frost:'copper',ashlar:'natural'})[stone],
+  ...(m.ridgeWidth!=null?{ridgeWidth:m.ridgeWidth}:{}),cover,trim,trimWidth,carving,shade,overrides,palette:({midnight:'blue',garnet:'clay',frost:'copper',ashlar:'natural'})[stone],
   glazing:m.glazing==='auto'?(real?'clear':'amber'):m.glazing,shutters:'none',windowShape:'lancet',masonry:'dressed',
   storybook:!real,relative:true,curve:m.sweep,pitch:47,bow:real?0:26,
   gables:type==='hall'?[[x+w/2,y+d-1,'S'],[x+w/2,y,'N']]:[]}
@@ -306,12 +307,16 @@ function fitCrown({recipe:r},roof,{K,put},at,facets,core){
  if(type==='gate'&&full&&half.every(d=>d>=6&&d<=12)){
   const [a,b]=half
   const mid=bounds(roof.cells).at.map((v,i)=>v-at[i])
-  put('Roof','Barbican@'+[a,b,z,r.pitch],...mid,z,0,()=>K.gateTop(a,b))
+  const flanked=!!roof.flanked
+  put('Roof','Barbican@'+[a,b,z,r.pitch,flanked],...mid,z,0,()=>K.gateTop(a,b,flanked))
   if(r.fortified&&!r.ports.includes('0-used')&&floors===2&&H===5&&bounds(roof.cells).at.join()===at.join())
    for(const s of [-1,1])put(0,'GateDrum',(a-1.09)*s,-b-.27,0,0,K.watch)
  }else if(type==='keep'&&square&&R>=9&&z>=8){
   put('Roof','Citadel@'+R,x,y,z,0,()=>K.keepCap(R))
   if(z>=20)put('Roof','Belfry@'+r.pitch,x+R*.48,y+R*.32,z+1.22,0,()=>K.lanternTower(false))
+ }else if(facets&&(type==='dome'||type==='orrery'&&R<8)){
+  put('Roof','Cap@'+[type,core.shape,R,floors,roof.style.pitch,r.curve,r.apex],0,0,z,0,
+   ()=>K.shape(g=>require('./cupola.cjs').cupola(g,K,r,core,R,roof.style.pitch)))
  }else if(facets&&profile.supports(type)&&(r.towerShape!=='auto'||r.apex!=='centre'||r.cluster!=='none')){
   put('Roof','Cap@'+[type,core.shape,R,floors,roof.style.pitch,r.curve,r.apex],0,0,z,0,
    ()=>K.shape(g=>stonework.roof(g,K,r,core,roof.style.pitch)))
@@ -341,8 +346,11 @@ function fitCrown({recipe:r},roof,{K,put},at,facets,core){
   if(type==='orrery'&&R>=8){
    put('Roof','Zenith@'+R,x,y,z+lift,0,()=>K.zenith(R))
    for(const a of [0,90,180,270])put('Roof','Clock@'+R,x,y,z+lift,a,()=>K.dial(R))
+  }else if(type==='dome'||type==='orrery'){
+   put('Roof','Cap@'+[type,'terrace',R,roof.style.pitch,r.apex],x,y,z+lift,0,
+    ()=>K.shape(g=>require('./cupola.cjs').cupola(g,K,r,null,R,roof.style.pitch)))
   }else if(pinnacle||facets){
-   const cap=type==='orrery'?'dome':type,h=(cap==='dome'?R*1.2:1.34*R+floors*2.09)*roof.style.pitch/47
+   const cap=type,h=(1.34*R+floors*2.09)*roof.style.pitch/47
    const flag=floors>=5||type==='crown'
    const bell=cap==='spire'&&facets&&floors>=7?(r.facing[0]===1?3:1):-1
    if(bell>=0){
@@ -417,7 +425,8 @@ function fitRuns(spec,out,at,grouped){
     const l=center-half,u=center+half,size=4*half,atDoor=locate(e,center*2)
     if(l)decorate(run.slice(0,l))
     opening(atDoor.map((v,i)=>v+at[i]),2.34)
-    put(f,'Rose@'+[size,H],...atDoor,z,rot,()=>K.facade(size,H),course(atDoor))
+    const carved=r.portal==='carved'&&size>=16
+    put(f,'Rose@'+[size,H,carved],...atDoor,z,rot,()=>K.facade(size,H,carved),course(atDoor))
     all.get(e.a.join()).rose=true
     if(u<run.length)decorate(run.slice(u))
     return
@@ -428,7 +437,11 @@ function fitRuns(spec,out,at,grouped){
    if(gate||end&&!f)opening(p.map((v,i)=>v+at[i]),end&&!f?2.52:1.56)
    const ornate=r.portal==='carved'&&end&&!f&&rot===0&&!port
    place('Gate@'+[end,f,gate,w,H,ornate],()=>K.gateWall(end,f,gate,w,H,ornate))
-   if(ornate)place('Archivolt@gate'+H,()=>K.shape(g=>gothic.portal(g,K,2.52,H-.88,Math.min(1.92,H*.388),1)))
+   if(ornate&&!r.fortified&&r.floors===2&&H>=4.5){
+    place('Gatefront@'+[w,H],()=>K.shape(g=>require('./fronts.cjs').gatefront(g,K,w,H)))
+    put(f,'Archivolt@procession'+H,p[0],p[1]-2.14,z,rot,()=>K.shape(g=>gothic.portal(g,K,2.59,H-.72,1.92,1)))
+    for(const roof of spec.roofs)if(roof.level===2&&roof.cells.some(([x,y])=>x===e.x&&y===e.y))roof.flanked=true
+   }else if(ornate)place('Archivolt@gate'+H,()=>K.shape(g=>gothic.portal(g,K,2.52,H-.88,Math.min(1.92,H*.388),1)))
    return
   }
   if(intact&&type==='keep'&&w>=18&&H>=3.6&&H<=6){

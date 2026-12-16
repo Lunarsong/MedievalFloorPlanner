@@ -23,6 +23,11 @@ function trusses(g,edges,point,pos,datum,style){
    const k=Math.min(L-1,Math.max(0,Math.floor(u)))
    return samples[k]+(u-k)*(samples[k+1]-samples[k])
   }
+  if(style.verge?.stone&&style.verge.type==='hall'&&style.verge.portal==='carved'){
+   for(const e of run)wide.set(e,{stone:true})
+   require('./fronts.cjs').stoneGable(g,P,top,L,peak,style.verge)
+   continue
+  }
   const weight=Math.min(2.75,Math.max(1.48,L/9,height/5))
   const w=Math.min(.69,(style.postWidth||23)*weight*.01)
   const brace=Math.min(w*.72,(style.studWidth||15)*weight*.01)

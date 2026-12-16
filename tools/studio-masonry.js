@@ -86,7 +86,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   }
   const tower=supports(r.type)
   $('apex').parentNode.hidden=!['spire','dome'].includes(r.type)
-  $('portal').parentNode.hidden=!tower&&!['gate','keep'].includes(r.type)
+  $('portal').parentNode.hidden=!tower&&!['gate','keep','hall'].includes(r.type)
   $('vault').parentNode.hidden=!tower&&r.type!=='hall'
   const has=kind=>data?.components.some(c=>c.kind===kind)
   const messages=[]
@@ -103,7 +103,9 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
    messages.push(count+' of '+requested+' turrets · '+stops.length+' connected rooms.'+(lookouts.some(q=>q.start>q.target)?' Some rooms stop above occupied walls.':'')+(count<requested?' Leave more faces clear of wings, stairs and crossings.':''))
   }
   if(tower&&r.gallery&&r.gallery!=='none')messages.push(has('Loggia')?'Gallery on the highest floor.':'A gallery needs a fitted tower.')
-  if(r.portal==='carved'&&!$('portal').parentNode.hidden&&!has('Archivolt'))messages.push('Leave an automatic, unlinked entrance for the carved arch.')
+  if(r.portal==='carved'&&!$('portal').parentNode.hidden&&!has('Archivolt')&&r.type!=='hall')messages.push('Leave an automatic, unlinked entrance for the carved arch.')
+  if(r.portal==='carved'&&r.type==='hall')messages.push('Stone gables follow the roof pitch. A gabled entrance at least 16 m wide frames the rose.')
+  if(r.portal==='carved'&&r.type==='gate'&&!has('Gatefront'))messages.push('Twin spires need two full storeys, an automatic south front and no fortifications.')
   if(r.vault&&r.vault!=='none'&&!$('vault').parentNode.hidden)messages.push(has('Vault')?(tower?'Vault over the top floor.':'Vaults replace the hall ties.'):(tower?'Vaults need a fitted tower.':'Vaults need a clear rectangular hall at least 18 × 20 m and 10 m high.'))
   $('gothicFit').hidden=!messages.length
   $('gothicFit').textContent=messages.join(' ')

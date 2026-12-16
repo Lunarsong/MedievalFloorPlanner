@@ -17,6 +17,8 @@
 
 [ashlar.cjs](../tools/ashlar.cjs) generates two seamless 3072 px stone sets with irregular courses, chipped arrises, tonal variation and normal, height and packed surface maps. Freestone has 24 courses per 10 m repeat for the stylized studies. Quarry has 30 for the more realistic studies. The generator offsets the texture across neighbouring bays and maps it in metres to preserve block size.
 
+[patina.cjs](../tools/patina.cjs) generates the 768 px Patina maps for the academy domes. Streaks, oxidized patches, hammer marks and folded seams share a repeating height field. The colour map is sRGB. Normal, packed occlusion / roughness / metalness and height maps are linear.
+
 **Parallax relief** in both editors uses the linear `-height.jpg` files. The [shader](../tools/surface.js) traces 8–20 steps in tangent space and applies the resulting UV displacement to colour, normal, occlusion and roughness. It fades between 5 m and 13 m and at grazing angles. The GLBs carry base colour, normal and packed maps. For a game renderer, import height as non-colour data with repeating UVs. Light pixels are high. Start with the depth values used by the viewer, expressed in UV units per texture repeat, such as 0.021 for RoyalSlate, 0.00375 for Freestone and 0.00405 for Quarry. Tune them for your shader’s units and height convention.
 
 To regenerate these files before the Blender build, run the following in the repository root.
@@ -25,4 +27,5 @@ To regenerate these files before the Blender build, run the following in the rep
 npm install --prefix tmp --no-fund --no-audit jpeg-js@0.4.4
 DEPS=tmp/node_modules node tools/paint.cjs
 DEPS=tmp/node_modules node tools/ashlar.cjs
+node tools/patina.cjs
 ```

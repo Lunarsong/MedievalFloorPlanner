@@ -22,6 +22,18 @@ Open **Plan.html** in a desktop browser with WebGL 2. Keep **Academy.html** besi
 
 Use **Walk** to follow floors and stairs or **Fly** to inspect joints. Drag to look, use WASD to move and press Escape to return to orbit. In Fly mode, Q and E change altitude.
 
+### Shaping Asterfell
+
+Open **Academy.html** and choose **Approach**. Follow the six arches to Dawn Gate. The smaller gabled hall on the left and the vaulted Refectory on the right use the same floor plan rules. Select either one and choose **Edit building**.
+
+- **Roof proportions** — Open **Style → Ridges**. Choose **All roofs**, a roof or a single ridge under **Apply to**. On a branched roof, click a line on the diagram to select it. Try **Great timber** and **112 cm** on the Refectory. **Ridge width** accepts 18–180 cm, independently of **Cap width** on the smaller trim. **Inherit** clears the local finish and width. **Use cap width** restores the building’s original sizing rule.
+- **Gothic fronts** — In **Floor plan**, set **Entrance** to **Carved Gothic**. Give a tall hall a clear gabled entrance at least 16 m wide for the rose and projecting stonework. On an unfortified gate, leave the automatic south entrance unlinked and use two 5 m storeys with a clear 12–24 m frontage. The flanking pinnacles are decorative. The arch remains open for walking.
+- **Domes** — Try **Astrology**. Change **Tower outline**, **Roof peak** and pitch to reshape the drum and ribbed copper roof.
+- **Gate bridge** — In Layout choose **No bridge** or **4**, **6** or **8** arches. Each span adds 11 m. This crossing requires a clear south gate. The skybridges between buildings remain separate links.
+
+Recipes may omit `ridgeWidth` to inherit `trimWidth`. A roof's `Flashing` override applies to its ridges before the individual `Ridge` overrides. A run is keyed to its roof and endpoints in plan coordinates. Pitch and palette edits keep the selection. After changing the footprint or moving a ridge endpoint, check the diagram and reapply any local settings on the new run. Layout stores the number of gate bridge spans in `approach` and assumes four for older recipes.
+
+
 ### Inspection views
 
 Append a suffix to the address of Plan.html to open a specific view.
@@ -60,6 +72,7 @@ Append a suffix to the address of Plan.html to open a specific view.
 ```sh
 npm test
 npm run check:browser
+node tools/test-ridge-editor.cjs
 node tools/compile.cjs examples/buildings/Starspire.json --check
 node tools/compile.cjs examples/buildings/Starspire.json output/Starspire.glb
 node tools/compile.cjs examples/buildings/Starspire.json output/Starspire.blend

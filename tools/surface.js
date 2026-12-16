@@ -61,9 +61,10 @@ export async function surface(m){
  if(!(key in materials))return m
  const [color,normal,orm]=await Promise.all(['albedo','normal','orm'].map(k=>map(key+'-'+k)))
  m.map=color;m.normalMap=normal;m.roughnessMap=orm;m.aoMap=orm
+ if(key==='Patina'){m.metalness=1;m.metalnessMap=orm}
  m.aoMapIntensity=.73
  m.normalScale.setScalar(materials[key])
- if(images[key+'-height'])parallax(m,await map(key+'-height'),({RoyalSlate:.021,Freestone:.00375,Quarry:.00405,Rubble:.013,Setts:.012,Flags:.009,Slates:.007,BlueTile:.014,ClayTile:.014,Fieldstone:.012})[key])
+ if(images[key+'-height'])parallax(m,await map(key+'-height'),({Patina:.006,RoyalSlate:.021,Freestone:.00375,Quarry:.00405,Rubble:.013,Setts:.012,Flags:.009,Slates:.007,BlueTile:.014,ClayTile:.014,Fieldstone:.012})[key])
  m.needsUpdate=true
  return m
 }
@@ -144,7 +145,7 @@ export async function download(title,config,format,recipe,base){
     const key=o.material.name
     if(!clean[key]){
       const m=clean[key]=o.material.clone()
-      for(const slot of ['map','roughnessMap','normalMap','aoMap'])m[slot]=null
+      for(const slot of ['map','roughnessMap','metalnessMap','normalMap','aoMap'])m[slot]=null
       m.wireframe=false
     }
     o.material=clean[key]
@@ -179,7 +180,7 @@ function addMaps(buffer){
    const p=m.pbrMetallicRoughness??={}
    p.baseColorTexture={index:put(m.name+'-albedo')}
    p.metallicRoughnessTexture={index:orm}
-   p.metallicFactor=0;p.roughnessFactor=1
+   p.metallicFactor=m.name==='Patina'?1:0;p.roughnessFactor=1
    m.normalTexture={index:put(m.name+'-normal'),scale:materials[m.name]}
    m.occlusionTexture={index:orm,strength:.73}
  }

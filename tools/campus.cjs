@@ -63,6 +63,7 @@ function layout(input){
  check(typeof name==='string'&&name.trim()&&name.length<=64,'Choose a name up to 64 characters.')
  check(typeof palette==='string'&&Object.hasOwn(palettes,palette)&&between(sweep,0,100)&&typeof gardens==='boolean','Check the palette, sweep and gardens.')
  check(Array.isArray(nodes)&&between(nodes.length,1,48)&&Array.isArray(links)&&links.length<=96,'Use 1–48 buildings and up to 96 connections.')
+ check([0,4,6,8].includes(recipe.approach??4),'Choose no approach or a bridge of 4, 6 or 8 spans.')
  const blocks=[],paths=[],ids=new Map()
  for(const n of nodes){
   check(n&&typeof n.id==='string'&&/^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/.test(n.id)&&!ids.has(n.id),'Use distinct building IDs starting with a letter.')
@@ -71,7 +72,7 @@ function layout(input){
   const seed=n.plan||toPlan({name:n.id,type:n.type,floors:n.levels,palette,rooms:n.rooms??{},sweep,...n.style})
   if(n.rooms===null)throw Error('Choose valid rooms for '+n.id+'.')
   const site=plot(seed)
-  if(n.style)check(Object.keys(n.style).every(k=>['name','facing','phase','cover','trim','trimWidth','carving','shade','glazing','overrides','palette','sweep','fortified','turretRooms',...Object.keys(require('./tower-profile.cjs').options)].includes(k)),'Invalid building style.')
+  if(n.style)check(Object.keys(n.style).every(k=>['name','facing','phase','cover','trim','trimWidth','ridgeWidth','carving','shade','glazing','overrides','palette','sweep','fortified','turretRooms',...Object.keys(require('./tower-profile.cjs').options)].includes(k)),'Invalid building style.')
   n.levels=seed.floors||1
   check(between(n.levels,1,12),n.id+' needs a valid storey count.')
   const b={...n,...site,ports:new Set(),abutments:new Set()}
@@ -155,11 +156,11 @@ function compileCampus(input){
   return ![...blocks,...paths].some(o=>o!==n&&o.type!=='bridge'&&overlaps(o,approach))
  })
  put('Island','Cliff',...center,0,0,()=>K.island(span[0]/2,span[1]/2,gate?gate.at[0]-center[0]:null))
- if(gate)put('Island','Viaduct',gate.at[0],lo[1]+1,0,0,()=>K.causeway(44))
+ if(gate&&recipe.approach!==0)put('Island','Viaduct',gate.at[0],lo[1]+1,0,0,()=>K.causeway(recipe.approach))
  const pools=new Map(),plots=[]
  for(const b of blocks){
   const r=b.design,grid=!r.stone
-  const style=JSON.stringify([r.stone,r.palette,r.curve,r.cover,r.trim,r.trimWidth,r.carving,r.glazing,r.pitch])
+  const style=JSON.stringify([r.stone,r.palette,r.curve,r.cover,r.trim,r.trimWidth,r.ridgeWidth,r.carving,r.glazing,r.pitch,r.portal])
   if(!pools.has(style))pools.set(style,{pool:{},suffix:pools.size?'@style'+pools.size:''})
   const {pool,suffix}=pools.get(style)
   const d=require('./plan.cjs').compile(r,pool)
@@ -222,8 +223,14 @@ function compileCampus(input){
  }
  if(recipe.gardens){
   const walkways=[...blocks,...projections,...paths.filter(p=>p.type!=='bridge')]
+  // Keep a broad forecourt in front of ceremonial entrances.
+  for(const b of blocks)if(b.design.portal==='carved'&&b.type==='hall'){
+   const d=lo[1],len=b.at[1]-b.half[1]-d
+   walkways.push({at:[b.at[0],d+len/2],half:[b.half[0]+1,len/2]})
+  }
   for(let x=lo[0]+5;x<hi[0]-3;x+=8)for(let y=lo[1]+5;y<hi[1]-3;y+=9){
    if(gate&&Math.abs(x-gate.at[0])<9)continue
+   if(gate&&y<gate.at[1]+13&&Math.abs(x-gate.at[0])<18)continue
    if(walkways.some(o=>overlaps(o,{at:[x,y],half:[3.6,3.6]})||
     (Math.abs(o.at[0]-x)<3.7&&Math.abs(o.at[1]-y)<o.half[1]+9)||
     (Math.abs(o.at[1]-y)<3.7&&Math.abs(o.at[0]-x)<o.half[0]+9)))continue

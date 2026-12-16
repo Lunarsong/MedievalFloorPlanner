@@ -3,6 +3,10 @@ import {turns} from './campus-stair.cjs'
 import {masonryPlans,masonryControls} from './studio-masonry.js'
 import {toPlan} from './masonry.cjs'
 import refectory from '../examples/buildings/Refectory.json'
+import astrology from '../examples/buildings/Astrology.json'
+import dawngate from '../examples/buildings/Dawngate.json'
+import warden from '../examples/buildings/Warden.json'
+import zenith from '../examples/buildings/Zenith.json'
 import belfry from '../examples/buildings/Belfry.json'
 import {turretStops} from './tower-profile.cjs'
 import moonwatch from '../examples/buildings/Moonwatch.json'
@@ -46,7 +50,7 @@ for(const el of all('[data-icon]')){
  const size=el.dataset.tool?20:16
  el.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24"><path d="'+icons[el.dataset.icon]+'"/></svg>')
 }
-const clone=structuredClone,templates=[hall,lodge,inn,court,mercer,rowan,crescent,sunlark,tudor,acorn,starfall,lantern,meridian,bellfoundry,vesper,...Object.values(masonryPlans),refectory,concertHall,belfry,beacon,starspire,sentinel,westwatch,northwatch,moonwatch],previous=[],next=[]
+const clone=structuredClone,templates=[hall,lodge,inn,court,mercer,rowan,crescent,sunlark,tudor,acorn,starfall,lantern,meridian,bellfoundry,vesper,...Object.values(masonryPlans),refectory,concertHall,belfry,beacon,starspire,sentinel,westwatch,northwatch,moonwatch,dawngate,warden,astrology,zenith],previous=[],next=[]
 const blank=()=>({...solve({rows:['#']}).recipe,name:'New house',rows:Array(10).fill('..........')})
 const pad=(rows,n)=>Array.from({length:n},(_,i)=>(rows[i]||'').slice(0,n).padEnd(n,'.'))
 const normalise=r=>r.kind==='building'?normalise(toPlan(clone(r))):({...blank(),...families[r.family],...(r.stone?{turretLevels:'single',turretRooms:{}}:{}),...clone(r),rows:pad(r.rows,Math.max(10,r.rows.length,r.rows[0].length))})
@@ -59,7 +63,7 @@ $('size').onchange=()=>{
  }
  edit(()=>r.rows=pad(r.rows,n),true)
 }
-const plans={...masonryPlans,moonwatch,starspire,sentinel,westwatch,northwatch,belfry,beacon,refectory,concerthall:concertHall,greathall:masonryPlans.hall,vesper,bellfoundry,mercer,starfall,lantern,meridian,sunlark,acorn,tudor,rowan,crescent,inn,hall,court,lodge}
+const plans={...masonryPlans,moonwatch,starspire,sentinel,westwatch,northwatch,belfry,beacon,refectory,dawngate,warden,astrology,zenith,concerthall:concertHall,greathall:masonryPlans.hall,vesper,bellfoundry,mercer,starfall,lantern,meridian,sunlark,acorn,tudor,rowan,crescent,inn,hall,court,lodge}
 const shortcut=location.hash.slice(1)
 const detail=new URLSearchParams(location.search).get('detail')
 const linked=shortcut.startsWith('design=')&&window.opener
@@ -163,7 +167,7 @@ function load(p){
  if(!!p.stone!==!!r.stone)page(false)
  display.painting=false
  const old=clone(r)
- activeBridge=0;chosenId='';view?.indicate('');selectedFace='';zone='';display.location='entry';display.flues=false;r=normalise(p);remember(old);brush='#';display.level=0;display.window=0;display.open.clear();display.mode='orbit';display.doors=false;display.roof=true;tool='build';refresh(true)
+ activeBridge=0;chosenId='';$('ridgeTarget').value='';view?.indicate('');selectedFace='';zone='';display.location='entry';display.flues=false;r=normalise(p);remember(old);brush='#';display.level=0;display.window=0;display.open.clear();display.mode='orbit';display.doors=false;display.roof=true;tool='build';refresh(true)
 }
 $('preset').onchange=e=>load(templates[Number(e.target.value)])
 let chosenId='',inspecting=false
@@ -203,7 +207,7 @@ function patch(id,values){
  edit(()=>r.overrides=overrides)
  return {...overrides[id]}
 }
-const framed=o=>o.profile&&o.edges.some(e=>e.gable&&!e.attach)
+const framed=o=>!(r.stone&&r.type==='hall'&&r.portal==='carved')&&o.profile&&o.edges.some(e=>e.gable&&!e.attach)
 const trussId=o=>['Verge',o.level,...o.cells[0]].join('/')
 $('editGable').onclick=()=>pick($('editGable').dataset.target)
 $('trussReset').onclick=()=>patch(chosenId,{postBend:null,beamBend:null,braceBend:null,timberVariation:null,gableWonk:null})
@@ -283,7 +287,7 @@ function pieceControls(){
   const v=r.overrides[chosenId]?.[k]
   button.textContent=v===undefined?'House':'Reset'
   button.disabled=v===undefined
-  input.value=v??r[k]??(k==='turretGlass'?'auto':0)
+  input.value=v??r[k]??(k==='ridgeWidth'?(r.overrides[chosenId]?.trimWidth??r.trimWidth):undefined)??(k==='turretGlass'?'auto':0)
   if(['masonry','dressing','beamBend'].includes(k)&&item.kind==='Window')input.disabled=(r.overrides[chosenId]?.windowShape??r.windowShape)==='lancet'
   if(k==='shutters')input.disabled=(r.overrides[chosenId]?.windowShape??r.windowShape)!=='square'
   if(knobs[k])row.querySelector('output').textContent=input.value+unitOf(k)
@@ -316,12 +320,76 @@ delete sizing.gableWonk
 for(const [k,[title,lo,hi]] of Object.entries(sizing)){
  const label=document.createElement('label')
  label.innerHTML=title+'<output id="'+k+'Val"></output><input aria-label="'+title+'" type="range" id="'+k+'" min="'+lo+'" max="'+hi+'">'
- $(widths[k]?'widths':k==='sillDepth'?'sillControl':k==='roofLift'?'liftControl':['trimWidth','trimBow','trimTwist','dormerRise'].includes(k)?'trimControl':'bends').append(label)
+ $(k==='ridgeWidth'?'ridgeControl':widths[k]?'widths':k==='sillDepth'?'sillControl':k==='roofLift'?'liftControl':['trimWidth','trimBow','trimTwist','dormerRise'].includes(k)?'trimControl':'bends').append(label)
  $(k).oninput=()=>{rangeStart??=clone(r);r[k]=Number($(k).value);queue()}
  $(k).onchange=()=>{if(rangeStart)remember(rangeStart);rangeStart=null;refresh()}
 }
 for(const b of all('[data-palette]'))b.onclick=()=>edit(()=>r.palette=b.dataset.palette)
 for(const k of ['storybook','skirting','shutters','lining','ceiling',...finishes])$(k).onchange=()=>edit(()=>r[k]=$(k).type==='checkbox'?$(k).checked:$(k).value)
+// Keep per-roof defaults in the existing Flashing inspector. On a branched
+// roof the same panel also addresses individual, continuous ridge lines.
+function ridgeControls(){
+ const select=$('ridgeTarget'),last=select.value
+ const lines=new Map()
+ for(const f of data?.folds||[])if(f.ridgeId){
+  const length=Math.hypot(f.b[0]-f.a[0],f.b[1]-f.a[1])
+  lines.set(f.ridgeId,(lines.get(f.ridgeId)||0)+length)
+ }
+ const options=[new Option('All roofs','')]
+ for(const [i,roof] of (data?.roofs||[]).entries()){
+  const key=[roof.level,...roof.cells[0]].join('/')
+  const matches=[...lines].filter(([id])=>id.startsWith('Ridge/'+key+'/'))
+  if(!matches.length)continue
+  options.push(new Option('Roof '+(i+1)+' · level '+roof.level+' · '+roof.cells.length*4+' m²','Flashing/'+key))
+  if(matches.length>1||r.overrides[matches[0][0]])for(const [id,length] of matches){
+   const [x,y,u,v]=id.split('/').slice(-4).map(Number)
+   options.push(new Option('↳ '+length.toFixed(1)+' m · '+(x===u?'N–S':'E–W')+' · '+(x+u)/4+', '+(-(y+v)/4),id))
+  }
+ }
+ select.replaceChildren(...options)
+ select.value=options.some(o=>o.value===last)?last:''
+ const id=select.value,local=r.overrides[id]||{}
+ const map=$('ridgeMap'),cells=data?.roofs.flatMap(t=>t.cells)||[]
+ map.style.display=options.length>2?'block':'none'
+ if(options.length>2&&cells.length){
+  const xs=cells.map(v=>v[0]*2),ys=cells.map(v=>v[1]*2)
+  const box=[Math.min(...xs)-2,Math.min(...ys)-2,Math.max(...xs)-Math.min(...xs)+6,Math.max(...ys)-Math.min(...ys)+6]
+  map.setAttribute('viewBox',box.join(' '))
+  const roofs=cells.map(([x,y])=>'<rect fill="#c5d3c6" width="2.04" height="2.04" x="'+x*2+'" y="'+y*2+'"/>')
+  const ridges=[...lines.keys()].map(key=>{
+   const [x,y,u,v]=key.split('/').slice(-4).map(Number)
+   const roof='Flashing/'+key.split('/').slice(1,4).join('/')
+   const target=options.some(o=>o.value===key)?key:roof
+   const color=key===id||roof===id?'#b64713':'#245646'
+   const path='M'+x+' '+(-y)+'L'+u+' '+(-v)
+   return '<g data-ridge="'+target+'" style="cursor:pointer"><path d="'+path+'" stroke="'+color+'" stroke-linecap="round" stroke-width="4" vector-effect="non-scaling-stroke"/><path d="'+path+'" stroke="transparent" stroke-width="14" vector-effect="non-scaling-stroke"/></g>'
+  })
+  map.innerHTML=roofs.join('')+ridges.join('')
+ }
+ const parent=id.startsWith('Ridge/')?r.overrides['Flashing/'+id.split('/').slice(1,4).join('/')]||{}:{}
+ const style={...r,...parent,...local}
+ $('trim').value=style.trim
+ $('ridgeWidth').value=style.ridgeWidth??style.trimWidth
+ $('ridgeWidthVal').textContent=$('ridgeWidth').value+' cm'
+ $('ridgeInfo').textContent=style.ridgeWidth==null?'Follows cap width':id?(local.ridgeWidth==null?'Inherited width':'Local width'):'Other trim keeps its size'
+ $('resetRidge').textContent=id?'Inherit':'Use cap width'
+ $('resetRidge').disabled=id?local.trim==null&&local.ridgeWidth==null:r.ridgeWidth==null
+}
+function setRidge(values){
+ const id=$('ridgeTarget').value
+ const dest=id?(r.overrides[id]??={}):r
+ for(const [k,v] of Object.entries(values))if(v===null)delete dest[k];else dest[k]=v
+ if(id&&!Object.keys(dest).length)delete r.overrides[id]
+}
+$('ridgeMap').onclick=e=>{
+ const id=e.target.closest('[data-ridge]')?.dataset.ridge
+ $('ridgeTarget').value=id||''
+ ridgeControls()
+}
+$('ridgeTarget').onchange=ridgeControls
+$('trim').onchange=e=>edit(()=>setRidge({trim:e.target.value}))
+$('ridgeWidth').oninput=e=>{rangeStart??=clone(r);setRidge({ridgeWidth:Number(e.target.value)});queue()}
+$('resetRidge').onclick=()=>edit(()=>setRidge($('ridgeTarget').value?{trim:null,ridgeWidth:null}:{ridgeWidth:null}))
 const entryKey=({x,y,side})=>[x,y,side].join('/')
 const chosenEntry=()=>data?.doors.find(d=>entryKey(d)===$('doorTarget').value)
 function entryDetail(){
@@ -343,7 +411,8 @@ function styleControls(){
  $('shutters').disabled=r.windowShape!=='square'
  for(const k of ['storybook','skirting'])$(k).checked=r[k]
  for(const k of ['shutters','lining','ceiling',...finishes])$(k).value=r[k]
- for(const k in sizing){$(k).value=r[k];$(k+'Val').textContent=r[k]+unitOf(k)}
+ for(const k in sizing)if(k!=='ridgeWidth'){$(k).value=r[k];$(k+'Val').textContent=r[k]+unitOf(k)}
+ ridgeControls()
  for(const b of all('[data-palette]'))select(b,r.palette===b.dataset.palette)
  const old=$('doorTarget').value
  const options=(data?.doors||[]).map(d=>new Option(({N:'North',S:'South',E:'East',W:'West'})[d.side]+' · '+d.x+', '+d.y,entryKey(d)))

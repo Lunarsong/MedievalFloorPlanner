@@ -4,7 +4,7 @@ process.chdir(path.resolve(__dirname,'..'))
 const read=p=>fs.readFileSync(p,'utf8')
 const root=path.resolve(process.env.DEPS||'node_modules')
 const esbuild=require(path.join(root,'esbuild'))
-const materials={CutOak:.86,SlateEdge:.83,RoyalSlate:1.21,Freestone:1.08,Quarry:1.05,Boards:.68,Chestnut:.56,Limewash:.45,Fieldstone:.88,BlueTile:1.03,ClayTile:1.03,Oak:.76,Plaster:.67,Slates:1.24,Rubble:1.24,Stone:.75,Setts:1.29,Flags:.96,Earth:.84}
+const materials={Patina:.85,CutOak:.86,SlateEdge:.83,RoyalSlate:1.21,Freestone:1.08,Quarry:1.05,Boards:.68,Chestnut:.56,Limewash:.45,Fieldstone:.88,BlueTile:1.03,ClayTile:1.03,Oak:.76,Plaster:.67,Slates:1.24,Rubble:1.24,Stone:.75,Setts:1.29,Flags:.96,Earth:.84}
 const images={}
 for(const key of Object.keys(materials))for(const slot of ['albedo','normal','orm','height']){
  const name=key+'-'+slot,file='textures/'+name+'.jpg'

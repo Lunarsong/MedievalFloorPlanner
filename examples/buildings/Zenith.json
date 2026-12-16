@@ -18,7 +18,7 @@
     "............."
   ],
   "storeyHeight": 5,
-  "floors": 10,
+  "floors": 9,
   "pitch": 47,
   "curve": 93,
   "bow": 26,
@@ -78,7 +78,6 @@
   "towerWindows": "auto",
   "buttresses": "auto",
   "turretLevels": "single",
-  "turretRooms": {},
   "turretGlass": "auto",
   "cluster": "none",
   "apex": "centre",
@@ -89,6 +88,7 @@
   "stone": "midnight",
   "type": "orrery",
   "rooms": {},
+  "turretRooms": {},
   "fortified": false,
   "facing": [
     1,
@@ -99,13 +99,10 @@
     "3-used",
     "3-5",
     "1-used",
-    "1-4",
-    "0-used",
-    "0-0"
+    "1-4"
   ],
   "abutments": [
     "3-6",
-    "1-5",
-    "0-1"
+    "1-5"
   ]
 }

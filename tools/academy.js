@@ -119,6 +119,8 @@ function inspector(){
  $('metric').textContent=n?half[0]*2+' × '+half[1]*2+' m  ·  '+n.at.join(', ')+' m':layout(recipe).paths[selected].L+' m span · '+(o.type==='bridge'?o.levels*5+' m above court':o.levels*5+' m high')
  $('remove').disabled=!!n&&recipe.nodes.length===1
  $('link').disabled=!n||recipe.nodes.length<2
+ $('approach').value=String(recipe.approach??4)
+ $('approach').disabled=!doc.gate
  $('palette').value=recipe.palette;$('sweep').value=recipe.sweep;$('amt').value=recipe.sweep+'%';$('gardens').checked=recipe.gardens;$('fortified').checked=!!recipe.fortified
  $('undo').disabled=!undo.length;$('redo').disabled=!redo.length
  $('preset').value=preset||'custom'
@@ -277,7 +279,7 @@ function show(docNext,id,frame=false){
  $('dest').innerHTML='<option value="">Walk to…</option>'+stops.map(k=>'<option value="'+k+'">'+(uses[k]||({stairs:'Staircase',turret:'Stair turret',vault:'Vaulted walk'})[k])+'</option>').join('')
  pick(id??recipe.nodes[0].id)
  light()
- if(frame||person&&!nav.can(person.x,person.y,person.f))camera('orbit')
+ if(frame||person&&!nav.can(person.x,person.y,person.f))camera(doc.gate&&recipe.approach>=6?'frontage':'orbit')
  else {visibility();if(person)updatePerson()}
 }
 function change(r,id=selected,frame=false,next=preset,strict=false){
@@ -308,6 +310,7 @@ $('kind').onchange=$('level').onchange=()=>{
  o.type=$('kind').value;o.levels=Math.max(1,+$('level').value)
  change(r)
 }
+$('approach').onchange=e=>change({...recipe,approach:Number(e.target.value)})
 $('sweep').oninput=e=>$('amt').value=e.target.value+'%'
 $('sweep').onchange=e=>change({...recipe,sweep:+e.target.value})
 $('palette').onchange=e=>change({...recipe,palette:e.target.value})
@@ -343,18 +346,22 @@ function updatePerson(){
 function camera(mode,target){
  view=mode;guide=[];person=null;down.clear();look=null;controls.enabled=false
  const [x,y]=doc.center,s=Math.max(...doc.stats.span,45),peak=doc.stats.peak
- for(const key of ['gate','orbit','hall','top','bridge'])$(key).classList.toggle('on',mode===key)
- if(mode==='top'||mode==='orbit'){
+ for(const key of ['gate','orbit','frontage','hall','top','bridge'])$(key).classList.toggle('on',mode===key)
+ if(mode==='top'||mode==='orbit'||mode==='frontage'){
   const d=Math.max(s*(mode==='top'?1.49:1.22)/Math.min(cam.aspect,1.43),s*.88,peak*.96)/Math.tan(43*Math.PI/360)*.59
   controls.target.set(x,mode==='top'?0:peak*.26,-y)
   if(mode==='top')cam.position.set(x,d+peak*.49,-y+.01)
-  else cam.position.set(x+d*.344,peak*.26+d*.288,-y+d*.946)
+  else if(mode==='frontage'){
+   const distance=Math.max(s*1.12,1.62*s/cam.aspect,peak*1.7)
+   controls.target.set(x-s*.044,peak*.244,-y)
+   cam.position.set(x+distance*.298,peak*.391,-y+distance)
+  }else cam.position.set(x+d*.344,peak*.26+d*.288,-y+d*.946)
   cam.fov=43;cam.near=.17;controls.enabled=true;controls.update()
   $('help').textContent='Drag to orbit · Scroll to zoom · Right-drag to pan · Click a building to select'
  }else{
   cut=false;roofs=true
   let p=target
-  if(mode==='gate')p=doc.gate?{x:doc.gate[0],y:doc.lo[1]-10,f:0,pitch:.19}:visitPoint(recipe.nodes[0])
+  if(mode==='gate')p=doc.gate?{x:doc.gate[0],y:doc.lo[1]+(recipe.approach===0?1:-10),f:0,pitch:.19}:visitPoint(recipe.nodes[0])
   if(mode==='hall')p=visitPoint(recipe.nodes.find(n=>n.type==='hall'))
   if(mode==='bridge'){
    const path=layout(recipe).paths.find(p=>p.type==='bridge')
@@ -379,7 +386,7 @@ function visitPoint(o){
  const yaw=use==='throne'&&o.type==='keep'?0:use==='council'?-.699:use==='chamber'?-1.01:-Math.PI/2
  return {x,y,f,yaw:yaw+(s.sign<0?Math.PI:0),pitch:use==='throne'?.01:.081}
 }
-for(const id of ['orbit','top','hall','gate','bridge'])$(id).onclick=()=>camera(id)
+for(const id of ['orbit','frontage','top','hall','gate','bridge'])$(id).onclick=()=>camera(id)
 function visit(key){
  if(key==='vault'){
   const paths=layout(recipe).paths,p=paths.find(a=>a.type==='wing')||paths.find(a=>!['wall','path'].includes(a.type))

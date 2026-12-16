@@ -55,7 +55,7 @@ function navigation(doc){
  }
  function clear(x,y,f=0){
   if(!f&&lo&&hi){
-   if(!(gate&&Math.abs(gate[0]-x)<3&&y>=lo[1]-42&&y<=lo[1]+1)&&
+   if(!(gate&&recipe.approach!==0&&Math.abs(gate[0]-x)<3&&y>=lo[1]+2-11*(recipe.approach??4)&&y<=lo[1]+1)&&
     (x<lo[0]+.8||x>hi[0]-.8||y<lo[1]+.8||y>hi[1]-.8))return false
   }else if(!decks.some(({at,half,oct,floor,polygon})=>{
    if(floor!==f)return false

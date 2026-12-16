@@ -165,11 +165,10 @@ function roof(g,K,r,core,pitch){
   g.pennant(0,0,.49,1.4)
   return
  }
- const dome=r.type==='dome',height=(dome?R*1.42:1.56*R+r.floors*1.62)*pitch/47
+ const height=(1.56*R+r.floors*1.62)*pitch/47
  const unit=repeats[C.tile]||3.7,steps=14
  const courses=Array(N).fill(0)
- const profile=t=>dome?[.052+1.016*Math.cos(Math.PI*.5*t),.467+height*Math.sin(Math.PI*.5*t)]:
-  [.035+1.037*(1-t)**(1+r.curve*.006),.467+height*t]
+ const profile=t=>[.035+1.037*(1-t)**(1+r.curve*.006),.467+height*t]
  band(.433,.468,.072*R,.072*R,C.roof,C.tile)
  for(let j=0;j<steps;j++){
   const [a,z]=profile(j/steps),[b,h]=profile((j+1)/steps),bottom=ring(a,z,j/steps),top=ring(b,h,(j+1)/steps)
@@ -181,10 +180,10 @@ function roof(g,K,r,core,pitch){
    const depth=Math.abs(p[i][0]*dy-p[i][1]*dx)/w
    const v=courses[i],q=v+Math.hypot(h-z,(a-b)*depth)/unit
    courses[i]=q
-   g.face(pts,dome?'Metal':C.tile,dome?(i%2?'448e87':'4d9b91'):C.roof,[[-a*w/2/unit,v],[a*w/2/unit,v],[b*w/2/unit,q],[-b*w/2/unit,q]])
+   g.face(pts,C.tile,C.roof,[[-a*w/2/unit,v],[a*w/2/unit,v],[b*w/2/unit,q],[-b*w/2/unit,q]])
    const radius=.094+.039*a
    if(!j)g.bar(bottom[i],bottom[k],.18,.18,C.edge,'Chestnut')
-   g.bar(bottom[i],top[i],radius,radius,dome?gold:C.edge,'Metal')
+   g.bar(bottom[i],top[i],radius,radius,C.edge,'Metal')
    if(!(j%4))g.band(...bottom[i],radius*.97,.105,gold,'Metal',8)
   }
  }
@@ -192,9 +191,6 @@ function roof(g,K,r,core,pitch){
  g.loft(ring(s,z,1),ring(s*.84,z+.28,1),'Metal',gold)
  g.drum(x,0,z+.272,R*s*.84,.133,.62,trim,'Stone',8)
  g.band(x,0,z+.88,.257,.22,gold,'Metal',8)
- if(dome){
-  g.jewel(x,0,z+1.94,.86)
-  g.hoop([x,0,z+1.98],1.19,.067,[1,0,0],[0,0,1])
- }else g.pennant(x,0,z+1,1.16)
+ g.pennant(x,0,z+1,1.16)
 }
 module.exports={wall,pier,roof,doorway,cap}

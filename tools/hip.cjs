@@ -278,14 +278,18 @@ function hip(cells,edges,level,pitch,curve,lights=[],options={}){
     for(const [a,b] of [[ul,ur],[right,left],...(!l[2]?[[left,ul]]:[]),...(!r[2]?[[ur,right]]:[])])
      face([below(a),below(b),above(b),above(a)],'Oak','c58350')
     const inner=wall.map(p=>shift(p,-.073)),outer=wall.map(p=>shift(p,.073))
-    const plaster=(q,s)=>face(q,'Plaster','ffdea5',q.map(([x,y,h])=>[s*(tx*x+ty*y)/2,(h-z)/2]))
+    const stone=large.get(e)?.stone
+    const fill=stone?(verge.stone==='ashlar'?'Quarry':'Freestone'):'Plaster'
+    const dye=stone?require('./college.cjs').palettes[verge.stone].stone:'ffdea5'
+    const plaster=(q,s)=>face(q,fill,dye,q.map(([x,y,h])=>[s*(tx*x+ty*y)/2,(h-z)/2]))
     plaster(outer,1)
     plaster(inner.slice().reverse(),-1)
     for(let i=0;i<wall.length;i++){
      const j=(i+1)%wall.length
      if(xy(wall[i])===xy(wall[j])&&!returns.has(e.rot+'/'+xy(wall[i])))continue
-     face([inner[j],outer[j],outer[i],inner[i]],'Plaster','ffdea5')
+     face([inner[j],outer[j],outer[i],inner[i]],fill,dye)
     }
+    if(stone)continue
     const ends=[left,right],truss=large.get(e)
     if(!truss)for(const p of ends){
      const peak=p[2]-z
@@ -408,10 +412,12 @@ function hip(cells,edges,level,pitch,curve,lights=[],options={}){
   const [x,y,h]=pos(p,depth)
   const ring=(r,k)=>Array.from({length:8},(_,i)=>[x+Math.cos(i*Math.PI/4)*r,y+Math.sin(i*Math.PI/4)*r,h+k])
   const main=items.find(f=>f.type==='ridge')||items.find(f=>f.type==='hip')||items[0]
-  const treatment=caps.treatment(config,main.type)
+  const local=main.ridgeId&&config.overrides?.[main.ridgeId]
+  const width=main.ridgeId?(local?.ridgeWidth??config.ridgeWidth??config.trimWidth):config.trimWidth
+  const treatment=caps.treatment(local?{...config,...local}:config,main.type)
   if(treatment==='capped'){
    if(n>2){
-    const w=config.trimWidth*.00645,lip=caps.tiles[caps.cover(config)][2]
+    const w=width*.00645,lip=caps.tiles[caps.cover(config)][2]
     loft(ring(w,-.042),ring(w*.94,w*.46),'SlateEdge',lip[1])
     loft(ring(w*.95,w*.46),ring(w*.61,w*.75),'SlateEdge',lip[3])
    }
@@ -420,15 +426,16 @@ function hip(cells,edges,level,pitch,curve,lights=[],options={}){
   if(caps.isTimber(treatment)){
    if(items.some(f=>f!==main&&f.type===main.type&&Math.abs(f.n[0]*main.n[0]+f.n[1]*main.n[1])>.99999))continue
    if(!end&&n>2){
-    const w=config.trimWidth*.0063
+    const w=width*.0063
     loft(ring(w,-.067),ring(w*.92,w*.84),'Oak','bc784b')
     loft(ring(w*.92,w*.84),ring(w*.524,w*1.27),'Oak','e5ac75')
    }
    continue
   }
-  const cap=.12+(end?.096:0)
-  loft(ring(.185,-.104),ring(.15,cap),'Metal','896543')
-  loft(ring(.153,cap-.01),ring(.091,cap+.062),'Metal','c99848')
+  const size=Math.max(1,width/42)
+  const cap=(.12+(end?.096:0))*size
+  loft(ring(.185*size,-.104),ring(.15*size,cap),'Metal','896543')
+  loft(ring(.153*size,cap-.01),ring(.091*size,cap+.062),'Metal','c99848')
   if(end&&options.carving==='compass'){
    const f=items[0],other=f.a===p?f.b:f.a
    const len=Math.hypot(x-other[0],y-other[1])

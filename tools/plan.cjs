@@ -75,6 +75,7 @@ function solve(input){
   ...components.defaults,overrides:{},postWidth:23,studWidth:15,joistWidth:11,girderWidth:24}
  if(input.stone)Object.assign(recipe,require('./tower-profile.cjs').defaults,{stone:'ashlar',type:'plain',rooms:{},turretRooms:{},fortified:false,facing:[1,-1],phase:0,ports:[],abutments:[]})
  else if(input.ports||input.abutments)Object.assign(recipe,{ports:[],abutments:[]})
+ if(Object.hasOwn(input,"ridgeWidth"))recipe.ridgeWidth=input.ridgeWidth
  for(const k of Object.keys(input))expect(Object.hasOwn(recipe,k),'Unknown field '+k)
  expect(input.family===undefined||typeof input.family==='string'&&Object.hasOwn(components.families,input.family),'Choose village or starfall for the family.')
  Object.assign(recipe,components.families[input.family||'village'],input)
@@ -554,7 +555,7 @@ function compile(input,pool){
   const verge=components.settings(recipe,'Verge/'+keyRoof)
   const flashing=components.settings(recipe,'Flashing/'+keyRoof)
   const dormerStyles=lights.map(l=>components.settings(recipe,['Dormer',level,l.x,l.y,l.side].join('/')))
-  const result=hip(region.cells,edges,level,region.style.pitch,region.style.curve/100,lights,{...region.style,storeyHeight:H,bridges:level===floors?recipe.bridges:[],roofLift:recipe.roofLift,carving:flashing.carving,verge,flashing:{...flashing,cover:components.settings(recipe,'Canopy/'+keyRoof).cover},dormerStyles,postWidth:verge.postWidth,studWidth:verge.studWidth,girderWidth:verge.girderWidth,beamBend:verge.beamBend,timberVariation:verge.timberVariation,storybook:recipe.storybook,postBend:verge.postBend,braceBend:verge.braceBend,lower:level<floors,knee:loft&&level===floors?.95:0})
+  const result=hip(region.cells,edges,level,region.style.pitch,region.style.curve/100,lights,{...region.style,storeyHeight:H,bridges:level===floors?recipe.bridges:[],roofLift:recipe.roofLift,carving:flashing.carving,verge,flashing:{...flashing,roofKey:keyRoof,cover:components.settings(recipe,'Canopy/'+keyRoof).cover},dormerStyles,postWidth:verge.postWidth,studWidth:verge.studWidth,girderWidth:verge.girderWidth,beamBend:verge.beamBend,timberVariation:verge.timberVariation,storybook:recipe.storybook,postBend:verge.postBend,braceBend:verge.braceBend,lower:level<floors,knee:loft&&level===floors?.95:0})
   const prefix=i?'Wing'+i+'_':''
   region.profile=result.profile
   // Make sash origins usable in both Blender and glTF, with no parent offset.

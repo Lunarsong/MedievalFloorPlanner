@@ -7,7 +7,7 @@ const gothic=require('./gothic.cjs')
 const {sin,cos,PI}=Math,TAU=2*PI
 const palettes={
  ashlar:{roof:'929995',tile:'Slates',cloth:'853c38',stone:'dbdcec',trim:'fff0d9',edge:'483e39',metal:'9f9077'},
- midnight:{roof:'c4d5ff',tile:'RoyalSlate',cloth:'10697b',stone:'e0d7c6',trim:'fff1d6',edge:'42364b',metal:'bd7646'},
+ midnight:{roof:'c4d5ff',tile:'RoyalSlate',cloth:'076294',stone:'fff0db',trim:'fff5db',edge:'353253',metal:'edaa42'},
  garnet:{roof:'f4a49f',tile:'ClayTile',cloth:'99203b',stone:'e5c5a9',trim:'ffefdb',edge:'563b40',metal:'e4a34c'},
  frost:{roof:'669aaf',tile:'Slates',cloth:'414376',stone:'d7e5f8',trim:'a5b8c9',edge:'384065',metal:'66958b'}
 }
@@ -115,7 +115,7 @@ function kit(recipe,localGlass=()=>null){
      // A dark and a warm bay share the same tracery and opening.
      const warm=!real&&(grand||glazed==='warm'||glazed===true&&r>.5)
      const mode=localGlass()||(recipe.glazing&&recipe.glazing!=='auto'?recipe.glazing:warm?'amber':'clear')
-     const style=mitre&&localGlass('turretGlass')
+     const style=mitre?localGlass('turretGlass'):grand&&recipe.portal==='carved'?'auto':null
      const pattern=style==='auto'?(real||mode!=='amber'?'plain':recipe.palette==='garnet'?'ruby':'azure'):style
      const {leaded,paneFace}=require('./glass.cjs')
      if(pattern&&pattern!=='plain'&&['clear','amber'].includes(mode))leaded(g,glass,mode,pattern,ornate||r>.3)
@@ -476,7 +476,7 @@ function kit(recipe,localGlass=()=>null){
   drum(h+4.833,.168,.02,1.15,gold,iron)
  })
  const crown=(type,R,H,flag,bell=-1)=>shape(g=>{
-  const n=type==='dome'?16:8,rot=PI/n,D=R/cos(PI/8)
+  const n=8,rot=PI/n,D=R/cos(PI/8)
   const band=(z,w,t,col,mat=stone)=>g.drum(0,0,z,w,w,t,col,mat,8,PI/8)
   band(-.42,D+.38,.45,trim)
   band(-.118,D+.48,.17,gold,iron)
@@ -490,13 +490,8 @@ function kit(recipe,localGlass=()=>null){
    if(flag)g.pennant(0,0,0,1.98)
    return
   }
-  const dome=type==='dome'
-  const h=H
-  const cap=dome?1.36:.32
-  const count=9
-  const roof=t=>dome?
-   [cap+(D+.79-cap)*cos(PI/2*t),h*(.063*t+.937*sin(PI/2*t))]:
-   [cap+(D+1-cap)*(1-t)*(1-lift*.78*t),h*t]
+  const h=H,cap=.32,count=9
+  const roof=t=>[cap+(D+1-cap)*(1-t)*(1-lift*.78*t),h*t]
   const point=(j,i)=>{
    const [r,z]=roof(j/count),a=rot+i*TAU/n
    return [r*cos(a),r*sin(a),z]
@@ -512,16 +507,16 @@ function kit(recipe,localGlass=()=>null){
     // constant physical size as the spire narrows toward the finial.
     const u=roof(j/count)[0]*sin(PI/n)/tileW,v=roof((j+1)/count)[0]*sin(PI/n)/tileW
     const high=course+Math.hypot((u-v)/Math.tan(PI/n),(d[2]-a[2])/tileW)
-    g.face([a,b,c,d],dome?iron:C.tile,dome?(i%2?'448e87':'4d9b91'):C.roof,[[-u,course],[u,course],[v,high],[-v,high]])
+    g.face([a,b,c,d],C.tile,C.roof,[[-u,course],[u,course],[v,high],[-v,high]])
     course=high
-    g.bar(a,d,.097,.139,dome||i%2?gold:C.metal,iron)
+    g.bar(a,d,.097,.139,i%2?gold:C.metal,iron)
    }
   }
   for(const t of [.04,.41,.81]){
    const [r,z]=roof(t)
    g.drum(0,0,z-.107,r+.135,r+.107,.22,gold,iron,n,rot)
   }
-  if(!dome&&flag){
+  if(flag){
    for(let j=0;j<4;j++){
     if(j===bell)continue
     const a=j*PI/2+PI/8
@@ -531,10 +526,7 @@ function kit(recipe,localGlass=()=>null){
   {
    g.drum(0,0,h-.14,cap+.08,.46,.56,shade,iron)
    g.drum(0,0,h+.4,.48,.22,.71,gold,iron)
-   if(dome){
-    g.jewel(0,0,h+2.13,.93)
-    g.hoop([0,0,h+2.18],1.32,.079,[1,0,0],[0,0,1])
-   }else if(flag)g.pennant(0,0,h+.94,1.71)
+   if(flag)g.pennant(0,0,h+.94,1.71)
    else g.drum(0,0,h+.98,.181,.012,1.91,gold,iron)
   }
  })
@@ -679,9 +671,16 @@ function kit(recipe,localGlass=()=>null){
    const [x,,h]=p(j*4+1,r*.61)
    gothic.foil(g,x,y+.013,h,r*.206,trim)
   }
-  g.star(0,y-.1,z,r*.392)
+  if(recipe.portal==='carved'){
+   for(let j=0;j<8;j++){
+    const path=[p(j*4,r*.29),p(j*4,r*.81),p(j*4+2,r*.966),p(j*4+4,r*.81)]
+    gothic.moulding(g,path.map(([x,,h])=>[x,h]),y-.04,.091,.128,gold,false,iron)
+   }
+   g.hoop([0,y-.116,z],r*.32,r*.035,[1,0,0],[0,0,1],trim,stone,32)
+  }
+  g.star(0,y-.2,z,r*.31)
  }
- const facade=(width=24,h=16.6)=>shape(g=>{
+ const facade=(width=24,h=16.6,carved=false)=>shape(g=>{
   // Seat the rose above the entrance, keeping the arch human-scaled
   // and the surrounding stone in courses, even in a lower hall.
   const half=Math.min(5,(h-6.6)/2)
@@ -700,9 +699,12 @@ function kit(recipe,localGlass=()=>null){
    for(const x of w>=4?[5,width/2-.53]:[5]){
     g.box(s*x,.06,-.19,1.14,1.56,h+.56)
     g.box(s*x,-.41,-.18,1.54,1.66,2.03)
-    turret(g,s*x,0,h-2.29,1.11,8.94)
+    if(carved){
+     if(x===5)require('./fronts.cjs').pinnacle(g,{C,trim,gold},s*x,-.49,h+.63,.978,4.51)
+    }else turret(g,s*x,0,h-2.29,1.11,8.94)
    }
   }
+  if(carved)require('./fronts.cjs').westwork(g,{C,trim,gold},width,h)
   processionalPorch(g,width,h)
  })
  function processionalPorch(g,width,h){
@@ -847,7 +849,7 @@ function kit(recipe,localGlass=()=>null){
   }
   g.box(0,.054,H-.31,width,.86,.309)
  })
- const gateTop=(R=6,D=6)=>shape(g=>{
+ const gateTop=(R=6,D=6,flanked=false)=>shape(g=>{
   g.box(0,0,-.29,R*2+.81,D*2+.81,.34)
   if(recipe.fortified){
    for(const s of [-1,1])for(const k of [0,1]){
@@ -872,6 +874,7 @@ function kit(recipe,localGlass=()=>null){
   roof(g,2*R+.26,D*2-1.3,D*.85*(recipe.pitch||47)/47,.17,true)
   const foot=Math.max(-8.65,-recipe.storeyHeight*recipe.floors+.55)
   for(const s of [-1,1])for(const t of [-1,1]){
+   if(flanked&&t<0)continue
    const x=s*(R-.42),y=t*(D-.42)
    turret(g,x,y,foot,1.53,6.82-foot)
    g.pennant(x,y,7.27,.91)
@@ -945,10 +948,11 @@ function kit(recipe,localGlass=()=>null){
    g.banner(.92*s,0,4.78,.93,2.47)
   }
  })
- const causeway=L=>shape(g=>{
+ const causeway=(spans=4)=>shape(g=>{
+  const L=spans*11
   // One full-depth masonry arch between every pair of viaduct piers.
-  for(let j=0;j<4;j++){
-   const arch=i=>[-L*(j+.5)/4+L*.125*sin(i*PI/16),-8.4+6.6*cos(i*PI/16)]
+  for(let j=0;j<spans;j++){
+   const arch=i=>[-11*(j+.5)+5.5*sin(i*PI/16),-8.4+6.6*cos(i*PI/16)]
    const p=(i,e,z=0)=>{
     const [y,h]=arch(i)
     return [e,y,h+z]
@@ -963,17 +967,37 @@ function kit(recipe,localGlass=()=>null){
     }
    }
   }
-  for(let j=0;j<=4;j++)g.box(0,-L*j/4,-23.8,7.3,1.87,16.68,trim,rock)
+  for(let j=0;j<=spans;j++)g.box(0,-L*j/spans,-23.8,7.3,1.87,16.68,trim,rock)
   g.box(0,-L/2,-.81,8,L,.788,'f1e1d3','Flags')
   for(const s of [-1,1]){
    g.box(3.64*s,-L/2,-1.46,.67,L,2.36)
    g.box(3.64*s,-L/2,.86,.84,L,.19,'eed3ae')
-   for(let i=0;i<=4;i++){
-    const x=3.62*s,y=-i*L/4
+   for(let j=0;j<spans;j++){
+    const y=-11*(j+.5)
+    g.box(3.65*s,y,-.95,.87,11,.17,trim)
+    for(let k=-4;k<=4;k++){
+     const v=y+1.09*k
+     g.box(3.991*s,v,.034,.079,.734,.59,C.edge,stone)
+     g.drum(4.05*s,v,-.011,.11,.095,.763,trim,stone,8)
+     g.box(4.04*s,v,.667,.141,.836,.112,gold,iron)
+    }
+   }
+   for(let i=0;i<=spans;i++){
+    const x=3.62*s,y=-i*L/spans
     g.band(x,y,-24,1.213,25.43,C.stone,rock,8)
     g.band(x,y,1.42,1.26,.27)
     g.drum(x,y,1.68,.87,.5,.84,shade,iron,8)
-    lantern(g,x,y,2.51,.76)
+    lantern(g,x,y,2.51,.57)
+    for(const h of [-9,-5.3,-2.1])g.drum(x,y,h,1.29,1.45,.42,trim,stone,8)
+    if(!real&&i>0&&i<spans){
+     const cloth=[[0,-7.1],[-1.16,-5.54],[-1.16,.34],[1.16,.34],[1.16,-5.54]]
+     const points=cloth.map(([u,h])=>[s*4.89,y+u,h])
+     g.face(s>0?points.slice().reverse():points,paint,C.cloth)
+     for(let k=0;k<5;k++)g.bar(points[k],points[(k+1)%5],.114,.114,gold,iron)
+     g.bar([s*4.92,y,-4.57],[s*4.92,y,-.46],.1,.154,gold,iron)
+     for(const d of [-1,1])for(const h of [-1.36,-3.64])
+      g.bar([s*4.92,y,h],[s*4.92,y+d*.81,-2.5],.14,.131,gold,iron)
+    }
    }
   }
  })

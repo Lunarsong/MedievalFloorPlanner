@@ -2,7 +2,7 @@
 // triangle index, export name, instance number or a position after bending.
 const knobs={
  gableWonk:['Gable wonkiness',0,100,'%'],
- roofLift:['Ridge lift',0,100,'%'],trimWidth:['Cap width',18,42],trimBow:['Cap camber',-5,8],trimTwist:['Cap twist',-18,18,'°'],dormerRise:['Dormer rise',35,100,'%'],postWidth:['Post width',18,28],studWidth:['Stud width',8,21],girderWidth:['Girder width',16,36],joistWidth:['Joist width',7,18],
+ roofLift:['Ridge lift',0,100,'%'],ridgeWidth:['Ridge width',18,180],trimWidth:['Cap width',18,42],trimBow:['Cap camber',-5,8],trimTwist:['Cap twist',-18,18,'°'],dormerRise:['Dormer rise',35,100,'%'],postWidth:['Post width',18,28],studWidth:['Stud width',8,21],girderWidth:['Girder width',16,36],joistWidth:['Joist width',7,18],
  postBend:['Vertical bow',-8,8],braceBend:['Brace curve',-24,24],beamBend:['Beam camber',-8,8],
  timberVariation:['Hand shaping',0,100,'%'],sillDepth:['Inside sill',10,32],shade:['Lightness',40,145,'%']
 }
@@ -38,8 +38,9 @@ function fields(part){
   Stonework:['masonry'],TurretRoom:['glazing','postWidth','studWidth','girderWidth','postBend','braceBend','beamBend','timberVariation'],
   Window:['windowShape','masonry','shutters','glazing','dressing','beamBend'],Oriel:['sillDepth','glazing','dressing','cover','trim','hipTrim','edgeTrim','bands','trimWidth'],
   Girder:['girderWidth','beamBend','timberVariation'],Joist:['joistWidth','beamBend','timberVariation'],
-  Flashing:['carving','trim','hipTrim','valleyTrim','bands','trimWidth','trimBow','trimTwist'],Verge:['gableWonk','braceBend','postBend','beamBend','timberVariation','postWidth','studWidth','girderWidth','trim','edgeTrim','trimWidth','cover'],Canopy:['cover'],Dormer:['cover','carving','trim','valleyTrim','edgeTrim','bands','dormerRise','trimWidth','trimBow','trimTwist'],TurretSpire:['cover','trim'],Sash:['glazing']
+  Ridge:['trim','ridgeWidth'],Flashing:['ridgeWidth','carving','trim','hipTrim','valleyTrim','bands','trimWidth','trimBow','trimTwist'],Verge:['gableWonk','braceBend','postBend','beamBend','timberVariation','postWidth','studWidth','girderWidth','trim','edgeTrim','trimWidth','cover'],Canopy:['cover'],Dormer:['cover','carving','trim','valleyTrim','edgeTrim','bands','dormerRise','trimWidth','trimBow','trimTwist'],TurretSpire:['cover','trim'],Sash:['glazing']
  }
+ if(part==='Ridge')return shape.Ridge
  return [...shape[part]||[],'palette','shade']
 }
 function validate(r){
@@ -50,6 +51,7 @@ function validate(r){
   }else if(Object.hasOwn(choices,k)&&typeof v==='string'&&Object.hasOwn(choices[k],v))return
   throw Error('Invalid setting for '+k+'.')
  }
+ if(Object.hasOwn(r,'ridgeWidth'))check('ridgeWidth',r.ridgeWidth)
  for(const k of Object.keys(defaults))check(k,r[k])
  const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)
  if(!obj(r.overrides))throw Error('Use an object keyed by component ID for overrides.')

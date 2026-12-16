@@ -75,7 +75,6 @@
   "towerWindows": "great",
   "buttresses": "plain",
   "turretLevels": "single",
-  "turretRooms": {},
   "turretGlass": "auto",
   "cluster": "none",
   "apex": "centre",
@@ -86,6 +85,7 @@
   "stone": "midnight",
   "type": "dome",
   "rooms": {},
+  "turretRooms": {},
   "fortified": false,
   "facing": [
     1,

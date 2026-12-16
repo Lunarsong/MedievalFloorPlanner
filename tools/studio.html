@@ -225,7 +225,13 @@ header .home{white-space:nowrap}
 <button data-palette="copper"><i style="--tile:#43837d;--plaster:#e3f8f2;--oak:#6a4433;--metal:#dda25e"></i>Sea glass</button>
 </div>
 <div class="row"><label for="cover">Roof finish</label><select id="cover"></select></div>
+<fieldset><h3>Ridges</h3>
+<label for="ridgeTarget">Apply to</label><select id="ridgeTarget" style="width:100%"></select>
+<svg id="ridgeMap" style="display:block;width:100%;height:118px;background:#e7e9df;border-radius:6px;margin:8px 0" role="img" aria-label="Roof plan. Select a ridge by clicking its line. North is up."></svg>
 <div class="row"><label for="trim">Main ridge</label><select id="trim"></select></div>
+<div id="ridgeControl"></div>
+<div class="row"><small id="ridgeInfo"></small><button id="resetRidge">Inherit</button></div>
+</fieldset>
 <div class="row"><label for="hipTrim">Diagonal hips</label><select id="hipTrim"></select></div>
 <div class="row"><label for="valleyTrim">Valley gutters</label><select id="valleyTrim"></select></div>
 <div class="row"><label for="edgeTrim">Eaves &amp; gables</label><select id="edgeTrim"></select></div>

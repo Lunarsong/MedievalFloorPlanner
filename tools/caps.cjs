@@ -80,7 +80,7 @@ function run(g,path,n,type,opts,drape=()=>0,caps=[true,true],bed=true,free=[fals
   }
   return [p,i-1,u]
  }
- const scalar=trimWidth*.01
+ const scalar=trimWidth*.01,seat=.033+Math.max(0,scalar-.42)*.29
  const placed=(p,u,v)=>[p[0]+n[0]*u,p[1]+n[1]*u,p[2]+v]
  // A saddle is a folded shell that seats on both real slopes. Keep the
  // recipe key 'capped' for older houses. There is no central support mesh.
@@ -144,7 +144,7 @@ function run(g,path,n,type,opts,drape=()=>0,caps=[true,true],bed=true,free=[fals
    const theta=trimTwist*Math.PI/180*Math.sin(t*2*Math.PI)*(ditch?.53:1)
    const lateral=x*Math.cos(theta)-y*Math.sin(theta),high=x*Math.sin(theta)+y*Math.cos(theta)
    const offset=sign*scalar*.396
-   const z=ditch?drape(u,sign,offset,i)+.032+h*.57:wood?.033:h*.52
+   const z=ditch?drape(u,sign,offset,i)+.032+h*.57:wood?seat:h*.52
    return placed(p,lateral+offset,high+z+trimBow*.01*pulse*(ditch?.15:.43))
   }
   const ring=(t,extra=0)=>{
@@ -165,7 +165,7 @@ function run(g,path,n,type,opts,drape=()=>0,caps=[true,true],bed=true,free=[fals
     const lift=carved?scalar*.43*v*v:0
     const [o]=at(t)
     return section(width*scale+pad,h*1.135*scale+pad).map(([a,b])=>
-     placed([o[0]+dx*v*length,o[1]+dy*v*length,o[2]+lift+.033],a,b))
+     placed([o[0]+dx*v*length,o[1]+dy*v*length,o[2]+lift+seat],a,b))
    }
    if(free[t]){
     const extra=(carved?[.18,.37,.56,.74,.9,1]:[.5,.84,1]).map(v=>endRing(v))
@@ -173,7 +173,7 @@ function run(g,path,n,type,opts,drape=()=>0,caps=[true,true],bed=true,free=[fals
     else sections.unshift(...extra.reverse())
     if(carved){
      const p=at(t)[0]
-     require('./fantasy.cjs').compass(g,[p[0]+dx*length,p[1]+dy*length,p[2]+.033+scalar*.43],dx,dy,h*6.6)
+     require('./fantasy.cjs').compass(g,[p[0]+dx*length,p[1]+dy*length,p[2]+seat+scalar*.43],dx,dy,h*6.6)
      if(opts.bands==='bound'){
       const strap=[.38,.41,.51,.54].map(v=>endRing(v,.013))
       sweep(g,t?strap:strap.reverse(),accent,'Metal')
@@ -209,7 +209,7 @@ function folds(g,joints,all,xy,pos,depth,opts,abuts){
  const parallel=(f,k)=>f.type===k.type&&Math.abs(f.n[0]*k.n[0]+f.n[1]*k.n[1])>.99999
  for(const f of all){
   if(seen.has(f))continue
-  const path=[f.a,f.b]
+  const chain=[f],path=[f.a,f.b]
   seen.add(f)
   for(const reverse of [false,true]){
    if(reverse)path.reverse()
@@ -219,7 +219,7 @@ function folds(g,joints,all,xy,pos,depth,opts,abuts){
     const k=items.find(t=>!seen.has(t)&&parallel(t,f))
     if(!k)break
     path.push(xy(k.a)===key?k.b:k.a)
-    seen.add(k)
+    seen.add(k);chain.push(k)
    }
   }
   path.reverse()
@@ -236,7 +236,17 @@ function folds(g,joints,all,xy,pos,depth,opts,abuts){
   }
   const drape=(t,s,d,i)=>d*((1-t)*slope(i,s)+t*slope(i+1,s))
   const free=[path[0],path.at(-1)].map(p=>f.type==='ridge'&&joints.get(xy(p)).items.length===1&&!abuts.has(xy(p)))
-  run(g,path.map(p=>pos(p,depth)),n,f.type,opts,drape,undefined,true,free)
+  // One override per uninterrupted ridge, including through T junctions.
+  // Keys use plan coordinates so pitch, camber and palette edits are stable.
+  let config=opts
+  if(f.type==='ridge'){
+   const ends=[path[0],path.at(-1)].map(p=>p.slice(0,2).join('/')).sort()
+   const id='Ridge/'+opts.roofKey+'/'+ends.join('/')
+   const local=opts.overrides?.[id]
+   config={...opts,...local,trimWidth:local?.ridgeWidth??opts.ridgeWidth??opts.trimWidth}
+   for(const fold of chain)fold.ridgeId=id
+  }
+  run(g,path.map(p=>pos(p,depth)),n,f.type,config,drape,undefined,true,free)
  }
 }
 // Shape the tile nosing separately from its continuous timber fascia.
