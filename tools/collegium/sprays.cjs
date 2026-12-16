@@ -74,13 +74,18 @@ const art={
   }
   await S.write('Leaf')
  },
- // Panicles in full flower, all but white: the tint of what wears them brings the colour.
+ // Heads of flowers, all but white: the tint of what wears them brings the colour. Each spray is a few round heads; a
+ // flower stands out from the ones under it, and between the heads one sees through.
  async Blossom(d){
-  const s=await load(d,'periwinkle'),S=new Sheet(),wood=rgb('8a7a5c'),pale=c=>{const g=lum(c),y=clamp((c[1]-c[2])*2.4);const q=clamp(.80+g*.5),d=1-q;return [clamp(q+d*.7),q*(1-.04*y),clamp(q+d*.2)*(1-.35*y)]}
+  const s=await load(d,'periwinkle'),S=new Sheet(),wood=rgb('8a7a5c')
+  const pale=k=>c=>{const g=lum(c),eye=clamp((c[1]-c[2])*2.4),q=clamp(.50+g*.95)*k,d=1-q;return [clamp(q+d*.42),clamp(q-.10*d),clamp(q+d*.16)*(1-.30*eye)]}
   for(const [i,t] of tiles.entries()){
-   const go=random(907+i*29),X=t[0]*T+T/2,Y=t[1]*T+T-8,tip=[X+(go()-.5)*120,Y-800];S.stem([X,Y],tip,6,2,wood);const list=[]
-   for(let k=0;k<74;k++){const u=.16+.8*Math.sqrt(go()),r=(330*Math.sin(PI*min(1,(1-u)*.8+.16))),a=go()*TAU,q=Math.sqrt(go());list.push([X+(tip[0]-X)*u+cos(a)*r*q,Y+(tip[1]-Y)*u+sin(a)*r*q*.6,u])}
-   list.forEach(([x,y,u],k)=>{const z=92+62*go(),a=go()*TAU,f=s.flowers[floor(go()*2)],w=.62+.38*go();S.lay(t,s,f,[x-cos(a)*z/2,y+sin(a)*z/2],a,z,{wide:w,shade:.86+.16*k/list.length,paint:pale,shadow:.13,tilt:[(go()-.5)*.6,(go()-.5)*.6]})})
+   const go=random(907+i*29),X=t[0]*T+T/2,Y=t[1]*T+T-8,heads=[]
+   for(let k=0;k<7;k++){const a=TAU*k/6+go()*.5,q=k?1:0;heads.push([X+cos(a)*285*q+(go()-.5)*50,Y-520-sin(a)*300*q+(go()-.5)*50,165+45*go()])}
+   for(const [x,y] of heads)S.stem([X,Y],[x,y],5,2,wood)
+   heads.sort(()=>go()-.5);for(const [x,y,r] of heads){const n=30
+    for(let k=0;k<n;k++){const u=1-k/(n-1),a=k*2.399963+go()*.4,q=Math.sqrt(u)*r,z=96+40*go(),b=go()*TAU,px=x+cos(a)*q,py=y+sin(a)*q*.94,up=-sin(a)*Math.sqrt(u)
+     S.lay(t,s,s.flowers[floor(go()*2)],[px-cos(b)*z/2,py+sin(b)*z/2],b,z,{wide:.66+.34*go()*(1-u*.4),shade:1,paint:pale(.74+.22*(1-u)+.10*up+.06*(go()-.5)),shadow:.42,tilt:[cos(a)*Math.sqrt(u)*.75,-sin(a)*Math.sqrt(u)*.75]})}}
   }
   await S.write('Blossom')
  },

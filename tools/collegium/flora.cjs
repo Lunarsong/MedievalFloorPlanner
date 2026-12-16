@@ -30,8 +30,21 @@ function clump(b,x,y,z,r,n,seed,o={}){
   const l=(mat==='Blossom'?.84:.70)+(mat==='Blossom'?.16:.30)*((h+1)/2)+.14*(go()-.5),w=.10*h+.06*(go()-.5);spray(b,mat,first+floor(go()*tiles),at,dir,abs(dot(face,dir))>.93?[dir[1],-dir[0],.3]:face,s,s*(.95+.1*go()),N,tone(tint,l*dark,w),tone(tint,l,w),droop)
  }
 }
+// A puff of flowers about c, `r` its radii: small cards that lie on it like scales, their faces outward, so that it is round
+// from wherever one looks. `low` is how far down it goes (-1 is all round).
+function puff(b,c,r,n,seed,o={}){
+ const {tint='ffffff',size=.4,low=-.75,crown}=o,[a,e,h]=r,go=random(seed*977+13)
+ for(let i=0;i<n;i++){
+  const z=lerp(1,low,(i+.5)/n),t=i*2.399963+go()*.6,q=sqrt(max(0,1-z*z)),k=.80+.24*go(),d=[q*cos(t),q*sin(t),z],n0=unit([d[0]/a,d[1]/e,d[2]/h]),s=size*(.78+.44*go())
+  const n1=unit(add(n0,[(go()-.5)*.95,(go()-.5)*.95,(go()-.5)*.95])),w=unit([(go()-.5),(go()-.5),.9]),way=unit(sub(w,mul(n1,dot(w,n1)))),at=sub([c[0]+d[0]*a*k,c[1]+d[1]*e*k,c[2]+d[2]*h*k],mul(way,s*.5))
+  const N=p=>{const v=unit([(p[0]-c[0])/a,(p[1]-c[1])/e,(p[2]-c[2])/h+.25]);return crown?unit(add(mul(v,.7),mul(unit(sub(p,crown)),.45))):v}
+  const l=.80+.20*z*.9+.12*(go()-.5),pale=go()<.28?.10:0,col=colour(tint).map((v,j)=>min(1,v*l*(j===1?.94+.12*l:1)+pale))
+  const P=(i,u)=>add(add(at,mul(way,s*u)),mul(unit(cross(way,n1)),i*s)),Q=[P(-.5,0),P(.5,0),P(.5,1),P(-.5,1)],tile=floor(go()*4),O={uv:[[0,0],[1,0],[1,1],[0,1]].map(([i,j])=>tileUV(tile,i,j)),normals:Q.map(N)}
+  b.face(Q,'Blossom',col,O);b.face(Q.slice().reverse(),'Blossom',col,{uv:O.uv.slice().reverse(),normals:O.normals.slice().reverse()})
+ }
+}
 // A broad tree. `kind` is leaf, olive, pink, lilac, white or rowan (red with berries).
-const looks={leaf:['Leaf',['f4ffd0','e6f2b8','ffffd8']],olive:['Leaf',['d8e0c0','c8d6b4','e2e6c8']],pink:['Blossom',['ffa6cf','ff97c6','ffb9d8']],lilac:['Blossom',['bf95ff','ad86f8','d0a8ff']],white:['Blossom',['ffc2cf','ffb0c6','ffd0c4']],rowan:['Leaf',['ffe08a','ffc27a','f2e890']]}
+const looks={leaf:['Leaf',['f4ffd0','e6f2b8','ffffd8']],olive:['Leaf',['d8e0c0','c8d6b4','e2e6c8']],pink:['Blossom',['ffb4d4','ffa8cc','ffc6dc']],lilac:['Blossom',['cdb0ff','bd9ffa','dcbeff']],white:['Blossom',['ffc2cf','ffb0c6','ffd0c4']],rowan:['Leaf',['ffe08a','ffc27a','f2e890']]}
 function tree(b,seed=1,o={}){
  const {h=7,kind='leaf',wide=1}=o,go=random(seed*7919),[mat,tints]=looks[kind],bloom=mat==='Blossom',wood=bloom?'b79a86':'d6bd9a'
  const lean=[(go()-.5)*.10*h,(go()-.5)*.10*h],fork=[lean[0],lean[1],h*(.30+.05*go())],R=h*.034,mid=[0,0,h*.62],big=[h*.44*wide,h*.44*wide,h*.31]
@@ -47,7 +60,10 @@ function tree(b,seed=1,o={}){
   for(const p of list){const way=curve(knee,[p[0],p[1],p[2]-h*.03],[(go()-.5)*h*.05,(go()-.5)*h*.05,h*.01],3);tube(b,way,[r*.58,r*.42,r*.3,r*.16],6,wood)
    for(let i=0;i<4;i++){const a=go()*TAU,l=h*.10,s=way[2];tube(b,[s,[s[0]+cos(a)*l,s[1]+sin(a)*l,s[2]+h*(.03+.05*go())]],[r*.2,r*.07],4,wood)}}
  }
- const t=tints[seed%3];pads.forEach((p,i)=>{const k=.80+.30*(p[2]-mid[2]+big[2])/(2*big[2]),s=h*(.155+.03*go()),c=colour(t).map((v,j)=>min(1,v*k*(1+(go()-.5)*.10)));clump(b,p[0],p[1],p[2],[s,s,s*.74],o.n||30,seed*31+i,{mat,tint:c,size:s*1.18,up:.5,least:-.5,crown:[fork[0]*.7,fork[1]*.7,mid[2]-h*.12]})
+ const t=tints[seed%3];pads.forEach((p,i)=>{const k=.80+.30*(p[2]-mid[2]+big[2])/(2*big[2]),s=h*(.155+.03*go()),c=colour(t).map((v,j)=>min(1,v*k*(1+(go()-.5)*.10)));const C=[fork[0]*.7,fork[1]*.7,mid[2]-h*.12];if(bloom){const e=.80+.42*go();puff(b,p,[s*1.08*e,s*1.08*e,s*.80*e],round(70*e),seed*31+i,{tint:c,size:s*.66,crown:C})
+   // Sprigs that stand out of the mass, so that the crown has no hard edge.
+   for(let q=0;q<4;q++){const a=go()*TAU,u=-.25+1.1*go(),k=sqrt(max(0,1-u*u)),d=[cos(a)*k,sin(a)*k,u],w=s*(.30+.14*go());puff(b,[p[0]+d[0]*s*1.22*e,p[1]+d[1]*s*1.22*e,p[2]+d[2]*s*.95*e],[w,w,w*.8],9,seed*67+i*7+q,{tint:c,size:w*1.25,low:-.6,crown:C})}
+   return}clump(b,p[0],p[1],p[2],[s,s,s*.74],o.n||30,seed*31+i,{mat,tint:c,size:s*1.18,up:.5,least:-.5,crown:C})
   if(kind==='rowan')for(let q=0;q<5;q++){const a=go()*TAU,e=.1+.7*go(),B=[p[0]+cos(a)*s*.95,p[1]+sin(a)*s*.95,p[2]+s*(e*.5-.22)];for(let j=0;j<7;j++)b.ball(B[0]+(go()-.5)*.17,B[1]+(go()-.5)*.17,B[2]-go()*.13,.036+.014*go(),'Berry',['e2401f','f05a28','cf2c1c'][j%3],5,3)}
  })
 }
@@ -69,7 +85,7 @@ const shrub=(b,x,y,z,r,seed,o={})=>clump(b,x,y,z+r*.34,[r,r,r*.9],o.n||26,seed,{
 // A bush that is all in flower.
 function blooms(b,x,y,z,r,seed,tint='b88cf0'){
  clump(b,x,y,z+r*.30,[r,r,r*.8],16,seed,{size:r*.9,up:.7,least:-.25,tint:'e2efb4'})
- clump(b,x,y,z+r*.40,[r*1.05,r*1.05,r*.95],17,seed+5,{mat:'Blossom',tint,size:r*.80,up:.6,least:-.05,dark:.85})
+ {const go=random(seed*53+5),n=11;for(let i=0;i<n;i++){const e=lerp(.95,.12,(i+.5)/n),a=i*2.399963+go(),q=sqrt(1-e*e),s=r*(.32+.12*go());puff(b,[x+cos(a)*q*r*.86,y+sin(a)*q*r*.86,z+r*.42+e*r*.78],[s,s,s*.82],16,seed*7+i,{tint,size:s*1.05,low:-.4})}}
 }
 // A fern: a crown of fans.
 function fern(b,x,y,z,r,seed){const go=random(seed*443+1);for(let i=0;i<5;i++){const a=TAU*i/5+go()*.6,d=[cos(a),sin(a)],c=.8+.3*go();spray(b,'Frond',1,[x,y,z-.03],unit([d[0]*.55,d[1]*.55,1]),[-d[0],-d[1],.55],r*(.9+.3*go()),r*1.1,()=>unit([d[0]*.5,d[1]*.5,1]),tone('f2ffc8',c*.6),tone('fbffd6',c),.28)}}
