@@ -119,6 +119,10 @@ for(const [id,file,eye,look,lens,range] of [
  ['Keep front','Keep',[18,-44,12.5],[14,-24,15],24,27],
  ['Keep corbels','Keep',[29,-32,26],[24,-23,29],25,15],
  ['Gate lantern','Gate',[29.466,-36.73,1.675],[29.466,-33.18,3.1],29,7],
+ ['Crowned sun','Emberhall',[18.514,-40.085,9.42],[20,-34,9.36],24,12],
+ ['Crown opening','Emberhall',[33,-42,13.26],[29.5,-35,13.9],25,14],
+ ['Shaft capital','Emberhall',[17.655,-36.245,3.116],[17.547,-34.192,3.692],23,6],
+ ['Pendent lantern','Emberhall',[18.22,-25.431,5.552],[20,-28.984,6.119],25,8],
  ['Wheel and chain','Emberhall',[20,-32.55,4.195],[20,-29,5.62],29,7]
 ]){
  total+=inspect(compile(require('../examples/buildings/'+file+'.json')),id,[eye,look,lens],range)

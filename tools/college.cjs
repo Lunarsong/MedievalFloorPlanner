@@ -911,7 +911,7 @@ function kit(recipe,localGlass=()=>null){
    }
   }
  })
- const chandelier=(H,high)=>shape(g=>{
+ const chandelier=(H,high,crowned=false)=>shape(g=>{
   const z=high?8.04:Math.min(8.12,H*.52),hub=Math.min(z+2.846,H-1)
   // A wheel of metal with a raised bead on each edge. Suspend both
   // the wheel and its pendant from the same hub under the tie beam.
@@ -933,7 +933,22 @@ function kit(recipe,localGlass=()=>null){
   g.drum(0,0,hub-.315,.136,.268,.286,gold,iron,8)
   g.band(0,0,H-.79,.186,.22,gold,iron,8)
   g.drum(0,0,z-.018,.16,.077,.198,gold,iron,8)
-  g.jewel(0,0,z-(high?.205:.484),high?.31:.596)
+  if(crowned){
+   // Repeat the gate lantern under the wheel. Seat its finial inside
+   // the hub, leaving the low-profile version clear of a raised dais.
+   const r=high?.195:.417,b=z-2.522*r
+   lantern(g,0,0,b,r)
+   g.drum(0,0,b-.309*r,.218*r,.708*r,.32*r,gold,iron,8)
+   g.drum(0,0,b-.504*r,.037*r,.248*r,.201*r,shade,iron,8)
+   for(let j=0;j<12;j++){
+    const a=PI*(j+.5)/6,c=cos(a),s=sin(a)
+    const map=(u,v,h)=>[c*(1.86+v)-s*u,s*(1.86+v)+c*u,z+h]
+    const drop=v=>[[0,high?-.319:-.535],[.193,-.25],[.191,-.159],[-.191,-.159],[-.193,-.25]].map(([u,h])=>map(u,v,h))
+    g.loft(drop(-.059),drop(.037),iron,shade)
+    const edge=drop(.038),tip=map(0,.132,-.243)
+    for(let i=0;i<5;i++)g.face([edge[i],edge[(i+1)%5],tip],iron,i%2?gold:'ffc977')
+   }
+  }else g.jewel(0,0,z-(high?.205:.484),high?.31:.596)
  })
  const dais=()=>shape(g=>{
   g.band(0,0,0,2.73,.25)

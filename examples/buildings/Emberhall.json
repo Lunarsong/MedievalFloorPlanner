@@ -24,7 +24,7 @@
     "....................",
     "...................."
   ],
-  "storeyHeight": 10.8,
+  "storeyHeight": 12.4,
   "floors": 1,
   "pitch": 42,
   "curve": 45,
@@ -94,14 +94,14 @@
   "girderWidth": 24,
   "towerShape": "auto",
   "towerWindows": "auto",
-  "buttresses": "auto",
+  "buttresses": "stepped",
   "turretLevels": "single",
   "turretGlass": "auto",
   "cluster": "none",
   "apex": "centre",
   "gallery": "none",
-  "portal": "plain",
-  "vault": "none",
+  "portal": "carved",
+  "vault": "rib",
   "stairTurret": "inside",
   "stone": "garnet",
   "type": "hall",
@@ -123,5 +123,6 @@
     "2-1"
   ],
   "hallUse": "dining",
+  "hallFront": "sunburst",
   "ridgeWidth": 66
 }

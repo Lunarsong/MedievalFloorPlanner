@@ -65,7 +65,7 @@ assert(underRib>9&&underRib<10.4&&shoulder('none')>11.5)
 const seed=toPlan({type:'hall',palette:'ivory',portal:'carved',vault:'rib'})
 assert.deepEqual(compile(seed).plan,compile({...seed,hallFront:'classic'}).plan)
 for(const bad of ['invalid',null])assert.throws(()=>compile({...seed,hallFront:bad}),/hall front/)
-for(const hallFront of ['radiant','collegiate']){
+for(const hallFront of ['radiant','collegiate','sunburst']){
  const resize=(n,storeyHeight=11.5)=>compile({...seed,hallFront,storeyHeight,rows:Array(16).fill('#'.repeat(n)),gables:[[4,15,'S'],[4,0,'N']]})
  const d=resize(9)
  assert(fronts(d)[0][1].includes(hallFront))
@@ -73,6 +73,28 @@ for(const hallFront of ['radiant','collegiate']){
  assert(!fronts(resize(8))[0][1].includes(hallFront))
  assert(!fronts(resize(9,11)).some(([,k])=>k.includes(hallFront)))
 }
+// A path leaves the doorway clear for a shallow carved surround. The
+// arcaded passage on the far side supplies its own entrance vault.
+const ember=require('../examples/buildings/Emberhall.json')
+const sun=compile(ember)
+checkMesh(sun)
+assert.equal(fronts(sun).filter(([,k])=>k.includes('sunburst')&&k.includes('linked')).length,2)
+const arches=d=>d.plan.filter(([,k])=>k==='Archivolt@sunburst').map(p=>p[5])
+assert.deepEqual(arches(sun),[0])
+assert.deepEqual(arches(compile({...ember,abutments:['0-1','2-1']})),[])
+const aisle=walk(sun)
+for(let y=4;y<36;y+=.125)assert(aisle.valid(20,y,0),'Emberhall aisle at '+y)
+const crown=face(sun,true)
+const peak=s=>crown.verts.reduce((h,[x,,z])=>x*s>7?Math.max(h,z):h,0)
+assert(peak(1)>peak(-1)+2&&peak(-1)>ember.storeyHeight+4)
+assert(crown.materials.includes('JewelGlass'))
+for(const glazing of ['open','clear']){
+ const m=face(compile({...ember,glazing,storeyHeight:16.6,vault:'none'}),true)
+ assert(!m.materials.includes('JewelGlass'))
+ assert.equal(m.materials.some(k=>k.includes('Glass')),glazing==='clear')
+}
+const lit=d=>d.plan.some(([,k])=>k.startsWith('Chandelier@')&&k.endsWith('@sunburst'))
+assert(lit(sun)&&!lit(compile({...ember,gables:[]})))
 // Painting the same entrance on another face rotates both the ornament
 // and the stonework used by the exterior walk.
 for(const [front,x,y] of [['N',5,0],['S',5,11],['W',0,6],['E',11,6]]){

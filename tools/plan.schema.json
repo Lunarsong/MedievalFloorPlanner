@@ -30,7 +30,7 @@
     "towerWindows": {"enum":["auto","slit","lancet","great","stacked"]},
     "crownStyle": {"description":"Finish for an observatory or copper dome.","enum":["classic","gothic","astral"],"default":"classic"},
     "gateFront": {"description":"Carved gatehouse approach and flanking towers.","enum":["classic","lantern"],"default":"classic"},
-    "hallFront": {"description":"Carved entrance and aisle order for a great hall.","enum":["classic","radiant","collegiate"],"default":"classic"},
+    "hallFront": {"description":"Carved entrance and aisle order for a great hall.","enum":["classic","radiant","collegiate","sunburst"],"default":"classic"},
     "hallUse": {"enum":["classic","dining","assembly","open"],"default":"classic"},
     "buttresses": {"enum":["auto","plain","stepped","pinnacle"]},
     "stairTurret": {"enum":["inside","S","E","N","W"]},

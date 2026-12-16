@@ -17,6 +17,30 @@ function shaft(g,x,y,base,h,r,K){
  }
  for(const z of [.342,h-.38])g.band(x,y,base+z,1.26*r,.055,gold,metal,10)
 }
+// Bundled doorway shafts carry one long, scallop-ended capital.
+// Wrapping the ends in one course keeps neighbouring abaci from
+// laying two top faces over the same stones at the spring line.
+function bundle(g,K,s,r,spring,t,n){
+ const a=[s*(r+.121),-.226],b=[a[0]+s*(n-1)*t*1.25,a[1]-(n-1)*.158]
+ const angle=Math.atan2(b[1]-a[1],b[0]-a[0]),radius=.83*t
+ const section=(h,k)=>[b,a].flatMap(([x,y],j)=>line(4,(_,i)=>{
+  const u=angle+PI*(j-.5+i/4)
+  return [x+radius*k*cos(u),y+radius*k*sin(u),spring+h]
+ }))
+ for(const [h,k,z,l,c,m] of [
+  [-.392,1.087,-.355,1.26,K.gold,metal],
+  [-.355,1.26,-.312,1.26,K.gold,metal],
+  [-.312,1.19,-.154,1.74,pale,stone],
+  [-.154,1.74,0,1.74,pale,stone]
+ ])g.loft(section(h,k),section(z,l),m,c,false)
+ g.face(section(-.392,1.087).reverse(),metal,K.gold)
+ g.face(section(0,1.74),stone,pale)
+ for(let j=0;j<n;j++){
+  const x=a[0]+s*j*t*1.25,y=a[1]-j*.158
+  g.drum(x,y,.364,radius,radius*.903,spring-.75,K.trim,stone,10)
+  g.box(x,y+.12,.046,t*1.231,.33,spring-.283,K.trim)
+ }
+}
 // Set back each arch by one order. Shafts are centred beneath the ribs.
 function portal(g,K,r,top,rise,margin){
  const {trim,gold,C}=K,head=pointed(0,top-rise,r,rise,20)
@@ -26,14 +50,10 @@ function portal(g,K,r,top,rise,margin){
   const d=.121+j*t*1.25,y=-.226-j*.158
   moulding(g,line(20,(_,i)=>head(i,d)),y+.069,t*1.32,.24,j===1?dark:trim)
   moulding(g,line(20,(_,i)=>head(i,d-.01)),y-.166,t*.47,.047,j===1?gold:pale,false,j===1?metal:stone)
-  for(const s of [-1,1]){
-   const x=s*(r+d)
-   shaft(g,x,y,0,spring,t*.83,K)
-   g.box(x,y+.12,.012,t*1.37,.33,spring,trim)
-  }
  }
  const b=r+.121+(n-1)*t*1.25,y=-.226-(n-1)*.158
  for(const s of [-1,1]){
+  bundle(g,K,s,r,spring,t,n)
   g.box(s*(r+b)*.5,y*.48,-.12,b-r+.34,-y+.55,.492,trim)
   if(!wide)continue
   const x=s*(b+.17)

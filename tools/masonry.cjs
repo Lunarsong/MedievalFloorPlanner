@@ -428,6 +428,7 @@ function fitRuns(spec,out,at,grouped){
  const {storeyHeight:H,type}=r
  const approach=lanternGate(spec)
  const hall=type==='hall',grand=hall&&H>=11.5
+ let crowned=false
  const order=grand&&r.portal==='carved'&&r.hallFront!=='classic'?r.hallFront:null
  const room=hall&&H>=10&&r.floors===1?banquetRoom(spec):null
  const limits=room&&bounds(spec.cells)
@@ -502,6 +503,13 @@ function fitRuns(spec,out,at,grouped){
     const flanks=front&&vaulted?require('./hall-front.cjs').shoulders(size,H,atDoor,rot,vaulted):null
     const key='Rose@'+[size,H,carved]+(front?','+[front,...corners,...(flanks||[])]+(port?',linked':''):'')
     put(f,key,...atDoor,z,rot,()=>K.facade(size,H,carved,front,!!port,corners,flanks),course(atDoor))
+    // Paved links leave room for a shallow portal. A roofed link
+    // needs the full width for the arcade meeting the entrance.
+    if(front==='sunburst'){
+     crowned=true
+     if(port&&!r.abutments.includes(rot/90+'-'+(f+1)))
+      put(f,'Archivolt@sunburst',...atDoor,z,rot,()=>K.shape(g=>gothic.portal(g,K,2.34,5.42,2.41,1)))
+    }
     if(front&&center===middle)all.get(e.a.join()).hallFront=front
     all.get(e.a.join()).rose=true
     if(u<run.length)decorate(run.slice(u))
@@ -620,7 +628,8 @@ function fitRuns(spec,out,at,grouped){
     // The floor-mounted armillary reaches past head height. Hang a
     // shallow wheel above it instead of passing a pendant through it.
     const high=daisY!==undefined&&Math.abs(station-daisY)<4.72
-    put('Roof','Chandelier@'+H+(high?'@high':''),x,station,0,0,()=>K.chandelier(H,high))
+    const lamp=crowned?'@sunburst':''
+    put('Roof','Chandelier@'+H+(high?'@high':'')+lamp,x,station,0,0,()=>K.chandelier(H,high,crowned))
    }
    if(vaulted)return
    const row=levelsAt(station)

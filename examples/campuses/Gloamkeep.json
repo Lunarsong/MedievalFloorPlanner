@@ -289,7 +289,7 @@
         "type": "hall",
         "stone": "garnet",
         "floors": 1,
-        "storeyHeight": 10.8,
+        "storeyHeight": 12.4,
         "rooms": {},
         "turretRooms": {},
         "fortified": true,
@@ -302,14 +302,14 @@
         "abutments": [],
         "towerShape": "auto",
         "towerWindows": "auto",
-        "buttresses": "auto",
+        "buttresses": "stepped",
         "turretLevels": "single",
         "turretGlass": "auto",
         "cluster": "none",
         "apex": "centre",
         "gallery": "none",
-        "portal": "plain",
-        "vault": "none",
+        "portal": "carved",
+        "vault": "rib",
         "stairTurret": "inside",
         "cover": "auto",
         "trim": "hewn",
@@ -340,7 +340,8 @@
           ]
         ],
         "hallUse": "dining",
-        "ridgeWidth": 66
+        "ridgeWidth": 66,
+        "hallFront": "sunburst"
       }
     },
     {

@@ -5,7 +5,7 @@ const {sweep,section}=require('./timber.cjs')
 const {pinnacle}=require('./fronts.cjs')
 const {paneFace}=require('./glass.cjs')
 const {repeats}=require('./campus-uv.cjs')
-const styles={classic:'Classic rose',radiant:'Radiant rose',collegiate:'Collegiate lights'}
+const styles={classic:'Classic rose',radiant:'Radiant rose',collegiate:'Collegiate lights',sunburst:'Crowned sun'}
 const stone='Stone',metal='Metal',pale='ffe5bb',shadow='bd966c'
 const both=[-1,1]
 const sample=(n,f)=>Array.from({length:n+1},(_,i)=>f(i))
@@ -13,12 +13,14 @@ const sample=(n,f)=>Array.from({length:n+1},(_,i)=>f(i))
 // The rose is a hole through the ashlar, not a disc over a second window.
 // Split each petal into a leaf, a border and the field between leaves.
 // Their shared edges cut a single sheet of coloured glass, on both faces.
-function wheel(g,K,z,half,r,mode){
+function wheel(g,K,z,half,r,mode,sun){
  const {C,gold,trim,real}=K
- const n=96,angle=2*PI/n
+ const rays=sun?12:8,n=rays*12,angle=2*PI/n
  const pt=(a,d,y)=>[d*cos(a),y,z+d*sin(a)]
  const ring=(i,d,y)=>pt(i*angle,d,y)
  const field=real?'72644b':C.rock==='Limestone'?'243997':C.cloth
+ const centre=sun?.255:.19
+ const leaf=sun?(real?'d2b47f':'fc862f'):'547aed'
  const sheet=(poly,color)=>{
   if(mode==='open')return
   if(mode==='clear'||!color||color===pale)return paneFace(g,poly,mode,color===pale)
@@ -29,33 +31,39 @@ function wheel(g,K,z,half,r,mode){
  for(let i=0;i<n;i++){
   const edge=j=>ring(j,half/Math.max(Math.abs(cos(j*angle)),Math.abs(sin(j*angle))),0)
   const face=[ring(i,r,0),edge(i),edge(i+1),ring(i+1,r,0)]
-  g.loft(face.map(([x,y,h])=>[x,y+.78,h]),face,C.rock,C.stone)
+  // Radial seams inside the wall would produce two faces in the
+  // same plane. Only the reveal and the two wall skins are exposed.
+  const back=face.map(([x,y,h])=>[x,y+.78,h])
+  g.face(face,C.rock,C.stone)
+  g.face(back.slice().reverse(),C.rock,C.stone)
+  g.face([face[0],face[3],back[3],back[0]],C.rock,C.stone)
   // A recessed soffit with a splayed interior return.
   const cut=j=>[[.978,.589],[.973,.16],[1.035,-.184],[1.088,-.164],[1.089,.831],[1.041,.876]].map(([d,y])=>ring(j,r*d,y))
   g.loft(cut(i),cut(i+1),stone,(i>>2)%2?trim:pale,false)
   const pane=(j,d)=>ring(j,r*d,.36)
-  sheet([[0,.36,z],pane(i,.19),pane(i+1,.19)],field)
+  sheet([[0,.36,z],pane(i,centre),pane(i+1,centre)],field)
   sheet([pane(i,.89),pane(i,.99),pane(i+1,.99),pane(i+1,.89)],i%12<2||i%12>=10?pale:field)
  }
  for(const [d,y,w,col,mat] of [[1.059,-.19,.033,gold,metal],[1.009,-.132,.031,C.edge,stone],[.966,.107,.036,gold,metal],
-  [.9,.19,.035,trim,stone],[.902,.19-.043*r,.013,gold,metal],[.895,.473,.039,trim,stone],[.194,.495,.046,gold,metal],[.192,.125,.04,gold,metal],[.137,.126,.024,trim,stone]])
+  [.9,.19,.035,trim,stone],[.902,.19-.043*r,.013,gold,metal],[.895,.473,.039,trim,stone],[centre+.004,.495,.046,gold,metal],[centre+.002,.125,.04,gold,metal],[centre-.053,.126,.024,trim,stone]])
   g.hoop([0,y,z],d*r,w*r,[1,0,0],[0,0,1],col,mat,n)
- for(let j=0;j<8;j++){
-  const a=j*PI/4,dx=PI/8,spoke=[.11,.32,.54,.72,.813,.832,.76,.52,.11]
+ for(let j=0;j<rays;j++){
+  const dx=PI/rays,a=j*dx*2
+  const spoke=sun?[.16,.43,.628,.772,.835,.71,.48,.277,.095]:[.11,.32,.54,.72,.813,.832,.76,.52,.11]
   // End at a sampled vertex of the outer ring. Dividing the half
   // sector at 1, 3 and 6 stations leaves no slivers at the spring.
   const pos=(i,k,s,y=.36)=>{
    const width=i===8?[0,1/6,.5,1]:[0,spoke[i]*.47,spoke[i],1]
-   return pt(a+s*dx*width[k],r*(.19+i*.0875),y)
+   return pt(a+s*dx*width[k],r*(centre+i*(.89-centre)/8),y)
   }
   const xz=([u,,v])=>[u,v]
   for(const s of both){
    for(let i=0;i<8;i++)for(let k=0;k<3;k++){
     const q=[pos(i,k,s),pos(i+1,k,s),pos(i+1,k+1,s),pos(i,k+1,s)]
-    sheet(s>0?q:q.reverse(),k===2?field:k===1?(i<4?pale:null):i<3?null:i<6?'547aed':pale)
+    sheet(s>0?q:q.reverse(),k===2?field:k===1?(i<4?pale:null):i<3?null:i<6?leaf:pale)
    }
    const rim=sample(8,i=>xz(pos(i,2,s)))
-   moulding(g,rim,.5+s*.008,r*.041,.451,trim)
+   moulding(g,rim,.5+s*.008,r*(sun?.033:.041),.451,trim)
    moulding(g,rim,.061+s*.008,r*.02,.082,gold,false,metal)
    const inner=sample(8,i=>xz(pos(i,1,s)))
    moulding(g,inner,.397,r*.012,.097,C.edge,false,metal)
@@ -63,14 +71,19 @@ function wheel(g,K,z,half,r,mode){
   const fork=xz(pt(a+dx,.69*r,0))
   for(const s of both){
    const [u,v]=xz(pt(a+dx+s*.077,.787*r,0))
-   const path=[xz(pt(a+dx,.206*r,0)),fork,[u,v],xz(pt(a+dx+s*.1,.896*r,0))]
+   const path=[xz(pt(a+dx,(centre+.016)*r,0)),fork,[u,v],xz(pt(a+dx+s*.1,.896*r,0))]
    if(s===1)path.shift()
    moulding(g,path,.449+s*.015,.026*r,.278,gold,false,metal)
   }
   const [x,,h]=pt(a+dx,.793*r,0)
   g.hoop([x,.145,h],.07*r,.015*r,[1,0,0],[0,0,1],gold,metal,16)
  }
- g.star(0,.125-.021*r,z,.144*r)
+ if(sun){
+  for(let i=0;i<24;i++){
+   const ray=k=>pt(k*PI/12,r*(k%2?.108:k%6?.177:.222),.093)
+   g.face([[0,-.11,z],ray(i),ray(i+1)],metal,i%2?gold:pale)
+  }
+ }else g.star(0,.125-.021*r,z,.144*r)
 }
 
 // Graded openings in one wall, with real sill heights and a continuous
@@ -152,10 +165,41 @@ function porch(g,K,H,rose){
  g.box(0,y/2,-.196,5.682,-y+.795,.227,pale)
 }
 
-function pier(g,K,x,y,H,R,height,flag){
+// Short corbelled crowns sit on the two outer buttresses. The drum
+// steps out towards the court, keeping the tiled cap clear of the eaves.
+function crown(g,K,x,z,r,h,flag){
+ const {C,trim,gold}=K,y=-1.623
+ const rim=(a,b,c,d,col=trim,mat=stone)=>g.drum(x,y,z+a,b*r,c*r,d,col,mat,8,PI/8)
+ rim(-.63,.62,1.07,.68)
+ rim(.05,1.117,1.163,.164,gold,metal)
+ rim(.214,1.186,1.186,.214)
+ rim(.428,1.081,1.081,1.89,C.stone,C.rock)
+ // The blind lights are seated in the eight flat faces of the drum.
+ const d=r*1.081*cos(PI/8)
+ for(let i=0;i<8;i++){
+  const a=i*PI/4
+  const map=(u,v,w)=>[x+cos(a)*u+sin(a)*(d+v),y+sin(a)*u-cos(a)*(d+v),z+w]
+  const w=r*.234
+  const q=[[-w,.712],[w,.712],[w,1.643],[0,2.064],[-w,1.643]]
+  g.face(q.map(([u,h])=>map(u,.009,h)),'Pigment',C.edge)
+  const rib=(u,h)=>map(u,.086,h)
+  const inner=q.map(([u,h])=>rib(u*.811,1.38+(h-1.38)*.886))
+  const outer=q.map(([u,h])=>rib(u*1.093,1.38+(h-1.38)*1.027))
+  g.loft(outer,inner,metal,gold,false)
+  for(const loop of [outer,inner.slice().reverse()]){
+   const seat=loop.map(([u,v,h])=>[u-.099*sin(a),v+.099*cos(a),h])
+   g.loft(seat,loop,metal,gold,false)
+  }
+  g.bar(map(0,.054,.718),map(0,.054,1.976),.066,.052,trim,stone)
+ }
+ rim(2.213,1.091,1.19,.169)
+ rim(2.382,1.201,1.201,.105,gold,metal)
+ pinnacle(g,K,x,y,z+2.604,1.109*r,h,flag)
+}
+function pier(g,K,x,y,H,R,height,flag,turret){
  const {C,trim,gold}=K
  const w=R*1.537
- g.box(x,y*.5,-.225,w,-y+.602,H+.307,C.stone,C.rock)
+ g.box(x,y*.5,-.225,w,-y+.602,H+(turret?-.069:.307),C.stone,C.rock)
  g.box(x,y*.5-.163,-.19,w+.352,-y+1.09,1.681)
  g.box(x,y*.5-.16,1.456,w+.387,-y+1.041,.271,pale)
  for(const s of both){
@@ -165,7 +209,8 @@ function pier(g,K,x,y,H,R,height,flag){
  }
  g.box(x,y*.5-.13,H-.78,w+.232,-y+1.024,.387,trim)
  g.box(x,y*.5-.157,H-.405,w+.26,-y+1.03,.126,gold,metal)
- pinnacle(g,K,x,y*.683,H+.192,R,height,flag)
+ if(turret)crown(g,K,x,H,R,height,flag)
+ else pinnacle(g,K,x,y*.683,H+.192,R,height,flag)
 }
 const middle=5.25
 // On an 18 or 20 m front, narrow the outer piers and lights together
@@ -180,14 +225,17 @@ function shoulders(width,H,door,rot,vault){
  })
 }
 function facade(g,K,width,H,style,linked,mode,flanks){
- const {C,gold,trim,real}=K,rose=style==='radiant'
+ const {C,gold,trim,real}=K,sun=style==='sunburst',rose=sun||style==='radiant'
  const base=6.3,half=(H-base)/2,z=H-half
  const mid=middle,side=width/2-mid
  const inset=Math.min(.562,.185+.184*(side-3.75))
  const outerRadius=Math.min(1.089,.728+.17*(side-3.75))
  g.lancet(0,0,0,mid*2,base,2.34,0,2.41,false,true)
  if(rose){
-  wheel(g,K,z,half,half*.905,mode)
+  // The splayed reveal projects inside at 1.089 times the glass
+  // radius. Fit its outer edge below the actual soffit of the vault.
+  const radius=flanks?(half-.35)/1.089:half*.905
+  wheel(g,K,z,half,radius,mode,sun)
   for(const s of both)g.box(s*(mid+half)/2,.39,base,mid-half,.78,H-base,C.stone,C.rock)
  }else lights(g,K,base,H)
  const arc=pointed(0,z,5.088,half+.597,36)
@@ -222,7 +270,7 @@ function facade(g,K,width,H,style,linked,mode,flanks){
   g.box(s*(2.416+length*.5),.124,-.181,length,1.056,.918,trim)
   g.box(s*(2.416+length*.5),.113,.698,length+.064,1.206,.23,pale)
   pier(g,K,s*5.309,-1.104,H+.413,.874,rose?H*.306:2.73)
-  pier(g,K,s*(width/2-inset),-1.947,H-.203,outerRadius,rose?H*.431:H*.578,!real&&s===1)
+  pier(g,K,s*(width/2-inset),-1.947,H-.203,outerRadius,sun?H*(s===1?.49:.341):rose?H*.431:H*.578,!real&&s===1,sun)
  }
  // Break the string course around the big light. It must never
  // cross either the tracery or the gold rim of a large wheel.
@@ -234,7 +282,7 @@ function facade(g,K,width,H,style,linked,mode,flanks){
 // shorter pinnacled pier in the collegiate order. The bearing points
 // move with the aisle, while the stone sections keep a human scale.
 function flyer(g,K,H,order){
- const {trim,gold,real,C}=K,rose=order==='radiant'
+ const {trim,gold,real,C}=K,rose=order==='radiant'||order==='sunburst'
  const y=rose?-3.103:-2.56,z=H*(rose?.608:.475)
  const pier=(v,h,r)=>{
   g.box(0,v,-.147,r*1.63,r*1.78,h+.128,C.stone,C.rock)
@@ -287,7 +335,28 @@ function gable(g,C,top,L,peak,front){
   }
   for(let i=0;i<16;i++)g.face([[x,y-.31,z],at(i),at(i+1)],metal,i%2?gold:pale)
  }
- if(rose){
+ if(front==='sunburst'){
+  // Faceted rays terminate against the actual curved rake. Step the
+  // shorter rays inwards to leave stone visible behind the longer ones.
+  const z=.286*h,w=Math.min(1.42,h*.146,L*.068)
+  for(let i=-6;i<=6;i++){
+   const x=u+Math.min(u,L-u)*i*.132
+   const end=top(x)-1.056
+   if(end<=.53)continue
+   const ray=t=>[u+(x-u)*t,z+(end-z)*t]
+   const [x1,z1]=ray(i%2?.731:1)
+   const dx=x1-u,dz=z1-z,len=Math.hypot(dx,dz)
+   if(len<.26)continue
+   const blade=(a,b,width,col,mat)=>{
+    const p=y=>[[u,y,z],[x1+dz*width/len,y,z1-dx*width/len],[x1-dz*width/len,y,z1+dx*width/len]]
+    g.loft(p(a),p(b),mat,col)
+   }
+   blade(-.023,-.138,.185,C.trim,stone)
+   blade(-.134,-.232,.083,gold,metal)
+  }
+  diamond(u,z,w,w*1.43,-.31,C.cloth)
+  sigil(u,z,w*.739,-.315)
+ }else if(rose){
   // Let the stone around the real window breathe. A single enamel
   // lozenge carries the compass high above its pierced crown.
   const w=Math.min(2.08,h*.174),z=h*.502
