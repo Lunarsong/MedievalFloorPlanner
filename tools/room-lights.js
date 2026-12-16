@@ -11,7 +11,7 @@ export function lightRoomAt(lamps,sources,eye){
   const [d,[u,v,h,t,power,kind]]=near[j]
   const hall=kind==='pendant'
   l.position.set(u,h,-v)
-  l.color.set(hall?0xffcc92:t==='warm'?0xffb86a:0x54dfff)
+  l.color.set(t==='crystal'?0xffe7c2:hall?0xffcc92:t==='warm'?0xffb86a:0x54dfff)
   l.distance=hall?16:7.6
   l.intensity=power*Math.min(1,hall?(21-d)/8:(10-d)/4)
  })

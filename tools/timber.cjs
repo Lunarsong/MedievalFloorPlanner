@@ -5,7 +5,15 @@ const arc=t=>4*t*(1-t)
 const steps=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n))
 const section=(a,b,c=Math.min(a,b)*.24)=>[
  [-a+c,-b],[a-c,-b],[a,-b+c],[a,b-c],[a-c,b],[-a+c,b],[-a,b-c],[-a,-b+c]]
-function sweep(g,rings,tint,mat='Oak',bright=false,start=true,endCap=true){
+function sweep(g,rings,tint,mat='Oak',bright=false,start=true,endCap=true,smooth=false){
+ // Average the tangent along each arris only. The two flanks of a
+ // moulding share a position but must retain distinct normals.
+ function normal(k,i,j,v){
+  const a=rings[Math.max(0,k-1)][v],b=rings[Math.min(rings.length-1,k+1)][v]
+  const [x,y,z]=b.map((p,n)=>p-a[n])
+  const [u,w,h]=rings[k][i].map((p,n)=>p-rings[k][j][n])
+  return [y*h-z*w,z*u-x*h,x*w-y*u]
+ }
  const dist=(p,q)=>Math.hypot(...p.map((v,i)=>v-q[i]))
  if(start)g.face(rings[0].slice().reverse(),mat,tint)
  if(endCap)g.face(rings.at(-1),mat,tint)
@@ -16,7 +24,8 @@ function sweep(g,rings,tint,mat='Oak',bright=false,start=true,endCap=true){
   for(let i=0;i<a.length;i++){
    const j=(i+1)%a.length,w=offset+dist(rings[0][i],rings[0][j])
    g.face([a[j],b[j],b[i],a[i]],mat,bright&&i%2?'ffe3a1':tint,
-    [[w,length],[w,end],[offset,end],[offset,length]].map(([u,v])=>[u/.75,v/2]))
+    [[w,length],[w,end],[offset,end],[offset,length]].map(([u,v])=>[u/.75,v/2]),
+    smooth?[normal(k-1,i,j,j),normal(k,i,j,j),normal(k,i,j,i),normal(k-1,i,j,i)]:undefined)
    offset=w
   }
   length=end

@@ -40,8 +40,23 @@ for(const doc of [hall,d]){
   for(const [j,face] of m.faces.entries())for(const [k,i] of face.entries()){
    const n=m.smooth[i]
    if(!n)continue
-   assert(n[2]<0)
+   // Smooth ribs also have sides and a top. The plaster web always
+   // faces down, and every rib normal faces out of its own moulding.
    near(Math.hypot(...n),1)
+   if(['fff1d9','ede6d9'].includes(m.tints[j]))assert(n[2]<0)
+   else{
+    const [a,b,c]=face.map(v=>m.verts[v])
+    const [x,y,z]=b.map((v,i)=>v-a[i]),[u,v,w]=c.map((v,i)=>v-a[i])
+    assert((y*w-z*v)*n[0]+(z*u-x*w)*n[1]+(x*v-y*u)*n[2]>0,'Inverted vault normal '+[j,k])
+    const unit=repeats[m.materials[j]]
+    if(unit){
+     const next=(k+1)%3
+     const distance=(p,q)=>Math.hypot(...p.map((s,t)=>s-q[t]))
+     near(distance(m.verts[i],m.verts[face[next]]),unit*distance(m.uvs[j][k],m.uvs[j][next]))
+    }
+    // Separate ribs can meet with different texture origins.
+    continue
+   }
    const key=[...m.verts[i],...n].map(v=>Math.round(v*1e6)).join(',')
    const uv=m.uvs[j][k],prev=corners.get(key)
    if(prev&&prev.i!==i){

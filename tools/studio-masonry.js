@@ -5,11 +5,11 @@ import {styles as keepRoof} from './keep-roof.cjs'
 import {styles as gateFront} from './gate-front.cjs'
 import {styles as hallFront} from './hall-front.cjs'
 import {styles as wagon} from './wagon-vault.cjs'
-import {uses as hallUse} from './hall-work.cjs'
+import {uses as hallUse,finishes} from './hall-work.cjs'
 import {defaults,options as towerSettings,supports,turretUses,turretStops} from './tower-profile.cjs'
 import {uses} from './campus-rooms.cjs'
 
-const settings={...towerSettings,hallUse,hallFront,gateFront,crownStyle,keepRoof}
+const settings={...towerSettings,...finishes,hallUse,hallFront,gateFront,crownStyle,keepRoof}
 export const masonryPlans=Object.fromEntries(types.map(type=>[type,toPlan({type})]))
 const $=id=>document.getElementById(id)
 const options=(id,object)=>$(id).replaceChildren(...Object.entries(object).map(([id,label])=>new Option(label,id)))
@@ -117,6 +117,9 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
   $('apex').parentNode.hidden=!['spire','dome'].includes(r.type)
   $('portal').parentNode.hidden=!tower&&!['gate','keep','hall'].includes(r.type)
   $('hallUse').parentNode.hidden=r.type!=='hall'
+  $('hallLight').parentNode.hidden=r.type!=='hall'
+  $('ribFinish').parentNode.hidden=r.type!=='hall'||!['rib','star'].includes(r.vault)
+  $('hallGable').parentNode.hidden=r.type!=='hall'||!r.hallFront||r.hallFront==='classic'||r.portal!=='carved'
   $('gateFront').parentNode.hidden=r.type!=='gate'
   $('hallFront').parentNode.hidden=r.type!=='hall'
   $('keepRoof').parentNode.hidden=r.type!=='keep'
@@ -142,6 +145,8 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
    else if(has('Zenith'))messages.push('The clock sits above the highest room. Choose Celestial for the brass rings or Gothic for stone pinnacles.')
   }
   if(r.type==='hall'&&r.hallUse&&r.hallUse!=='open'&&!has('Dais')&&!has('SuspendedOrrery'))messages.push('Furnishing needs a single storey at least 10 m high with a clear 18 × 20 m floor.')
+  if(r.type==='hall'&&r.hallLight&&r.hallLight!=='classic'&&!has('Chandelier'))
+   messages.push('Hanging lights need a clear 18 × 20 m room in a single storey at least 10 m high.')
   const lookouts=data?.levels[0].core?.lookouts||[]
   $('turretGlass').parentNode.hidden=!lookouts.length&&!(tower&&r.towerWindows==='stacked')
   $('lookoutViews').hidden=!lookouts.length
@@ -165,7 +170,7 @@ export function masonryControls(current,display,edit,present,walk,resize,note){
    else if(!has('Gatefront'))messages.push('Use two matching rectangular storeys, 12–24 m each way and 4.5–6 m high. Keep the south bays automatic and unlinked, with a clear roof.')
    else messages.push('The lantern towers flank an open arch. The upper room is lit from the sides and court.')
   }else if(!r.fortified&&r.portal==='carved'&&r.type==='gate'&&!has('Gatefront'))messages.push('Twin spires need two full storeys, an automatic south front and no fortifications.')
-  if(r.vault&&r.vault!=='none'&&!$('vault').parentNode.hidden)messages.push(has('Vault')?(tower?'Vault over the top floor.':Object.hasOwn(wagon,r.vault)?'Timber arches carry paired lanterns above the side aisles.':'Vaults replace the hall ties.'):(tower?'Vaults need a fitted tower.':'Vaults need a clear rectangular hall at least 18 × 20 m and 10 m high.'))
+  if(r.vault&&r.vault!=='none'&&!$('vault').parentNode.hidden)messages.push(has('Vault')?(tower?'Vault over the top floor.':Object.hasOwn(wagon,r.vault)?'Timber arches span the hall. Choose the fittings under Hall lighting.':'Vaults replace the hall ties.'):(tower?'Vaults need a fitted tower.':'Vaults need a clear rectangular hall at least 18 × 20 m and 10 m high.'))
   $('gothicFit').hidden=!messages.length
   $('gothicFit').textContent=messages.join(' ')
   $('seeGallery').hidden=!has('Loggia')

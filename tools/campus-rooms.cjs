@@ -252,9 +252,8 @@ function casework(core,{plan,surfaces}){
   for(const [u,v,r,foot] of openings)
    windows.get(f).push({x:x+c*u-s*v,y:y+s*u+c*v,c,s,r,foot})
  }
- return (f,x,y,angle)=>{
+ return (f,x,y,angle,l=-1.04,r=1.04)=>{
   const c=Math.cos(angle*pi/180),s=Math.sin(angle*pi/180)
-  let l=-1.04,r=1.04
   // Keep a backing gap behind the coping, even on chamfered plans.
   for(const {d,v:[a,b]} of ends){
    const t=a*c+b*s
@@ -293,7 +292,7 @@ function casework(core,{plan,surfaces}){
 function furnish(n,s,f,put,K,lamps,fitCase){
  const {id,at:[x,y],half:[R],type}=n,defaultUse=usesFor(type,id,f)
  const use=n.rooms?.[f]||defaultUse,dir=s.sign,large=R>6
- const place=(key,u,v,a=0)=>{
+ const place=(key,u,v,a=0,bank)=>{
   const X=x+dir*u,Y=y+dir*v
   // Keep a path from the central aisle to each new arch. A diagonal
   // passage can otherwise land behind a bookcase, desk or bed.
@@ -303,7 +302,7 @@ function furnish(n,s,f,put,K,lamps,fitCase){
    return along<4.1&&Math.abs((a-X)*dy-(b-Y)*dx)<(key==='Bed'?2.19:1.69)
   }))return
   const angle=a+(dir===1?0:180)
-  const fit=key==='Bookcase'?fitCase(f,X,Y,angle):null
+  const fit=key==='Bookcase'?(bank||fitCase(f,X,Y,angle)):null
   if(key==='Bookcase'&&!fit)return
   put(f,key+'@interior'+(fit?','+fit:''),X,Y,5*f,angle,()=>K.shape(g=>furnishing(g,key,K,fit)))
   const height={Bedside:1.19,Desk:1.355,Chart:1.48,Laboratory:1.36,Throne:1.97,Brazier:2.22,Chandelier:3.16,Globe:1.9}[key]
@@ -316,12 +315,30 @@ function furnish(n,s,f,put,K,lamps,fitCase){
   if(type!=='gate')place('Carpet',-near-.38,0)
   const book=(v)=>place('Bookcase',-far,v,90)
   if(use==='library'){
+   // Refit adjoining short cases as a single press. Check the whole
+   // span again so a window or access route never disappears in a join.
+   const bank=(u,v,a,step)=>{
+    const u2=u+step*Math.round(Math.cos(a*pi/180)),v2=v+step*Math.round(Math.sin(a*pi/180))
+    if(large&&!n.lookouts?.length){
+     const angle=a+(dir===1?0:180)
+     const fit=(U,V,...span)=>fitCase(f,x+dir*U,y+dir*V,angle,...span)
+     const p=fit(u,v),q=fit(u2,v2)
+     if(p&&q&&p[2]===q[2]){
+      const l=Math.min(p[0],step+q[0]),r=Math.max(p[1],step+q[1])
+      if(r-l<=2.9&&r-l-(p[1]-p[0])-(q[1]-q[0])<.2){
+       const joined=fit(u,v,l,r)
+       if(joined&&joined[2]===p[2]&&joined[1]-joined[0]>=r-l-.021)
+        return place('Bookcase',u,v,a,joined)
+      }
+     }
+    }
+    place('Bookcase',u,v,a)
+    if(large)place('Bookcase',u2,v2,a)
+   }
    for(const side of [-1,1]){
-    book(side*2.04)
-    place('Bookcase',-2.03,side*far,side>0?0:180)
+    bank(-far,side*2.04,90,side*2.22)
+    bank(-2.03,side*far,side>0?0:180,-side*2.16)
     if(large){
-     book(side*4.26)
-     place('Bookcase',-4.19,side*far,side>0?0:180)
      place('Desk',-near,side*2.74,90)
      place('Seat',-near+.94,side*2.74,-90)
     }

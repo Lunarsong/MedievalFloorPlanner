@@ -149,7 +149,7 @@ function stoneGable(g,P,top,L,peak,verge,front){
   local.loft(section(j),section(j+1),'Stone',trim,false)
  }
  if(front&&top(peak)>4.8){
-  require('./hall-front.cjs').gable(local,require('./college.cjs').palettes[verge.stone],top,L,peak,front)
+  require('./hall-front.cjs').gable(local,require('./college.cjs').palettes[verge.stone],top,L,peak,verge.hallGable==='lancets'?'lancets':front)
   return
  }
  const step=Math.min(2.05,L/6)

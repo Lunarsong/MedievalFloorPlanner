@@ -20,14 +20,21 @@ function hallOrder(room,H){
   }
   return height===H?H:Math.floor(height*100)/100
  }
- return {count,q,headroom}
+ // The lower of the two normalized distances selects the web at
+ // this point. Rods terminate inside that web, away from the roof.
+ const anchor=(u,station)=>{
+  const k=Math.min(Math.abs(u)/(R*(1-.52/q)),Math.abs((station-y+D)%(2*q)-q)/q)
+  return H-.218-(hallDrop(H)+.094)*k**hallPower+.119
+ }
+ return {count,q,headroom,anchor}
 }
 // Each bay is divided into triangular webs. A shared parameterization
 // keeps the diagonal and star ribs seated on the curved soffit.
-function vault(g,K,polygon,H,style,shared=false,small=false){
+function vault(g,K,polygon,H,style,shared=false,small=false,finish='classic'){
  const {trim,gold,C}=K,large=H>6,b=small?.083:large?.321:.142
  const drop=small?.788:large?hallDrop(H):1.28,crown=H-(large?.218:.284)
- const sections=16
+ const enamel=finish==='illuminated'
+ const sections=large?Math.max(20,Math.min(40,Math.ceil(Math.max(...polygon.map(([x,y])=>Math.hypot(x,y)))*2))):16
  // Locate the vault on the room side of the masonry. Keep the end
  // planes of adjoining nave bays fixed so they share a transverse arch.
  const minRadius=Math.min(...polygon.map(([x,y],i)=>{
@@ -52,16 +59,27 @@ function vault(g,K,polygon,H,style,shared=false,small=false){
    return section(w/2,w/2,.13*w).map(([u,v])=>[
     p[0]+s*u+c*slope*v,p[1]-c*u+s*slope*v,p[2]-v*run/len])
   })
-  sweep(g,rings,tint,mat)
+  sweep(g,rings,tint,mat,false,true,true,true)
  }
  function rib(path,w,n=sections,mitre=false){
   line(path,w,.24*w,trim,'Stone',n,mitre)
-  line(path,.32*w,.79*w,ornament?gold:'e1c49b',ornament?'Metal':'Stone',n,mitre)
+  if(enamel){
+   line(path,.55*w,.74*w,C.edge,'Pigment',n,mitre)
+   line(path,.148*w,1.043*w,gold,'Metal',n,mitre)
+  }else line(path,.32*w,.79*w,ornament?gold:'e1c49b',ornament?'Metal':'Stone',n,mitre)
  }
  function boss([x,y,z],r){
   g.drum(x,y,z-r*.83,r*.68,r,r*.57,trim,'Stone',8)
   g.band(x,y,z-.28*r,r,.36*r,'e4cba9','Stone',8)
   g.drum(x,y,z-1.04*r,.43*r,.694*r,.25*r,gold,'Metal',8)
+  if(enamel){
+   g.band(x,y,z-1.09*r,.396*r,.067*r,C.edge,'Pigment',16)
+   g.drum(x,y,z-1.29*r,.074*r,.268*r,.218*r,'79c4bf','Metal',8)
+   for(let i=0;i<8;i++){
+    const a=i*Math.PI/4
+    g.drum(x+.522*r*Math.cos(a),y+.522*r*Math.sin(a),z-.993*r,.052*r,.105*r,.106*r,C.cloth,'Pigment',8)
+   }
+  }
  }
  for(let i=0;i<polygon.length;i++){
   const j=(i+1)%rim.length,a=rim[i],v=rim[j]

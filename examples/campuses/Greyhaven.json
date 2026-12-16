@@ -305,6 +305,7 @@
         "gallery": "none",
         "portal": "plain",
         "vault": "oak",
+        "hallLight": "candles",
         "stairTurret": "inside",
         "cover": "auto",
         "trim": "capped",

@@ -54,10 +54,10 @@ function check(plan){
  return d
 }
 for(const [plan,key,id,vault] of [[ref,'Asterfell','Refectory','painted'],[oak,'Greyhaven','OakHall','oak']]){
- assert.equal(plan.vault,vault)
  const b=layout(require('../examples/campuses/'+key+'.json')).blocks.find(b=>b.id===id)
- assert.equal(b.design.vault,vault)
- const d=check(plan)
+ assert.equal(b.design.vault,plan.vault)
+ assert.equal(b.design.hallLight,plan.hallLight)
+ const d=check({...plan,vault,hallLight:'lanterns'})
  assert.equal(by(d,'InnerPortal').length,plan===ref?2:0)
  assert.equal(by(d,'Hanging@').length>0,plan===ref)
  const [,k,x,y]=by(d,'Standards@')[0]
@@ -76,3 +76,28 @@ const fallback=compile(q)
 assert(!by(fallback,'Lining@wagon').length&&by(fallback,'Hammerbeam').length)
 assert.throws(()=>compile({...toPlan({type:'spire'}),vault:'oak'}),/vault/)
 console.log('Painted and oak vaults, curved soffits, pendant stations, window clearance and plan fallback passed.')
+
+// A saved light choice survives changes of ceiling and the fallback
+// to open ties. Check the generated fittings, not just recipe fields.
+for(const [vault,hallLight] of [['rib','lanterns'],['star','crystal'],['none','lanterns'],['oak','crystal'],['painted','candles'],['star','candles']]){
+ const plan={...ref,vault,hallLight}
+ const d=compile(plan)
+ const fittings=by(d,'Chandelier@')
+ assert.equal(fittings.length,4)
+ for(const [,key] of fittings){
+  const m=d.surfaces[key]
+  assert.equal(key.startsWith('Chandelier@paired'),hallLight==='lanterns')
+  assert.equal(m.materials.includes('Aether'),hallLight==='crystal')
+  assert.equal(m.materials.includes('Honey'),hallLight==='lanterns')
+  assert(m.verts.every(([x,y,z])=>z>2&&z<plan.storeyHeight&&Number.isFinite(x+y)))
+ }
+ assert(d.lamps.every(p=>p[5]==='pendant'))
+ if(['star','rib'].includes(vault)){
+  const m=d.surfaces[by(d,'Vault@hall')[0][1]]
+  assert(m.tints.includes('184659'))
+  assert(Object.values(m.smooth).every(n=>Math.abs(Math.hypot(...n)-1)<1e-6))
+ }
+}
+for(const prop of ['hallLight','hallGable','ribFinish'])
+ assert.throws(()=>compile({...ref,[prop]:'missing'}),/Invalid hall finish/)
+console.log('Independent lights, enamel ribs, tie fallback and smooth vault normals passed.')

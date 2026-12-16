@@ -6,13 +6,13 @@ const repeats={Limewash:3,RoyalSlate:3.7,Quarry:10,Limestone:10,Freestone:10,Sto
 // the roof designer's continuous courses while fitting a rigid triangle
 // at the requested texture scale. A new world origin per slope would
 // make adjacent rows of slates change direction as the roof sweeps.
-function courses(uv,p,unit){
+function courses(uv,p,unit,width=2.45){
  const delta=(a,b)=>a.map((v,i)=>v-b[i])
  const ab=delta(p[1],p[0]),ac=delta(p[2],p[0]),l=Math.hypot(...ab)
  if(l<1e-9)return uv
  const x=ab.reduce((v,w,i)=>v+w*ac[i],0)/l
  const y=Math.sqrt(Math.max(0,ac.reduce((v,w)=>v+w*w,0)-x*x))
- const guide=uv.map(([u,v])=>[u*2.45,v*2])
+ const guide=uv.map(([u,v])=>[u*width,v*2])
  const a=delta(guide[1],guide[0]),b=delta(guide[2],guide[0])
  const flat=[[0,0],[l,0],[x,a[0]*b[1]<a[1]*b[0]?-y:y]]
  const center=points=>[0,1].map(j=>points.reduce((v,q)=>v+q[j],0)/3)
@@ -31,16 +31,21 @@ function courses(uv,p,unit){
 function metric(m,canopy=false){
  for(let j=0;j<m.faces.length;j++){
   const unit=repeats[m.materials[j]]
-  if(!unit||m.smooth?.[m.faces[j][0]])continue
+  if(!unit)continue
+  const smooth=m.smooth?.[m.faces[j][0]]
   // Preserve an explicit unrolled roof strip. Reprojecting each kink
   // independently would restart the shingle course halfway up the roof.
-  if(m.materials[j].endsWith('Tile')||['RoyalSlate','Slates'].includes(m.materials[j])){
+  if(smooth||m.materials[j].endsWith('Tile')||['RoyalSlate','Slates'].includes(m.materials[j])){
    const uv=m.uvs[j],p=m.faces[j].map(i=>m.verts[i])
    if(canopy){m.uvs[j]=courses(uv,p,unit);continue}
    if(uv.every(([u,v],i)=>{
     const k=(i+1)%3
     return Math.abs(Math.hypot(u-uv[k][0],v-uv[k][1])*unit-Math.hypot(...p[i].map((x,j)=>x-p[k][j])))<1e-7
    }))continue
+   // Smooth vault webs arrive unrolled in metres. Swept stone ribs
+   // share their shading but use the timber sweep's .75 × 2 m chart.
+   // Keep its direction while fitting the inner and outer arc lengths.
+   if(smooth){m.uvs[j]=courses(uv,p,unit,.75);continue}
   }
   const [i,k,l]=m.faces[j],a=m.verts[i],b=m.verts[k],c=m.verts[l]
   const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2]

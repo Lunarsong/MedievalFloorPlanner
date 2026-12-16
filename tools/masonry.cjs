@@ -7,6 +7,7 @@ const castle=require('./castle-work.cjs')
 const profile=require('./tower-profile.cjs')
 const stonework=require('./tower-work.cjs')
 const gothic=require('./gothic-work.cjs')
+const {reveal,pointed}=require('./gothic.cjs')
 const {vault,hallOrder}=require('./rib-vault.cjs')
 const towerFit=require('./tower-fit.cjs')
 const flight=require('./campus-stair.cjs')
@@ -26,7 +27,7 @@ function resolve(input){
  const r={...profile.defaults,version:1,kind:'building',name:names[type],type,floors:fixed(type)||4,storeyHeight:type==='hall'?16.6:5,
   palette:'midnight',sweep:64,cover:'auto',trim:'auto',trimWidth:42,carving:'plain',shade:100,glazing:'auto',fortified:false,
   rooms:{},turretRooms:{},overrides:{},facing:[1,-1],phase:0,ports:[],abutments:[]}
- for(const field of ['hallUse','hallFront','gateFront','crownStyle','keepRoof'])if(Object.hasOwn(input,field))r[field]=input[field]
+ for(const field of ['hallUse','hallLight','ribFinish','hallGable','hallFront','gateFront','crownStyle','keepRoof'])if(Object.hasOwn(input,field))r[field]=input[field]
  if(Object.hasOwn(input,"ridgeWidth"))r.ridgeWidth=input.ridgeWidth
  for(const k of Object.keys(input))check(Object.hasOwn(r,k),'Unknown building field '+k)
  Object.assign(r,input)
@@ -54,6 +55,7 @@ function toPlan(input){
   ...Object.fromEntries(Object.keys(profile.options).map(k=>[k,m[k]])),
   ...(Object.hasOwn(m,'gateFront')?{gateFront:m.gateFront}:{}),
   ...(Object.hasOwn(m,'hallFront')?{hallFront:m.hallFront}:{}),
+  ...Object.fromEntries(Object.keys(hallWork.finishes).filter(k=>Object.hasOwn(m,k)).map(k=>[k,m[k]])),
   ...(Object.hasOwn(m,'hallUse')?{hallUse:m.hallUse}:{}),
   ...(Object.hasOwn(m,'keepRoof')?{keepRoof:m.keepRoof}:{}),
   ...(Object.hasOwn(m,'crownStyle')?{crownStyle:m.crownStyle}:{}),
@@ -63,6 +65,8 @@ function toPlan(input){
   gables:type==='hall'?[[x+w/2,y+d-1,'S'],[x+w/2,y,'N']]:[]}
 }
 function validateFinishes(r){
+ for(const [k,options] of Object.entries(hallWork.finishes))if(Object.hasOwn(r,k))
+  check(typeof r[k]==='string'&&Object.hasOwn(options,r[k]),'Invalid hall finish '+k)
  if(Object.hasOwn(r,'keepRoof'))check(typeof r.keepRoof==='string'&&Object.hasOwn(require('./keep-roof.cjs').styles,r.keepRoof),'Choose a keep roof.')
  if(Object.hasOwn(r,'gateFront'))check(typeof r.gateFront==='string'&&Object.hasOwn(require('./gate-front.cjs').styles,r.gateFront),'Choose a gate front.')
  if(Object.hasOwn(r,'hallFront'))check(typeof r.hallFront==='string'&&Object.hasOwn(require('./hall-front.cjs').styles,r.hallFront),'Choose a hall front.')
@@ -581,14 +585,28 @@ function fitRuns(spec,out,at,grouped){
    const light=!door&&!a.abut&&(a.kind==='window'||hall&&a.kind==='brace'&&!a.authored)
    const rich=H>=8&&count>1,kind=light?'Lancet':door?'Transept':'Ashlar'
    const corners=returns(run.slice(i,i+count))
-   const radius=rich?Math.min(span*.29,1.73):count>1?1.23:door?.646:.49
+   // The radiant order opens out the full three-bay lights only.
+   // Reserve a pier at each edge for the flying buttresses and respond
+   // to the wider opening when solving the head against the vault.
+   const radiant=order==='radiant'&&rich&&light&&count===3
+   const radius=radiant?1.91:rich?Math.min(span*.29,1.73):count>1?1.23:door?.646:.49
    const rise=rich?2.34:Math.min(H*.205,1.46)
    const height=vaulted&&(light||barrel&&door)?vaulted.headroom(mid,rot,radius,rise,rich):H
-   const key=kind+'@'+[H,span,rich,!!f,...corners]+(order&&rich&&light?',slender':'')+(height<H?'@head'+height:'')
+   const key=kind+'@'+[H,span,rich,!!f,...corners]+(radiant?',radiant':order&&rich&&light?',slender':'')+(height<H?'@head'+height:'')
    put(f,key,...mid,z,rot,()=>K.shape(g=>{
     if(light||door){
      g.lancet(0,0,0,span,height,radius,door?0:rich?2.15:.82,rise,light,rich)
      if(height<H)g.wall([[-count,height],[count,height],[count,H],[-count,H]],0,rich?.78:.44)
+     if(radiant){
+      // A second, recessed order around the inner reveal. The spring
+      // point and moulding share the actual cut of the lancet.
+      const spring=height-.88-rise
+      const arch=pointed(0,spring,radius,rise,32)
+      const line=d=>[[-radius-d,2.15],...Array.from({length:33},(_,j)=>arch(j,d)),[radius+d,2.15]]
+      reveal(g,line(.235),.78,K.trim,K.gold)
+      g.box(0,.859,1.949,4.791,.482,.214,K.trim)
+      g.box(0,.894,1.863,4.608,.361,.096,K.C.edge,'Pigment')
+     }
     }else g.wall([[-count,0],[count,0],[count,H],[-count,H]],0,.44)
     // Ashlar base and string course wrap each bay without blocking a door.
     if(!door){
@@ -648,28 +666,38 @@ function fitRuns(spec,out,at,grouped){
    const {count,q}=vaulted
    const polygon=[[-R,-q],[R,-q],[R,q],[-R,q]]
    for(let i=0;i<count;i++)
-    put('Roof','Vault@hall'+[R,q,H,r.vault,!!i],x,y-D+(2*i+1)*q,0,0,()=>K.shape(g=>vault(g,K,polygon,H,r.vault,!!i)))
+    put('Roof','Vault@hall'+[R,q,H,r.vault,!!i,r.ribFinish||'classic'],x,y-D+(2*i+1)*q,0,0,()=>K.shape(g=>vault(g,K,polygon,H,r.vault,!!i,false,r.ribFinish)))
   }
   // Anchor the tie in the two walls at this station, even in a side
   // extension. Each pendant ends on its tie and hides with the roof.
   let daisY
+  const lighting=r.hallLight||'classic'
+  const paired=lighting==='lanterns'||(lighting==='classic'&&barrel)
+  const scale=Math.min(1,H/14)
   const beam=(station,light=false)=>{
-   if(barrel&&light){
-    put('Roof','Chandelier@paired'+[barrel.R,H,r.vault],x,station,0,0,()=>K.shape(g=>wagon.pendants(g,K,barrel)))
+   if(paired&&light){
+    const pair=barrel||{scale,lampZ:Math.min(5.78,H*.411),count:Math.floor((D-4)/4.5),
+     anchor:u=>vaulted?vaulted.anchor(u,station):H-.64}
+    const heights=pair.anchor?[-1,0,1].map(i=>pair.anchor(4.18+i*.88*scale)):[]
+    put('Roof','Chandelier@paired'+[room.R,H,r.vault,...heights],x,station,0,0,()=>K.shape(g=>wagon.pendants(g,K,pair)))
     // Approximate the bounced light above each pair of adjacent lanterns.
     // Group by twos so a long row needs only four lights near the camera.
     const row=Math.round(Math.abs(station-y)/4.5)
     if(row%2){
-     const center=station+(row<barrel.count?Math.sign(station-y)*2.25:0)
-     const k=barrel.scale
-     for(const s of [-1,1])lamps.push([x+s*4.18,center,barrel.lampZ+1.54*k,'warm',155*k*k,'pendant'])
+     const center=station+(row<pair.count?Math.sign(station-y)*2.25:0)
+     const k=pair.scale
+     for(const s of [-1,1])lamps.push([x+s*4.18,center,pair.lampZ+1.54*k,'warm',155*k*k,'pendant'])
     }
    }else if(light){
     // The floor-mounted armillary reaches past head height. Hang a
     // shallow wheel above it instead of passing a pendant through it.
     const high=daisY!==undefined&&Math.abs(station-daisY)<4.72
-    const lamp=crowned?'@sunburst':''
-    put('Roof','Chandelier@'+H+(high?'@high':'')+lamp,x,station,0,0,()=>K.chandelier(H,high,crowned))
+    const sun=crowned&&lighting==='classic'
+    const anchor=barrel?H-.18-1.255*scale:vaulted?H-.34:H-.64
+    const lamp=sun?'@sunburst':'@'+lighting
+    put('Roof','Chandelier@'+[H,anchor,high]+lamp,x,station,0,0,()=>K.chandelier(H,high,sun,lighting,anchor))
+    if(lighting==='classic')lamps.push([x,station,3.74,'warm',38])
+    else lamps.push([x,station,Math.min(6.29,H*.409),lighting==='crystal'?'crystal':'warm',93*scale*scale,'pendant'])
    }
    if(vaulted)return
    const row=levelsAt(station)
@@ -717,7 +745,6 @@ function fitRuns(spec,out,at,grouped){
   beam(y)
   for(let j=4.5;j<=D-4;j+=4.5)for(const sign of [-1,1]){
    const station=y+sign*j
-   if(!barrel)lamps.push([x,station,3.74,'warm',38])
    if(use==='classic')put(0,'Banquet',x,station,0,0,K.feast)
    else if(use!=='open'){
     const seats=use==='assembly'
