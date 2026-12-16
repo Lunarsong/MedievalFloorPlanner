@@ -9,7 +9,7 @@ import {uses} from './campus-rooms.cjs'
 import {world} from './campus-stair.cjs'
 import {navigation} from './campus-walk.cjs'
 import {rhythm,courtView} from './arcades.cjs'
-import {move} from './campus-edit.cjs'
+import {move,importSheet,placement,addAt} from './campus-edit.cjs'
 import vespercourt from '../examples/campuses/VesperCourt.json'
 import highmere from '../examples/campuses/Highmere.json'
 import asterfell from '../examples/campuses/Asterfell.json'
@@ -96,7 +96,7 @@ function resize(){
 new ResizeObserver(resize).observe(canvas)
 function node(){return recipe.nodes.find(n=>n.id===selected)}
 function pick(id){
- selected=id;tool='';drag=null
+ selected=id;tool='';drag=null;pending=null
  paint();inspector();hint()
 }
 const label=id=>id.replace(/([a-z])([A-Z])/g,'$1 $2').replaceAll('_',' ')
@@ -191,10 +191,13 @@ $('planFile').onchange=async e=>{
  e.target.value=''
  try{
   const p=JSON.parse(await file.text())
-  const r=replaceDesign({ ...recipe,nodes:[...recipe.nodes,{id:'Pending',at:[0,0]}]},'Pending',p)
-  pending=r.nodes.at(-1)
-  tool='add';hint('Click a free site to place '+(p.name||'the building')+'.')
- }catch(e){hint(e.message)}
+  const sheet=importSheet(p),n=sheet.nodes.length
+  if(recipe.nodes.length+n>48)throw Error('This drawing needs '+n+' free places. A layout holds at most 48 buildings.')
+  const what=n===1?p.name||'the building':n+' buildings'
+  const prompt='Click to place '+what+'. '+(sheet.adjusted?'Spacing adjusted for the grid and clearances. ':'')+'Esc cancels.'
+  pending={...sheet,prompt}
+  tool='add';paint();hint()
+ }catch(e){pending=null;tool='';paint();hint(e.message)}
 }
 $('pathStyle').replaceChildren(...Object.entries(pathStyles).map(([key,label])=>new Option(label,key)))
 $('courtStyle').replaceChildren(...Object.entries(courts).map(([key,label])=>new Option(label,key)))
@@ -205,15 +208,19 @@ $('newKind').onchange=()=>{
  $('newHeight').firstElementChild.textContent=kind==='bridge'?'Level':'Storeys'
 }
 function hint(msg=''){
+ $('placement')?.remove()
  $('linkOptions').hidden=tool!=='link'
- $('note').textContent=msg||(tool==='add'?'Click open ground to place a tower. Esc cancels.':tool==='link'?'Choose a second building in the same row or column.':'Drag a building to move its connected row or column. Select a line to edit the crossing.')
+ $('note').textContent=msg||pending?.prompt||(tool==='add'?'Click open ground to place a tower. Esc cancels.':tool==='link'?'Choose a second building in the same row or column.':'Drag a building to move its connected row or column. Select a line to edit the crossing.')
  $('note').classList.toggle('error',!!msg)
- for(const id of ['link','add'])$(id).classList.toggle('on',tool===id)
+ for(const id of ['link','add'])$(id).classList.toggle('on',tool===id&&!pending)
+ $('importPlan').classList.toggle('on',!!pending)
  map.classList.toggle('place',!!tool)
 }
 function paint(r=recipe){
  if(!drag){
-  const [x,y]=doc.center,w=Math.max(...doc.stats.span,64)+32
+  const [x,y]=doc.center
+  const span=pending?Math.max(...pending.boxes.flatMap(({at,half})=>at.map((v,k)=>2*(Math.abs(v)+half[k])))):0
+  const w=Math.max(...doc.stats.span,span,64)+32
   map.setAttribute('viewBox',[x-w/2,-y-w/2,w,w].join(' '))
  }
  const plots=new Map(doc.sites.map(b=>[b.id,b]))
@@ -270,25 +277,28 @@ map.onpointerdown=e=>{
   r.links.push({from:selected,to:id,type,levels})
   return change(r,r.links.length-1)
  }
- if(id){
+ if(tool==='add'&&(!id||pending)){
+  const batch=addAt(recipe,placement(recipe,coord(e)),pending)
+  change(batch.recipe,batch.first,true)
+ }else if(id){
   pick(id);drag={at:coord(e),start:node().at,p:e.pointerId}
   map.setPointerCapture(e.pointerId)
- }else if(tool==='add'){
-  const at=coord(e).map(v=>Math.round(v/2)*2)
-  for(let k=0;k<2;k++){
-   const near=recipe.nodes.find(n=>Math.abs(n.at[k]-at[k])<=2)
-   if(near)at[k]=near.at[k]
-  }
-  let i=1
-  while(recipe.nodes.some(n=>n.id===(pending?'Building':'Tower')+i))i++
-  const r=copy(recipe)
-  const id=(pending?'Building':'Tower')+i
-  if(r.nodes.some(n=>n.id===id))return hint('Choose another building ID.')
-  r.nodes.push({...pending||{type:'spire',levels:4},id,at})
-  if(change(r,id,true))pending=null
  }else if(line!=null)pick(+line)
 }
+map.onpointerleave=()=>$('placement')?.remove()
 map.onpointermove=e=>{
+ if(pending&&tool==='add'){
+  const [u,v]=placement(recipe,coord(e))
+  if(!$('placement')){
+   if($('note').classList.contains('error'))hint()
+   const boxes=pending.boxes.map(({at:[x,y],half:[w,h]},i)=>
+    '<rect x="'+(x-w)+'" y="'+(-y-h)+'" width="'+(2*w)+'" height="'+(2*h)+'" rx="1"/>'+
+    '<text x="'+x+'" y="'+(-y)+'" stroke="none" fill="#164237">'+pending.nodes[i].levels+'</text>')
+   map.insertAdjacentHTML('beforeend','<g id="placement" pointer-events="none" fill="#80d4b999" stroke="#1b5a4b" stroke-dasharray="2 1">'+boxes.join('')+'</g>')
+  }
+  $('placement').setAttribute('transform','translate('+u+' '+(-v)+')')
+  return
+ }
  if(!drag||drag.p!==e.pointerId)return
  const p=coord(e)
  drag.preview=move(recipe,selected,drag.start.map((v,i)=>v+p[i]-drag.at[i]))
@@ -346,7 +356,7 @@ $('undo').onclick=()=>historyStep(undo,redo)
 $('redo').onclick=()=>historyStep(redo,undo)
 $('preset').onchange=e=>change(presets[e.target.value],null,true,e.target.value)
 $('reset').onclick=()=>change(presets[preset||'blank'],null,true,preset||'blank')
-for(const id of ['link','add'])$(id).onclick=()=>{pending=null;tool=tool===id?'':id;hint()}
+for(const id of ['link','add'])$(id).onclick=()=>{pending=null;tool=tool===id?'':id;paint();hint()}
 $('remove').onclick=()=>{
  const r=copy(recipe)
  if(node()){r.nodes=r.nodes.filter(n=>n.id!==selected);r.links=r.links.filter(l=>l.to!==selected&&l.from!==selected)}
@@ -555,7 +565,7 @@ canvas.addEventListener('pointerup',e=>{
 window.addEventListener('keydown',e=>{
  if($('editor').open||e.target.matches('input,textarea,select'))return
  const k=e.key.toLowerCase()
- if(k==='escape'){tool='';hint();if(person)camera('orbit')}
+ if(k==='escape'){tool='';pending=null;paint();hint();if(person)camera('orbit')}
  if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();return}
  if(person){
   if(!e.repeat&&['q','e'].includes(k))step(k==='q'?-1:1)

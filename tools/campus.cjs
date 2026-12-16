@@ -78,6 +78,14 @@ function projectionsFor(spec){
  return parts
 }
 const projectPart=(at,p)=>({at:at.map((v,i)=>v+p.offset[i]),half:p.half})
+// Saving one island and sending it to Layout must yield the same recipe.
+function individualPlan(b,i){
+ const plan={...b.recipe,name:b.recipe.name.slice(0,51)+' '+(i+1)}
+ delete plan.ports;delete plan.abutments
+ const ids=new Set([...b.components.map(c=>c.id),...b.folds.map(f=>f.ridgeId)])
+ plan.overrides=Object.fromEntries(Object.entries(plan.overrides).filter(([key])=>ids.has(key)))
+ return plan
+}
 // Transfer a painted drawing as editable plans, preserving its centre offsets
 // wherever the site grid and the clearance used by Layout permit them.
 function siteFromPlots(buildings){
@@ -87,10 +95,7 @@ function siteFromPlots(buildings){
  const placed=[],reserved=[]
  let adjusted=false
  for(const [i,b] of buildings.entries()){
-  const id='Building'+(i+1),plan={...b.recipe,name:name.slice(0,51)+' '+(i+1)}
-  delete plan.ports;delete plan.abutments
-  const ids=new Set([...b.components.map(c=>c.id),...b.folds.map(f=>f.ridgeId)])
-  plan.overrides=Object.fromEntries(Object.entries(plan.overrides).filter(([key])=>ids.has(key)))
+  const id='Building'+(i+1),plan=individualPlan(b,i)
   const target=profiles[i].offset.map((v,k)=>profiles[0].offset[k]-v)
   const snap=target.map(v=>2*Math.round(v/2))
   const block={...profiles[i],at:snap},parts=projectionsFor(b)
@@ -382,4 +387,4 @@ function compileCampus(input){
  Object.defineProperty(doc,'sites',{value:blocks.map(({id,half,extent,delta})=>({id,half,extent,delta}))})
  return doc
 }
-module.exports={compileCampus,layout,approachView,types,ways,size,replaceDesign,siteFromPlots}
+module.exports={compileCampus,layout,approachView,types,ways,size,replaceDesign,siteFromPlots,individualPlan}

@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const {solve,compile}=require('./plan.cjs')
 const {plots,solvePlots,preview,compileDrawing}=require('./plots.cjs')
-const {siteFromPlots,layout,compileCampus}=require('./campus.cjs')
+const {siteFromPlots,individualPlan,layout,compileCampus}=require('./campus.cjs')
 const {navigation}=require('./campus-walk.cjs')
 const stock=require('../models/local-meshes.json')
 const raw={name:'Twin lodges',rows:Array(5).fill('###....###'),floors:2,storeyHeight:5,
@@ -38,6 +38,9 @@ for(const d of buildings){
 }
 const {site,adjusted}=siteFromPlots(buildings)
 assert(!adjusted)
+const separate=individualPlan(b,1)
+assert.deepEqual(separate,site.nodes[1].plan)
+assert.deepEqual(compile(separate).plan,b.plan)
 assert.deepEqual(site.nodes.map(n=>n.at),[[0,0],[14,0]])
 assert.equal(compileCampus(site).stats.buildings,2)
 const link={from:'Building1',to:'Building2',levels:1}
@@ -48,6 +51,29 @@ for(const type of ['path','bridge']){
  const d=compileCampus(r),nav=navigation(d),path=layout(r).paths[0]
  for(let x=-path.L/2;x<=path.L/2;x+=.125)assert(nav.can(x+path.at[0],path.at[1],path.floor),type+' blocked at '+x)
 }
+// A saved drawing must fit an existing layout in one edit, using the
+// same spacing as "Open in Layout" and preserving all other nodes.
+const {importSheet,placement,addAt}=require('./campus-edit.cjs')
+const sheet=importSheet(raw)
+assert.deepEqual(sheet.nodes,site.nodes)
+assert.deepEqual(sheet.boxes.map(b=>b.at),[[0,0],[14,0]])
+assert.deepEqual(placement(site,[1.51,19.7]),[0,20])
+const pair=addAt(site,[0,20],sheet)
+assert.equal(pair.first,'Building3')
+assert.deepEqual(pair.recipe.nodes.slice(2).map(n=>n.at),[[0,20],[14,20]])
+assert.deepEqual(pair.recipe.nodes.slice(2).map(n=>n.plan),site.nodes.map(n=>n.plan))
+assert.equal(site.nodes.length,2)
+assert.throws(()=>layout(addAt(site,[0,0],sheet).recipe),/more space/)
+pair.recipe.links.push({from:'Building3',to:'Building4',type:'path',levels:1})
+assert.equal(compileCampus(pair.recipe).stats.buildings,4)
+assert.deepEqual(layout(JSON.parse(JSON.stringify(pair.recipe))).recipe,pair.recipe)
+assert(importSheet({rows:['#.#']}).adjusted)
+assert.throws(()=>importSheet({rows:['#.#'],floors:2}),/Building 1/)
+assert.throws(()=>importSheet(site),/complete layout/)
+const single={rows:['##'],name:'Watch'}
+assert.deepEqual(importSheet(single).nodes[0].plan,single)
+assert.equal(importSheet({kind:'building',type:'gate'}).nodes[0].plan.type,'gate')
+assert.equal(addAt(site,[0,30]).first,'Tower1')
 const close=plots({rows:['#.#']}).buildings
 assert(siteFromPlots(close).adjusted)
 assert.equal(solvePlots({rows:['#.', '.#']}).buildings.length,2)

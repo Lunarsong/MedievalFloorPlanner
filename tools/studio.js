@@ -1,5 +1,5 @@
 import {plots,solvePlots,preview,compileDrawing} from './plots.cjs'
-import {siteFromPlots} from './campus.cjs'
+import {siteFromPlots,individualPlan} from './campus.cjs'
 import modules from '../models/local-meshes.json'
 import {turns} from './campus-stair.cjs'
 import {masonryPlans,masonryControls} from './studio-masonry.js'
@@ -179,6 +179,14 @@ function focusBuilding(i){
  refresh(true)
 }
 $('lotSelect').onchange=e=>focusBuilding(+e.target.value)
+$('saveLot').onclick=async()=>{
+ if(!data||buildings.length<2)return
+ try{
+  const plan=individualPlan(data,buildings.indexOf(data))
+  await download(plan.name,plan,'json',data)
+  note('Saved '+plan.name+' as a separate plan.')
+ }catch(e){note(e.message)}
+}
 $('placeDesign').onclick=()=>{
  if(!data)return note('Finish the floor plan before placing it.')
  try{
