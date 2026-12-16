@@ -24,6 +24,8 @@ function wall(b,x0,x1,z0,z1,openings=[],o={}){
  const quad=(a,c,d,e,m=mat,k=tint)=>b.face([a,c,d,e].map(p=>[p[0],y,p[1]]),m,k)
  const rear=(a,c,d,e)=>back&&b.face([c,a,e,d].map(p=>[p[0],y+t,p[1]]),inner,innerTint)
  const both=(...p)=>{quad(...p);rear(...p)}
+ // Openings one over the other: the wall is drawn in courses, parted where none of them is cut.
+ if(openings.some((q,i)=>openings.some((e,j)=>j>i&&abs(q.x-e.x)<(q.w+e.w)/2-1e-4))){const cut=openings.map(q=>top(q)+.02).sort((a,c)=>a-c).find(z=>openings.every(q=>q.sill>=z||top(q)<=z)&&openings.some(q=>q.sill>=z));if(cut){wall(b,x0,x1,z0,cut,openings.filter(q=>top(q)<=cut),o);return wall(b,x0,x1,cut,z1,openings.filter(q=>q.sill>=cut),o)}}
  let at=x0
  for(const q of openings.slice().sort((a,c)=>a.x-c.x)){
   const l=q.x-q.w/2,r=q.x+q.w/2

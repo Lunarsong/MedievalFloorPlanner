@@ -28,7 +28,9 @@ the lamps, the rooms and the materials. Axes are the kit's: x east, y north, z u
 | `settle.cjs`, `audit.cjs` | Lifts the smaller of two flush faces of a module by 6 mm as it is made; looks at the placed campus for what is left |
 | `parts.cjs` | Walls with round-arched openings, glazing, columns, roofs, balustrades, banners, lamps |
 | `flora.cjs`, `furnish.cjs`, `terrain.cjs` | Plants; furniture, the golem and the crane; cliffs, isles, causeway |
-| `buildings.cjs`, `wings.cjs`, `hall.cjs` | Observatory, glasshouse, workshop, court; the wings and residences with their rooms; the Great Hall |
+| `buildings.cjs`, `wings.cjs`, `hall.cjs` | Observatory, faculty, court, skywalk; the residences with their rooms; the Great Hall |
+| `ember.cjs`, `archive.cjs` | The two wings about the court: the dueling yard under two floors of galleries with rooms behind them; terraces, a tower, a roof deck and the library on three floors |
+| `works.cjs`, `palmhouse.cjs`, `beasts.cjs` | The artificers' workshop with the hall of the colossus; the glasshouse; the isle of the magical beasts |
 | `campus.cjs` | The layout of Tideglass Collegium |
 
 The Great Hall has two sets of furniture, `dining` and `assembly`: each place and box of one carries
@@ -52,6 +54,10 @@ stands open, and the shut box that stops a walker.
 - Parts join by overlap (2 cm or more), not edge to edge: no seam opens when a part moves or rounds.
 - **A normal map's green goes up the picture** (OpenGL, as glTF asks). glTF counts v downward, so the bitangent of
   a right tangent points against growing v. `check` holds every mapped module to it.
+- **Every room is reached on foot**: `reach.cjs` floods the campus from the causeway as a walker goes (steps, slopes, gaps as
+  wide as a body), and `check` names each hall, floor, terrace and garden that it did not come to. A library with no floor
+  under it was found like this.
+- **Openings may stand one over the other**: `P.wall` draws such a wall in courses. Openings of one course must not overlap.
 - **A way is walked, slopes too**: `check` tests each way against the boxes in their own turn and pitch, and proves
   itself first on a way that is blocked on purpose.
 

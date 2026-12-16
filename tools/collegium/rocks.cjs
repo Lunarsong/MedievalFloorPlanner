@@ -24,7 +24,7 @@ const stand=(p,q)=>{const a=p.yaw*PI/180,c=cos(a),s=sin(a);return [p.at[0]+p.sca
 // Places every rock: `where` is the isle, 'sea' or 'far'.
 function rocks(land,atBridge,culverts){
  const go=random(4711),list=[],put=(where,name,x,y,z,yaw,scale)=>list.push({where,name,at:[x,y,z],yaw,scale}),pick=l=>l[floor(go()*l.length)]
- const shut=(k,x,y)=>atBridge(x,y,5.5)||(k==='main'&&y<-50&&(abs(x)<8.5||culverts.some(c=>abs(x-c[0])<c[1]/2+2.6)))||(k==='gate'&&abs(x)<8.5&&y>-166)||(k==='workshop'&&x>106&&abs(y-64)<6.5)
+ const shut=(k,x,y)=>atBridge(x,y,5.5)||(k==='main'&&y<-50&&(abs(x)<8.5||culverts.some(c=>abs(x-c[0])<c[1]/2+2.6)))||(k==='gate'&&abs(x)<8.5&&y>-166)||(k==='workshop'&&x>L.dock[0]-6&&abs(y-L.dock[1])<6.5)
  // Where the ground has fallen to half way, going out from a place on the shore.
  const face=(x,y,n,top)=>{for(let t=-2;t<14;t+=.4)if(land.height(x+n[0]*t,y+n[1]*t)<(top+SEA)/2)return t;return 3}
  for(const k in isles){

@@ -70,6 +70,7 @@ const plants={
  wren:{trees:['willow','willow','lilac','lilac','leaf','olive'],low:[['shrub',3],['bloom',3],['fern',5]],tints:['b590ff','9fb2ff','dcc8ff'],flowers:[2,2,1]},
  lark:{trees:['white','white','leaf','leaf','olive','lilac'],low:[['shrub',3],['bloom',2],['fern',1]],tints:['ffb0c6','fff3b8','b4c4ff','ff9fc0'],flowers:[0,1,2,3]},
  faculty:{trees:['cypress','cypress','cypress','olive','olive','lilac'],low:[['shrub',5],['bloom',4],['fern',1]],tints:['d8c6ff','ffb3d2','b79cff'],flowers:[1,2]},
+ beasts:{trees:['leaf','leaf','willow','olive','lilac','white','cypress'],low:[['shrub',4],['bloom',3],['fern',4]],tints:['9fb2ff','ffd9a0','dcc8ff','ffb0c6'],flowers:[0,1,2,3]},
  workshop:{trees:['olive','leaf','cypress'],low:[['shrub',5],['bloom',2],['fern',3]],tints:['fff1c4','b88cf0'],flowers:[0,3]}
 }
 module.exports={gardens,plants,pool,lily,lotus,seat,arch}

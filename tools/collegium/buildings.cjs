@@ -151,34 +151,4 @@ function skywalk(b,L,o={}){
  b.face([[0,0,z+.02],[L,0,z+.02],[L,w,z+.02],[0,w,z+.02]],'Paving','ffffff');b.solid(L/2,w/2,z-.5,L,w,.52)
  if(shut)b.at(L,0,0,90,g=>{P.wall(g,0,w,0,z,[]);P.crown(g,[[0,0,z-.55],[w,0,z-.55]],.9,{closed:false,step:.65});P.balustrade(g,[.4,.1,z],[w,.1,z],{step:.4,pier:3.2})})
 }
-// The glasshouse of the herbalists.
-function glasshouse(b){
- const w=11,d=20,h=4.2;b.sweep(P.rectPath(-w/2,-d/2,w/2,d/2,0),[[-.25,0],[.15,0],[.15,.8],[-.25,.8]],'Ashlar',T.stone,{closed:true});b.face([[-w/2,-d/2,.04],[w/2,-d/2,.04],[w/2,d/2,.04],[-w/2,d/2,.04]],'Paving','ffffff')
- const n=10,arch=Array.from({length:13},(_,i)=>{const a=PI*i/12;return [-w/2*cos(a),h+3.6*sin(a)]}),sec=[[-w/2,.8],...arch,[w/2,.8]]
- for(let j=0;j<=n;j++){const y=-d/2+d*j/n;for(let i=0;i<sec.length-1;i++){b.bar([sec[i][0],y,sec[i][1]],[sec[i+1][0],y,sec[i+1][1]],j%5?.10:.20,j%5?.10:.2,'Iron','3f9a86');if(j<n){const Y=y+d/n;b.face([[sec[i][0],y,sec[i][1]],[sec[i][0],Y,sec[i][1]],[sec[i+1][0],Y,sec[i+1][1]],[sec[i+1][0],y,sec[i+1][1]]].reverse(),'GlassTeal','ffffff')}}}
- for(let i=1;i<sec.length-1;i++)b.bar([sec[i][0],-d/2,sec[i][1]],[sec[i][0],d/2,sec[i][1]],.09,.09,'Iron','3f9a86');b.bar([0,-d/2,h+3.7],[0,d/2,h+3.7],.22,.22,'Gold','ffffff');for(const y of [-d/2,0,d/2])P.finial(b,0,y,h+3.75,.7)
- for(const s of [-1,1]){for(let i=-5;i<=5;i++){const x=i*w/11,z=h+3.6*Math.sqrt(max(0,1-(2*x/w)**2));b.bar([x,s*d/2,.8],[x,s*d/2,z],.08,.08,'Iron','3f9a86')}b.bar([-w/2,s*d/2,h],[w/2,s*d/2,h],.14,.14,'Iron','3f9a86');const f=[[-w/2,s*d/2,.8],[w/2,s*d/2,.8],...arch.slice().reverse().map(p=>[p[0],s*d/2,p[1]])];b.face(s<0?f:f.reverse(),'GlassTeal','ffffff');for(const x of [-1.05,0,1.05])b.box(x,s*(d/2+.2),0,x?.18:.12,.3,2.75,'Iron','2c6f62',{skip:'b'});b.box(0,s*(d/2+.2),2.72,2.36,.36,.2,'Iron','2c6f62')
-  for(const x of [-.5,.5]){b.box(x,s*(d/2+.2),0,.92,.12,.8,'Wood','b98a5c',{skip:'b'});b.box(x,s*(d/2+.2),1.72,.92,.1,.07,'Iron','2c6f62');b.box(x-Math.sign(x)*.36,s*(d/2+.34),1.1,.05,.06,.24,'Gold','ffffff')}}
- for(const x of [-3.9,-1.4,1.4,3.9]){b.box(x,0,.04,1.6,d-3,.6,'Wood','e8bd92',{skip:'b'});for(let i=0;i<9;i++){const y=-d/2+2.4+i*1.9,t=hash(x,i);(t>.5?F.blooms:F.shrub)(b,x,y,.6,.6,i+round(x*9)+60,t>.5?['c79af0','f2a3cf','ffd27a','9be0d0'][round(t*37)%4]:undefined)}}
- b.solid(0,0,0,w+.4,d+.4,5);b.light(0,0,3.5,{range:13,power:2,color:'ffd9a0'})
-}
-// The Artificers' Workshop: one tall room, open to the dock on the east.
-function workshop(b){
- grounded(b);const X=12,Y=7.5,h=6.6,roof=4.6,t=.5
- const sides=[[0,0,-Y,2*X,[-9,-4.5,0,4.5,9].map(x=>P.open(x,2.4,1.5,3.9))],[180,0,Y,2*X,[-9,-4.5,0,4.5,9].map(x=>P.open(x,2.4,1.5,3.9))],[90,X,0,2*Y,[P.open(0,8.2,0,1.9,{n:24})]],[-90,-X,0,2*Y,[P.open(0,2.6,0,2.7),P.open(-4.9,1.9,1.5,3.7),P.open(4.9,1.9,1.5,3.7)]]]
- for(const [a,x,y,l,q] of sides)b.at(x,y,0,a,g=>{P.wall(g,-l/2,l/2,0,h,q,{t,back:true});for(const e of q){if(e.w>8){P.surround(g,e,{sill:false,w:.5,proud:.2});P.voussoirs(g,{...e,w:9.2,rise:4.6},{w:.5,count:21});g.at(0,t,0,180,k=>P.surround(k,e,{sill:false,w:.4,proud:.12}))}else if(e.sill===0){P.surround(g,e,{sill:false,w:.36});g.box(-2.2,.1,0,1.2,.12,3.4,'Wood','e0b48c')}else{P.window(g,e,{frame,mat:'StainedTeal',both:true,across:3,up:2});g.at(0,t,0,180,k=>P.surround(k,{...e,x:-e.x},{w:.22,proud:.07}))}}P.crown(g,[[-l/2,0,h-.5],[l/2,0,h-.5]],.9,{closed:false});if(l<20){const n=1;g.face([[-l/2,0,h],[l/2,0,h],[0,0,h+roof]],'Ashlar',T.stone);g.face([[l/2,t,h],[-l/2,t,h],[0,t,h+roof]],'Ashlar','fff3da')}
-  P.plinth(g,a===90?[[4.2,0,0],[l/2,0,0]]:[[-l/2,0,0],[a===-90?-1.4:l/2,0,0]],.8,.15,'ecd6ac',false)})
- b.solid(0,-Y+.25,0,2*X,.6,h);b.solid(0,Y-.25,0,2*X,.6,h);for(const s of [-1,1]){b.solid(X-.25,s*5.9,0,.6,3.3,h);b.solid(-X+.25,s*4.5,0,.6,6.1,h)}
- b.face([[-X,-Y,.03],[X,-Y,.03],[X,Y,.03],[-X,Y,.03]],'Marble','ffffff')
- // Tiles below, glass in the middle of the upper slope.
- const W=Y+.8,drop=-.8*roof/Y,at=(x,s,u,e=0)=>[x,s*W*(1-u),h+.1+lerp(drop,roof,u)+e],sk=[.50,.94]
- for(const s of [-1,1]){const quad=(x0,x1,u0,u1,m,tint,e=0,flip=false)=>{const f=[at(x0,s,u0,e),at(x1,s,u0,e),at(x1,s,u1,e),at(x0,s,u1,e)];b.face((s<0)!==flip?f:f.reverse(),m,tint)}
-  const A=-X-.6,B=X+.6;for(const [x0,x1,u0,u1] of [[A,B,0,sk[0]],[A,-8,sk[0],1],[8,B,sk[0],1],[-8,8,sk[1],1]]){quad(x0,x1,u0,u1,'Barrel',T.workshop);quad(x0,x1,u0,u1,'Wood','ffe0bd',-.16,true)}
-  quad(-8,8,sk[0],sk[1],'GlassTeal','ffffff',-.02);for(let i=0;i<=10;i++)b.bar(at(-8+1.6*i,s,sk[0]),at(-8+1.6*i,s,sk[1]),.11,.14,'Iron','3a8a7e');for(const u of [sk[0],.72,sk[1]])b.bar(at(-8,s,u),at(8,s,u),.12,.14,'Iron','3a8a7e');for(const x of [A,B])b.bar(at(x,s,0,-.06),at(x,s,1,-.06),.18,.28,'Trim',T.trim);b.bar(at(A,s,0,-.08),at(B,s,0,-.08),.2,.2,'Trim',T.trim)}
- b.bar([-X-.6,0,h+roof+.18],[X+.6,0,h+roof+.18],.3,.26,'Barrel',T.workshop);chimney(b,-8.6,4.2,h+1.4,5.2,1.8);P.finial(b,X+.5,0,h+roof+.2,.8)
- // Trusses.
- const yi=Y-t;for(const x of [-9.2,-4.6,0,4.6,9.2]){for(const s of [-1,1]){const z=u=>h+.1+lerp(drop,roof,1-abs(u)/W);b.bar([x,s*yi,z(yi)-.45],[x,0,z(0)-.45],.3,.36,'Iron','24715f');const p=Array.from({length:11},(_,j)=>{const a=j/10*PI/2;return [x,s*(yi-.15-4.7*(1-cos(a))),3.9+4.6*sin(a)]});b.sweep(p,[[-.14,-.12],[.14,-.12],[.14,.12],[-.14,.12]],'Iron','2a8069',{up:[1,0,0]});P.column(b,x,s*(yi-.18),2.9,1.1,.2,{gilt:true});b.ball(x,s*(yi-.18),2.85,.22,'Gold','ffffff',10,6)}b.bar([x,-4.0,h+.95],[x,4.0,h+.95],.22,.26,'Iron','2a8069');b.ball(x,0,h+.95,.2,'Gold','ffffff',10,6)}
- for(const x of [-6.9,-2.3,6.9])P.hanging(b,x,x<-5?2:-1.6*Math.sign(x),h+1.6,1.9,.48,{range:14,power:2});for(const [x,s] of [[-6.9,1],[-2.3,1],[2.3,1],[6.9,1],[-6.9,-1],[6.9,-1]])b.at(x,s*yi,0,s>0?0:180,g=>P.banner(g,0,0,h-.6,1.0,3.0,{still:true}));for(const s of [-1,1])b.at(X-t,s*5.9,0,90-180,g=>{P.sconce(g,0,2.5)})
- for(const [x,z,w] of [[-11.45,0,0]])for(const y of [4.4,6.0]){b.face([[-X+t+.04,y-.7,3.9],[-X+t+.04,y+.7,3.9],[-X+t+.04,y+.7,6.1],[-X+t+.04,y-.7,6.1]],'Scroll','ffffff',{uv:[[0,0],[1,0],[1,1],[0,1]]})}
-}
-module.exports={grounded,rows,wing,skylight,chimney,dormer,pediment,oculus,arcade,SKYDOOR,meridian,faculty,fountain,court,cover,skywalk,glasshouse,workshop}
+module.exports={grounded,rows,wing,skylight,chimney,dormer,pediment,oculus,arcade,SKYDOOR,meridian,faculty,fountain,court,cover,skywalk}

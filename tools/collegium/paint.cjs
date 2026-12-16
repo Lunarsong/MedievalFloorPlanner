@@ -105,17 +105,19 @@ const art={
   },{relief:9})
  },
  Pane(){
-  // What is seen of a lit room through old glass: warm, brighter in the middle of each light.
-  const N=512,d=Buffer.alloc(N*N*4,255),g=Buffer.alloc(N*N*4,255)
+  // Leaded lights of colored glass, each of a hue of its own: honey and straw, with a little
+  // amber, sea green and violet among them. None is dark: what is dark is lead, and nothing is seen through that.
+  const N=1024,d=Buffer.alloc(N*N*4,255),g=Buffer.alloc(N*N*4,255)
+  const hues=[[.36,'ffe6ab'],[.72,'fff2d2'],[.88,'ffcf7c'],[.93,'ffb061'],[.98,'a5e6d6'],[1.01,'d0b8f4']].map(([k,c])=>[k,hex(c)])
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-   const u=(x+.5)/N,v=1-(y+.5)/N,q=fbm(u,v,4,3,120),i=(y*N+x)*4
-   const lx=fract(u*12),ly=fract(v*8),e=min(min(lx,1-lx)/12,min(ly,1-ly)/8),lead=1-smooth(.0016,.0040,e)
-   const one=rnd(floor(u*12),floor(v*8),121)-.5,k=clamp(.64+.5*q+.36*one,.16,1.1)*(1-.93*lead)
-   ;[255*k,255*k*(.80+.22*k),255*k*(.42+.40*k)].forEach((c,n)=>g[i+n]=clamp(round(c),0,255))
-   ;[150+60*one,104+50*one,58+40*one].forEach((c,n)=>d[i+n]=clamp(round(c*(1-.8*lead)),0,255))
+   const u=(x+.5)/N,v=1-(y+.5)/N,i=(y*N+x)*4,a=floor(u*12),b=floor(v*8),lx=fract(u*12),ly=fract(v*8)
+   const e=min(min(lx,1-lx)/12,min(ly,1-ly)/8),lead=1-smooth(.0016,.0030,e),pick=rnd(a,b,121),c=hues.find(h=>pick<h[0])[1]
+   // Old glass: waves and seeds in it, a little deeper toward the lead.
+   const w=fbm(u+.03*pick,v,9,4,120),seed=smooth(.36,.44,noise(u,v,90,90,122)),k=(.90+.16*(rnd(a,b,123)-.5)+.14*w+.10*seed)*(.84+.16*smooth(0,.016,e))
+   c.forEach((q,n)=>{d[i+n]=clamp(round(q*k*(1-.95*lead)),0,255);g[i+n]=clamp(round(q*k*(1-.97*lead)),0,255)})
   }
   fs.writeFileSync(path.join(OUT,'Pane-albedo.jpg'),jpeg.encode({data:d,width:N,height:N},92).data)
-  fs.writeFileSync(path.join(OUT,'Pane-glow.jpg'),jpeg.encode({data:g,width:N,height:N},93).data)
+  fs.writeFileSync(path.join(OUT,'Pane-glow.jpg'),jpeg.encode({data:g,width:N,height:N},92).data)
  },
  Crystal(){
   // Six faces of a stone with a light in it: each of a depth of its own, veils and flaws inside, a bright line where two meet.

@@ -13,20 +13,23 @@ const move=(p,[x,y])=>p.map(q=>[q[0]+x,q[1]+y]),mirror=p=>p.map(([x,y])=>[-x,y])
 // The isles. `z` is the lawn; `cliff` how many metres the face takes from the lawn to its foot.
 const house=[[-31,-9],[-25,-22],[-7,-27],[13,-26],[27,-19],[32,-3],[30,12],[17,23],[-3,27],[-22,23],[-32,9]]
 const isles={
- main:{z:0,p:[[-41,-55.5],[0,-55.5],[41,-55.5],[53,-53.4],[60,-47],[61.5,-38],[60,-28],[58,-8],[61,14],[60,34],[50,45],[36,47],[20,50],[4,51],[-12,50],[-23,47],[-27,38],[-31,30],[-43,27],[-55,25],[-62,14],[-60,-8],[-60,-28],[-61.5,-38],[-60,-47],[-53,-53.4]]},
+ main:{z:0,p:[[-53,-55.5],[0,-55.5],[53,-55.5],[66,-53.2],[74,-46],[75.5,-37],[74,-26],[72.5,-8],[75,15],[73,34],[63,46],[48,50],[20,50.5],[4,51],[-12,50],[-23,47],[-29,39],[-40,35],[-54,33.5],[-67,30],[-75.5,16],[-74,-8],[-74,-26],[-75.5,-37],[-74,-46],[-66,-53.2]]},
  gate:{z:0,soft:2,p:[[-11,-160],[11,-160],[15,-170],[10,-181],[0,-184],[-10,-181],[-15,-170]]},
- workshop:{z:-4.5,at:[88,65],p:[[-22,-7],[-18,-16],[-4,-19],[14,-18],[24,-10],[26,2],[18,13],[0,16],[-16,11]]},
- rowan:{z:-2.5,at:[-113,10],p:house},
- briar:{z:-2.5,at:[-106,-56],p:house.map(([x,y])=>[x*1.0+(y>0?2:0),y*1.02])},
- wren:{z:-2.5,at:[114,6],p:mirror(house)},
- lark:{z:-2.5,at:[106,-58],p:mirror(house).map(([x,y])=>[x-(y>0?1:0),y*1.02])},
- faculty:{z:4,at:[-62,66],p:[[-33,-9],[-28,-23],[-9,-30],[14,-28],[30,-20],[35,-4],[32,14],[20,27],[0,31],[-20,28],[-33,14]]}
+ workshop:{z:-4.5,at:[114,82],p:[[-33,-10],[-27,-23],[-6,-28],[21,-26.5],[35,-15],[38,3],[28,19.5],[0,25],[-25,18]]},
+ beasts:{z:-2,at:[22,114],p:[[-38,-7],[-32,-24],[-13,-32],[11,-31],[31,-25],[43,-8],[41,12],[27,26],[4,31],[-19,27],[-35,14]]},
+ rowan:{z:-2.5,at:[-130,12],p:house},
+ briar:{z:-2.5,at:[-122,-58],p:house.map(([x,y])=>[x*1.0+(y>0?2:0),y*1.02])},
+ wren:{z:-2.5,at:[130,8],p:mirror(house)},
+ lark:{z:-2.5,at:[122,-60],p:mirror(house).map(([x,y])=>[x-(y>0?1:0),y*1.02])},
+ faculty:{z:4,at:[-72,76],p:[[-33,-9],[-28,-23],[-9,-30],[14,-28],[30,-20],[35,-4],[32,14],[20,27],[0,31],[-20,28],[-33,14]]}
 }
 for(const k in isles){const s=isles[k];s.name=k;s.at??=[0,0];s.shore=R.soften(move(s.p,s.at),s.soft||2);const X=s.shore.map(p=>p[0]),Y=s.shore.map(p=>p[1]);s.box=[min(...X),min(...Y),max(...X),max(...Y)]}
+// Where the workshop's dock leaves its isle: x, y.
+const dock=[isles.workshop.at[0]+31,isles.workshop.at[1]-1]
 // The upper terrace of the observatory, which stands on the main isle behind a wall.
 const upper=[[-21,20],[-13.5,20],[13.5,20],[13.5,43],[4,46],[-12,46.5],[-21,44]]
 // Rocks in the near sea: x, y, radius, height over the sea.
-const skerries=[[-30,-80,5,2.0],[27,-78,5.5,2.4],[-52,-72,4,1.4],[44,-90,7,3.0],[-18,-104,4.4,1.2],[21,-116,6,2.4],[-40,-122,8,3.4],[-146,-34,6,2.8],[148,-30,6,2.4],[150,32,5,2.0],[-152,40,7,3.4],[-101,62,5,2.0],[24,70,7,3.4],[50,70,5,2.0],[132,72,6,2.4],[-12,-142,5,1.8],[18,-152,5,1.8],[-26,-168,6,2.4],[28,-176,6,2.4],[-69,-24,3.2,.9],[70,-26,3.2,.9],[-84,-88,6,2.2],[86,-90,5,1.8],[-24,78,6,2.6],[0,84,4,1.2]]
+const skerries=[[-30,-80,5,2.0],[27,-78,5.5,2.4],[-62,-72,4,1.4],[44,-90,7,3.0],[-18,-104,4.4,1.2],[21,-116,6,2.4],[-40,-122,8,3.4],[-163,-32,6,2.8],[166,-30,6,2.4],[168,32,5,2.0],[-170,42,7,3.4],[-119,60,5,2.0],[-13,68,6,2.6],[68,66,5,2.0],[163,62,6,2.4],[-12,-142,5,1.8],[18,-152,5,1.8],[-26,-168,6,2.4],[28,-176,6,2.4],[-84,-24,3.2,.9],[84,-26,3.2,.9],[-100,-92,6,2.2],[100,-95,5,1.8],[-30,92,6,2.6],[74,132,5,1.8]]
 // Isles out at sea: x, y, radius, height over the sea.
 const far=[[-190,236,62,26],[-282,160,46,18],[-345,60,38,15],[205,262,66,31],[300,160,50,22],[66,372,36,13],[-60,428,44,15],[350,330,70,27],[-300,368,70,25],[-372,-70,48,19],[378,-70,52,21],[176,436,34,11],[-250,-250,46,14],[270,-270,52,16]]
 
@@ -40,8 +43,11 @@ const depth=(p,x,y)=>R.inside(p,x,y)?R.away(p,x,y):-R.away(p,x,y)
 // A land knows what is built on it: `floors` ({p, z, sink}) are paved or built, and the ground goes under
 // them; `cuts` are channels; `still` places keep their outline (a bridge's end, a quay).
 class Land{
- constructor(){this.floors=[];this.cuts=[];this.still=[];this.walks=[];this.beds=[]}
+ constructor(){this.floors=[];this.cuts=[];this.still=[];this.walks=[];this.beds=[];this.mounds=[]}
  floor(p,z,sink=.3,inset=.55){const X=p.map(q=>q[0]),Y=p.map(q=>q[1]);this.floors.push({p,z,sink,inset,box:[min(...X),min(...Y),max(...X),max(...Y)]})}
+ // Ground that is heaped up: a hill with a round back, or `flat`, a step with a level top. `front` [x, y, d]: cut off
+ // steeply where it looks, at d from its middle, for a door.
+ mound(x,y,r,h,z,o={}){this.mounds.push({x,y,r,h,z,...o})}
  // Ground that is trodden, as a line: {p:[[x,y]...], w}.
  walk(p,w,soft=false){this.walks.push({p,w,soft,box:[min(...p.map(q=>q[0]))-w,min(...p.map(q=>q[1]))-w,max(...p.map(q=>q[0]))+w,max(...p.map(q=>q[1]))+w]})}
  line(r,x,y){let d=1e9;for(let i=0;i<r.p.length-1;i++){const a=r.p[i],b=r.p[i+1],X=b[0]-a[0],Y=b[1]-a[1],t=max(0,min(1,((x-a[0])*X+(y-a[1])*Y)/(X*X+Y*Y||1)));d=min(d,hypot(x-a[0]-t*X,y-a[1]-t*Y))}return d-r.w/2}
@@ -58,7 +64,7 @@ class Land{
   const [x0,y0,x1,y1]=s.box,m=40;if(x<x0-m||x>x1+m||y<y0-m||y>y1+m)return null
   let d=depth(s.shore,x,y);if(d<-m)return null
   const f=d>-9&&d<7?this.free(x,y):1
-  if(s.name==='main'&&y<-50&&abs(x)<40)return {d,f:0}
+  if(s.name==='main'&&y<-50&&abs(x)<52)return {d,f:0}
   return {d:d+f*(9*(fbm(x/19,y/19,11,3)-.5)+2*(fbm(x/3.8,y/3.8,17,2)-.5)),f}
  }
  // The height of the open ground, and what it is: near 1 in `rock` on a face of a cliff.
@@ -92,6 +98,7 @@ class Land{
  height(x,y){
   let {z}=this.ground(x,y)
   if(x>-21&&x<13.5&&y>20&&y<46.6&&R.inside(upper,x,y)&&R.away(upper,x,y)>.45)z=UP
+  if(this.mounds.length){let near=0,to=0,up=0,step1=0;for(const m of this.mounds){const d=hypot(x-m.x,y-m.y);if(d>m.r+3)continue;const k=1-step(m.r,m.r+3,d);if(k>near){near=k;to=m.z}if(d<m.r){if(m.flat)step1+=m.h*(1-step(m.r-1.3,m.r,d));else up=max(up,m.h*(1-(d/m.r)**2)**1.25*(m.front?1-step(m.front[2]-.5,m.front[2]+.2,(x-m.x)*m.front[0]+(y-m.y)*m.front[1]):1))}}if(near)z=lerp(z,to,near)+up+step1}
   for(const f of this.floors){const [a,b,c,d]=f.box;if(x<a||x>c||y<b||y>d||!R.inside(f.p,x,y))continue;const e=R.away(f.p,x,y);if(e>=f.inset)z=f.z-f.sink;else z=min(z,f.z-.02)}
   for(const [a,b,c,d,to] of this.cuts)if(x>a&&x<c&&y>b&&y<d)z=min(z,to)
   return z
@@ -115,5 +122,5 @@ class Land{
  }
 }
 // The part of the plan that the mask covers, and the width of its cells.
-const MASK=[-160,-192,160,128],CELL=.25
-module.exports={Land,isles,upper,skerries,far,SEA,UP,SIZE,STEP,N,LOW,SPAN,MASK,CELL,depth,noise,fbm,step}
+const MASK=[-176,-192,176,160],CELL=.25
+module.exports={Land,isles,dock,upper,skerries,far,SEA,UP,SIZE,STEP,N,LOW,SPAN,MASK,CELL,depth,noise,fbm,step}

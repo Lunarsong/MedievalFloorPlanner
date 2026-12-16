@@ -1,7 +1,7 @@
 'use strict'
 // Checks the collegium family: node tools/collegium/check.cjs
 const fs=require('fs'),os=require('os'),path=require('path'),assert=require('assert/strict'),crypto=require('crypto')
-const {build,scans,bridges,UNIT}=require('./campus.cjs'),G=require('./glb.cjs'),{materials}=require('./materials.cjs'),A=require('./audit.cjs'),validator=require('gltf-validator')
+const {build,scans,bridges,UNIT}=require('./campus.cjs'),{isles}=require('./land.cjs'),G=require('./glb.cjs'),{materials}=require('./materials.cjs'),A=require('./audit.cjs'),{flood}=require('./reach.cjs'),validator=require('gltf-validator')
 const root=path.join(__dirname,'../..'),recipe=JSON.parse(fs.readFileSync(path.join(root,'examples/collegium/Tideglass.json')))
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'collegium-')),hash=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')
 // A solid's own axes: a place relative to its middle, turned back by its yaw and its pitch (which climbs along its y).
@@ -31,14 +31,27 @@ const walk=(one,solids,line)=>{for(let i=0;i<line.length-1;i++){const [a,b]=[lin
   }
   for(const p of one.places)assert(one.modules.has(p.name)||scans[p.name],'a place of no module: '+p.name)
   // The ways that a walker takes are open with either set of the hall's furniture.
-  const ways=Object.fromEntries(Object.entries({causeway:[[0,-166,0],[0,-58,0]],'hall door':[[0,-54,0],[0,-44,0]],'hall aisle':[[0,-46,0],[0,-32,0]],'hall side':[[0,-46,0],[13.4,-46,0],[19,-46.2,0]],'quay':[[0,-54,0],[36,-52.5,0],[52,-48.8,0]],'court door':[[13.5,-46,0],[13.5,-19.5,0]],'workshop door':[[73.5,65,-4.5],[78.5,65,-4.5]],...Object.fromEntries(bridges.map(b=>{const l=Math.hypot(b.q[0]-b.p[0],b.q[1]-b.p[1]),at=(m,z)=>[b.p[0]+(b.q[0]-b.p[0])*m/l,b.p[1]+(b.q[1]-b.p[1])*m/l,z];return ['bridge to '+b.to,[b.p,at(b.a,b.p[2]),at(l-b.c,b.q[2]),b.q]]})),
-   ...Object.fromEntries([['Residence, the stair to the beds',[[0,-9,0],[0,-7,.3],[0,-4.1,.3],[-5.95,-3.9,.3],[-5.95,-2.6,.3],[-5.95,2.4,3.6],[-5.95,3.6,3.6],[-9,3.6,3.6],[-10.2,0,3.6]]],['Residence, the lounge',[[0,-4,.3],[8,-3.9,.3],[8,-.6,.3],[12.2,.5,.3],[16,.5,.3]]],['Residence, the loggia',[[0,-4,.3],[0,4,.3],[0,6,.3],[0,7,.05]]]].map(([n,l])=>[n,l.map(([x,y,z])=>[-113+.85*x,20.5+.85*y,-2.5+.85*z])])),
-   'duelling ring':[[-16,1,0],[-28,1,0],[-33.3,1,.2],[-41.35,1,.07],[-43.0,1,.9],[-43.4,1,.9]],'reading terraces':[[21,.7,0],[25.1,.7,0],[26.6,.7,.75],[29.6,.7,.75],[31.1,.7,1.5],[34.1,.7,1.5],[35.6,.7,2.25],[37.4,.7,2.25],[37.4,7.1,2.25]],'library':[[37.4,2.2,2.25],[41.4,2.2,2.25],[43.3,2.2,2.25],[43.3,-5.4,2.25],[42.75,-6.2,2.25],[42.6,-11,2.25],[41.1,-11,2.25],[41.1,-10.3,2.25],[41.1,-4.6,6.1],[41.9,-4,6.1],[41.9,14.3,6.1],[47.4,14.3,6.1]],'skywalk':[[36.4,7.1,2.25],[35.6,7.1,2.25],[29.3,7.1,5.6],[26.3,7.1,5.6],[26.3,31.4,5.6],[10.4,31.4,5.6]]}).map(([n,l])=>[n,l.map(p=>p.map(v=>v*UNIT))]))
+  const ways=Object.fromEntries(Object.entries({causeway:[[0,-166,0],[0,-58,0]],'hall door':[[0,-54,0],[0,-44,0]],'hall aisle':[[0,-46,0],[0,-32,0]],'hall side':[[0,-46,0],[13.4,-46,0],[19,-46.2,0]],'quay':[[0,-54,0],[36,-52.5,0],[52,-48.8,0]],'court door':[[13.5,-46,0],[13.5,-19.5,0]],...Object.fromEntries(bridges.map(b=>{const l=Math.hypot(b.q[0]-b.p[0],b.q[1]-b.p[1]),at=(m,z)=>[b.p[0]+(b.q[0]-b.p[0])*m/l,b.p[1]+(b.q[1]-b.p[1])*m/l,z];return ['bridge to '+b.to,[b.p,at(b.a,b.p[2]),at(l-b.c,b.q[2]),b.q]]})),
+   ...Object.fromEntries([['Residence, the stair to the beds',[[0,-9,0],[0,-7,.3],[0,-4.1,.3],[-5.95,-3.9,.3],[-5.95,-2.6,.3],[-5.95,2.4,3.6],[-5.95,3.6,3.6],[-9,3.6,3.6],[-10.2,0,3.6]]],['Residence, the lounge',[[0,-4,.3],[8,-3.9,.3],[8,-.6,.3],[12.2,.5,.3],[16,.5,.3]]],['Residence, the loggia',[[0,-4,.3],[0,4,.3],[0,6,.3],[0,7,.05]]]].map(([n,l])=>[n,l.map(([x,y,z])=>[isles.rowan.at[0]+.85*x,isles.rowan.at[1]+10.5+.85*y,-2.5+.85*z])])),
+}).map(([n,l])=>[n,l.map(p=>p.map(v=>v*UNIT))]))
   for(const set of ['dining','assembly']){
    const solids=one.solids.filter(s=>(!s.set||s.set===set))
    assert(one.places.some(p=>p.set===set),'no furniture for '+set)
    for(const [n,line] of Object.entries(ways)){const stop=walk(one,solids,line);assert(!stop,`${set}: ${n} ${stop}`)}
   }
+  // Every room, floor, terrace and garden is reached on foot from the causeway, with its doors open.
+  let places_n=0
+  {const set=(o,l)=>l.map(([n,...p])=>[n,p.map((v,k)=>(v+o[k])*UNIT)]),places=[
+    ...set([0,0,0],[['the hall',0,-40,0],['the court',0,-10,0],['the round garden',-55,-27,0],['the quay',52,-48.8,0],['the skywalk',26.3,31.4,5.6],['the Meridian, above',10.4,31.4,5.6],['the court of the faculty',-72,76,4],...['rowan','briar','wren','lark'].map(k=>['the garden of '+k,isles[k].at[0],isles[k].at[1]-2,-2.5])]),
+    ...set([-45,4,0],[['Ember, the great ring',-3,0,0],['Ember, the gallery',-16,0,.9],['Ember, a room below',-19.5,0,.9],['Ember, the upper gallery',-16,0,5.2],['Ember, a room above',-19.5,0,5.2],['Ember, the north arm',10,14.5,5.2],['Ember, the south arm',10,-14.5,5.2]]),
+    ...set([50,4,0],[['the Archive, the top terrace',2,0,3],['the Archive, the roof deck',-8,-13,6.7],['the Archive, the tower',-14,13,5.6],['the library',10,0,3],['the library, the gallery',5.2,5,6.7],['the library, the upper gallery',5.2,5,10.1],['the library, the upper gallery in the east',14.8,5,10.1]]),
+    ...set([55,-33,0],[['the glasshouse',0,-9.5,0],['the glasshouse, north',0,9.5,0],['the glasshouse, a corner house',8.6,12,0],['the glasshouse, across from it',-8.6,-12,0]]),
+    ...set([...isles.workshop.at,isles.workshop.z],[['the workshop',-13,0,0],['the hall of the colossus',18,0,0],['the workshop, the first floor',-12,0,4.4],['the workshop, the loft',-9,0,8.8],['the north walkway',10,8.4,4.4],['the south walkway',10,-8.4,4.4],['the dock',42,0,0]]),
+    ...set([...isles.beasts.at,isles.beasts.z],[['the lodge',7,-11,0],['the deck of the lodge',1,-11,4.64],['the jetty',-14.4,-13,.5],['the crags',29,-12.5,0],['the hill of the nest',24,11.5,1.95],['the grove',-18,17.5,0],['the warren',5,14,0],['the tortoise',1,5,0]])]
+   for(const set of ['dining','assembly']){const f=flood(one,one.solids.filter(s=>!s.set||s.set===set),[0,-60*UNIT,0],{sea:-8});for(const [n,p] of places)assert(f.reached(...p,1.6),`${set}: nobody can walk to ${n}`);places_n=places.length
+    assert(!f.reached(0,0,9*UNIT),'a place in the air was reached')}
+   // It does find a way that is shut: with no floor in the library nobody gets in.
+   const lib=one.solids.filter(s=>!s.set||s.set==='dining').filter(s=>!(Math.hypot(s.at[0]-60*UNIT,s.at[1]-5.5*UNIT)<2&&s.size[1]>30*UNIT));assert(!flood(one,lib,[0,-60*UNIT,0],{sea:-8}).reached(60*UNIT,4*UNIT,3*UNIT,1.6),'a library with no floor was not found')}
   // The walk itself finds what it should: a rail put across a sloping bridge, and a bridge with no floor.
   {const q=bridges[0],name='bridge to '+q.to,m=ways[name][1].map((v,k)=>(v+ways[name][2][k])/2),near=s=>Math.hypot(s.at[0]-m[0],s.at[1]-m[1])<1.5*UNIT&&s.pitch,deck=one.solids.find(s=>near(s)&&s.size[0]>3);assert(deck,'no sloping deck at the middle of the '+name)
    const rail={...deck,at:[deck.at[0],deck.at[1],deck.at[2]+1],size:[.4,deck.size[1],2.4]};assert.match(String(walk(one,[...one.solids,rail],ways[name])),/blocked/,'a rail along the middle of a sloping bridge was not found')
@@ -56,6 +69,6 @@ const walk=(one,solids,line)=>{for(let i=0;i<line.length-1;i++){const [a,b]=[lin
   let most=0,behind=0
   for(const set of ['dining','assembly']){const f=A.fights(A.gather(one,set)),area=f.reduce((s,r)=>s+r[1].area,0);most=Math.max(most,area);assert(area<1,`${set}: ${area.toFixed(2)} m2 of faces fight, first ${f[0]?.[0]} at ${f[0]?.[1].at.map(v=>v.toFixed(1))}`)}
   const seen=A.holes(A.gather(one,'dining'),one.land);behind=seen.reduce((s,r)=>s+r[1].area,0);assert(behind<8*UNIT*UNIT,`${behind.toFixed(1)} m2 of faces are seen from behind, first ${seen[0]?.[0]} at ${seen[0]?.[1].at.map(v=>v.toFixed(1))}`)
-  console.log(`collegium: ${one.modules.size} modules valid and the same twice, ${Object.keys(ways).length} ways open in both settings of the hall, ${most.toFixed(2)} m2 of faces in one plane, ${behind.toFixed(1)} m2 seen from behind, no cloth that tears`)
+  console.log(`collegium: ${one.modules.size} modules valid and the same twice, ${Object.keys(ways).length} ways and ${places_n} places reached on foot in both settings of the hall, ${most.toFixed(2)} m2 of faces in one plane, ${behind.toFixed(1)} m2 seen from behind, no cloth that tears`)
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 })().catch(e=>{console.error(e.message);process.exit(1)})
