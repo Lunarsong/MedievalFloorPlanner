@@ -3,7 +3,7 @@
 // Between arm and south wing lies the great ring for duels, open to the Rain Court. A fire that never goes out burns in a
 // lantern over the corner. Drawn about its own origin, its ground at 0.
 const P=require('./parts.cjs'),F=require('./flora.cjs'),R=require('./terrain.cjs'),S=require('./furnish.cjs'),B=require('./buildings.cjs'),{theme:T}=require('./materials.cjs')
-const {lerp,hash,PI,TAU}=require('./core.cjs'),{sin,cos,abs,max,min,round,hypot,atan2,sqrt,sign}=Math
+const {lerp,hash,PI,TAU}=require('./core.cjs'),{sin,cos,abs,max,min,round,ceil,hypot,atan2,sqrt,sign}=Math
 const D=180/PI,frame='2c6f62',{grounded,rows,wing,chimney,pediment,oculus}=B
 // The measures: where the tall wing's middle line runs, the floors and the eaves; from that line inwards the rooms' wall,
 // the columns' line and the edge of the court.
@@ -77,8 +77,19 @@ function ember(b,o={}){
   const e=y-.92;P.balustrade(b,[x0-.1,e,.1],[x1,e,U],{h:.8,step:.3,pier:2.4,solid:false});P.balustrade(b,[x1,e,U],[x1-2.2,e,U],{h:.8,step:.3,pier:3});P.balustrade(b,[x1-2.2,e,U],[x1-2.2,yA+EDGE,U],{h:.8,step:.3,pier:3})
   for(let i=0;i<8;i++)b.solid(x0-(i+.5)*run/8,e,(i+.2)*U/8,run/8,.25,1.5);P.lamp(b,x0+.1,e,.95,.2,{light:true,range:8,power:1})}
  // One great ring for the duels, as wide as the court lets it be; `circles` are the three for pairs that can lie in it.
- {const [x,y,q]=RING,z=.22,k=q/6.28;b.at(x,y,.07,0,g=>g.lathe([[q+.45,0],[q+.45,.06],[q+.07,.06],[q+.07,.10],[q,z-.07]],96,'Trim',T.trim));P.disc(b,x,y,z,0,q,'Paving','ffe3bd',96);P.disc(b,x,y,z+.005,q-.82*k,q-.36*k,'Inlay','b5493a',96);P.disc(b,x,y,z+.005,q-.28*k,q-.18*k,'Gilt','ffffff',96)
-  P.disc(b,x,y,z+.005,q*.55,q*.565,'Gilt','ffffff',96);P.disc(b,x,y,z+.005,1.5,1.62,'Inlay','b5493a',56);P.star(b,x,y,z+.008,1.4,{hi:'e4b65e',lo:'b98032'});for(let i=0;i<16;i++){const a=TAU*i/16,e=i%4?.05:.09,p=(r,s)=>[x+r*cos(a)-s*sin(a),y+r*sin(a)+s*cos(a),z+.006];b.face([p(1.66,-e),p(q-.84*k,-e),p(q-.84*k,e),p(1.66,e)],'Gilt','ffffff')}
+ // Its floor is cut stone: courses of wedges with open joints about a boss in relief, a band of enamel between two gilt
+ // hoops, and a broad kerb. Nothing stands higher than a sole.
+ {const [x,y,q]=RING,z=.22,k=q/6.28;b.at(x,y,.07,0,g=>g.lathe([[q+.45,0],[q+.45,.06],[q+.07,.06],[q+.07,.10],[q,z-.07]],96,'Trim',T.trim));P.disc(b,x,y,z-.05,0,q,'Ashlar','a88a68',96)
+  const tints=['ffe3bd','f6d4aa','ffeccd','eecba0','fbdcb4'];let no=0
+  for(const [r0,r1,n,shift,mat,up] of [[1.78,2.95,14,0,'Paving',0],[2.95,4.25,20,.5,'Paving',0],[4.25,5.45,28,.25,'Paving',0],[5.45,6.45,36,.5,'Paving',0],[7.42,q,36,0,'Ashlar',.012]])for(let i=0;i<n;i++){const h=hash(no++,17),t=mat==='Ashlar'?['f4e2c2','ead4ae'][i%2]:tints[Math.floor(h*5)%5];wedge(b,x,y,r0,r1,TAU*(i+shift)/n,TAU*(i+1+shift)/n,z-.06,z+up+.010*(h-.5),mat,t)}
+  // The band: enamel in a channel, with a gilt boss at each of its twenty-four steps and a lozenge in relief between them.
+  P.disc(b,x,y,z-.028,6.45,7.42,'Inlay','b5493a',96);for(const r of [6.49,7.38])b.hoop([x,y,z-.012],r,.030,[1,0,0],[0,1,0],'Gilt','ffffff',120,8)
+  for(let i=0;i<24;i++){const a=TAU*i/24,c=TAU*(i+.5)/24,m=6.935;b.at(x+m*cos(a),y+m*sin(a),z-.03,a*D,g=>g.lathe([[.15,0],[.145,.02],[.10,.032],[.085,.026],[.05,.045],[0,.050]],20,'Gilt','ffffff',{crease:50}))
+   b.at(x+m*cos(c),y+m*sin(c),z-.028,c*D,g=>{const f=[[.30,0],[0,.46],[-.30,0],[0,-.46]],H=[0,0,.034];for(let e=0;e<4;e++)g.face([[...f[e],0],[...f[(e+1)%4],0],H],'Trim',e%2?'ffe9c4':'f2d6a6')})}
+  // The boss: a low shield with a star of eight rays, a ring of cord about it.
+  b.at(x,y,z-.05,0,g=>{g.lathe([[1.74,0],[1.74,.046],[1.66,.062],[1.52,.062],[1.46,.048],[1.40,.048]],72,'Trim',T.trim,{crease:38});g.lathe([[1.42,.046],[1.0,.056],[.5,.064],[0,.066]],72,'Inlay','9c3c30',{crease:70});g.hoop([0,0,.062],1.59,.022,[1,0,0],[0,1,0],'Gilt','ffffff',96,8)
+   for(let i=0;i<8;i++){const a=TAU*i/8,R=i%2?.92:1.34,w=PI/8,l=.30,p=(r,t,h)=>[r*cos(t),r*sin(t),h];g.face([p(0,0,.104),p(l,a-w,.062),p(R,a,.066)],'Gilt','ffffff');g.face([p(0,0,.104),p(R,a,.066),p(l,a+w,.062)],'Gilt','d9a648')}
+   g.lathe([[.17,.094],[.16,.112],[.09,.126],[0,.130]],28,'Aether','ffffff',{crease:60})})
   b.solid(x,y,0,q*1.4,q*1.4,z);for(const a of [0,45])b.solid(x,y,0,q*1.84,q*.76,z,{yaw:a});for(const a of [90,135])b.solid(x,y,0,q*1.84,q*.76,z,{yaw:a})
   // Four wards about it: a crystal on a gilt stem each, that keeps a stray spell in.
   for(let i=0;i<4;i++){const a=PI/4+i*PI/2,X=x+(q+.95)*cos(a),Y=y+(q+.95)*sin(a);b.at(X,Y,.07,0,g=>{g.lathe([[.42,0],[.42,.14],[.24,.24],[.12,.5],[.09,1.5],[.2,1.62],[.24,1.74],[0,1.76]],16,'Brass','ffffff',{crease:40});P.crystal(g,0,0,2.25,.26,'Aether');g.hoop([0,0,2.25],.42,.03,[1,0,0],[0,.3,.95],'Gold','ffffff',28,6);g.solid(0,0,0,.7,.7,2)});b.light(X,Y,2.4,{range:8,power:.8,color:'ff9a58'})}
@@ -138,10 +149,28 @@ function rooms(b){
  // The range in the north: the potions of the healers at one end, where the fighters eat at the other.
  for(const x of [-12,-5,2,9,16])P.hanging(b,x,yB,hB-.35,.6,.26,{range:9,power:1.2});for(const x of [-13.6,-10,-6.4])put(x,yB+2.3,.075,0,S.shelves,x+20|0);put(-10,yB,.075,0,S.workbench,3);for(const x of [7,11.4]){put(x,yB,.075,0,S.roundtable);for(const a of [0,90,180,270])b.at(x,yB,.075,a,g=>g.life(e=>e.at(0,-.95,0,0,S.chair)))}put(18.6,yB+1.8,.075,0,S.barrel);put(17.4,yB+2,.075,0,S.crate)
 }
-// Three circles of light for pairs, in the floor of the great ring (its middle is the module's): each a ring and a thinner one,
-// with a mark at every quarter, and an arc that joins it to the next.
-function circles(b){
- const z=.22+.013,R=4.05;for(let i=0;i<3;i++){const a=PI/2+TAU*i/3,X=R*cos(a),Y=R*sin(a);P.disc(b,X,Y,z,2.66,2.80,'Rune','ffffff',72);P.disc(b,X,Y,z,2.46,2.51,'Rune','ffffff',72)
-  for(let k=0;k<12;k++){const t=TAU*k/12+a,w=k%3?.025:.07,r0=k%3?2.51:2.16,p=(r,s)=>[X+r*cos(t)-s*sin(t),Y+r*sin(t)+s*cos(t),z];b.face([p(r0,-w),p(2.66,-w),p(2.66,w),p(r0,w)],'Rune','ffffff')}}
+// A stone of a ring-shaped course, its upper edges cut back: from r0 to r1, a0 to a1, its top at zt.
+function wedge(b,x,y,r0,r1,a0,a1,z0,zt,mat,tint){
+ const gap=.011,c=.028,m=max(2,round((a1-a0)*r1/.45)),at=(r,a,z)=>[x+r*cos(a),y+r*sin(a),z],lo=r=>a0+gap/r,hi=r=>a1-gap/r,A=(r,i,e=0)=>lerp(lo(r)+e/r,hi(r)-e/r,i/m),R0=r0+gap,R1=r1-gap,uv=p=>[p[0]/3,p[1]/3]
+ for(let i=0;i<m;i++){const top=[at(R0+c,A(R0+c,i,c),zt),at(R1-c,A(R1-c,i,c),zt),at(R1-c,A(R1-c,i+1,c),zt),at(R0+c,A(R0+c,i+1,c),zt)];b.face(top,mat,tint,{uv:top.map(uv)})
+  b.face([at(R1-c,A(R1-c,i,c),zt),at(R1,A(R1,i),zt-c*.8),at(R1,A(R1,i+1),zt-c*.8),at(R1-c,A(R1-c,i+1,c),zt)],mat,tint);b.face([at(R0,A(R0,i),zt-c*.8),at(R0+c,A(R0+c,i,c),zt),at(R0+c,A(R0+c,i+1,c),zt),at(R0,A(R0,i+1),zt-c*.8)],mat,tint)
+  b.face([at(R1,A(R1,i),zt-c*.8),at(R1,A(R1,i),z0),at(R1,A(R1,i+1),z0),at(R1,A(R1,i+1),zt-c*.8)],mat,tint);b.face([at(R0,A(R0,i),z0),at(R0,A(R0,i),zt-c*.8),at(R0,A(R0,i+1),zt-c*.8),at(R0,A(R0,i+1),z0)],mat,tint)}
+ for(const s of [0,m]){const e=s?-1:1,f=[[at(R0,A(R0,s),zt-c*.8),at(R1,A(R1,s),zt-c*.8),at(R1-c,A(R1-c,s,c),zt),at(R0+c,A(R0+c,s,c),zt)],[at(R0,A(R0,s),z0),at(R1,A(R1,s),z0),at(R1,A(R1,s),zt-c*.8),at(R0,A(R0,s),zt-c*.8)]];for(const g of f)b.face(e>0?g:g.slice().reverse(),mat,tint)}
 }
-module.exports={ember,rooms,circles,dummy,stop,lines:{E,G,U,RING}}
+// The lights in the floor of the great ring, one set for each way to use it; the middle of the module is the ring's.
+const LIT=.22+.026,band=(b,x,y,r0,r1,a0=0,a1=TAU,mat='Rune')=>{const n=max(6,ceil((a1-a0)*r1/.22)),p=(r,a)=>[x+r*cos(a),y+r*sin(a),LIT];for(let i=0;i<n;i++){const a=lerp(a0,a1,i/n),c=lerp(a0,a1,(i+1)/n);b.face([p(r0,a),p(r1,a),p(r1,c),p(r0,c)],mat,'ffffff')}}
+const ray=(b,p,q,w,mat='Rune')=>{const l=hypot(q[0]-p[0],q[1]-p[1]),u=-(q[1]-p[1])/l*w/2,v=(q[0]-p[0])/l*w/2;b.face([[p[0]-u,p[1]-v,LIT],[q[0]-u,q[1]-v,LIT],[q[0]+u,q[1]+v,LIT],[p[0]+u,p[1]+v,LIT]],mat,'ffffff')}
+const polar=(r,a,x=0,y=0)=>[x+r*cos(a),y+r*sin(a)]
+const modes={
+ // One duel: a great circle, two places to stand, and the line between them.
+ duel(b){band(b,0,0,6.18,6.34);band(b,0,0,6.00,6.05);for(const s of [0,PI]){band(b,...polar(4.1,s),.86,.95);band(b,...polar(4.1,s),.70,.73);ray(b,polar(3.1,s),polar(1.9,s),.07)}band(b,0,0,1.80,1.86);for(let i=0;i<48;i++){const a=TAU*i/48,e=i%4===0;ray(b,polar(e?5.55:5.8,a),polar(6.0,a),e?.09:.045)}},
+ // Three duels side by side: a circle for each pair, marked by quarters, and an arc that joins it to the next.
+ pairs(b){const R=3.55;for(let i=0;i<3;i++){const a=PI/2+TAU*i/3,[X,Y]=polar(R,a);band(b,X,Y,2.52,2.66);band(b,X,Y,2.34,2.39);for(let k=0;k<12;k++){const t=TAU*k/12+a;ray(b,polar(k%3?2.39:2.06,t,X,Y),polar(2.52,t,X,Y),k%3?.05:.13)}band(b,0,0,6.20,6.30,a+.42,a+TAU/3-.42)}},
+ // A lesson: eight places round the teacher's, each with its own small circle and a ray to the middle.
+ lesson(b){band(b,0,0,1.90,2.02);band(b,0,0,6.22,6.30);for(let i=0;i<8;i++){const a=TAU*(i+.5)/8,[X,Y]=polar(4.65,a);band(b,X,Y,1.02,1.12);band(b,X,Y,.40,.44);ray(b,polar(2.02,a),polar(3.53,a),.06);for(const e of [-.6,.6])ray(b,polar(1.12,a+PI+e,X,Y),polar(1.34,a+PI+e,X,Y),.06)}},
+ // Two sides: a border down the middle that nobody crosses, a field for each, and three marks in each field.
+ sides(b){band(b,0,0,6.18,6.32);for(const s of [-1,1]){ray(b,[s*.22,-6.1],[s*.22,-1.85],.08);ray(b,[s*.22,1.85],[s*.22,6.1],.08);band(b,0,0,1.88,1.95,s>0?-PI/2+.12:PI/2+.12,s>0?PI/2-.12:PI*1.5-.12);for(const y of [-2.9,0,2.9]){const X=s*(y?3.1:4.5);band(b,X,y,.52,.60);ray(b,[X-s*.30,y],[X+s*.30,y],.06)}}for(let i=0;i<9;i++)for(const s of [-1,1]){const y=s*(2.2+i*.45);ray(b,[-.12,y],[.12,y+.16],.06)}}
+}
+// The stone that the ring is set from: a desk of stone with a dial of four signs, on the side where one comes in.
+function ringstone(b){b.lathe([[.46,0],[.46,.10],[.36,.18],[.27,.34],[.24,.74],[.34,.88],[.40,.94]],24,'Trim',T.trim,{crease:38});b.with([1,0,0,0, 0,.92,-.39,0, 0,.39,.92,.98],g=>{g.lathe([[.44,-.10],[.47,-.04],[.47,.02],[.42,.05],[.38,.04],[0,.04]],40,'Marble','e8dcc8',{crease:40});g.hoop([0,0,.05],.36,.020,[1,0,0],[0,1,0],'Gilt','ffffff',48,8);g.hoop([0,0,.05],.13,.014,[1,0,0],[0,1,0],'Gilt','ffffff',32,8);for(let i=0;i<4;i++){const a=TAU*(i+.5)/4;g.ball(.245*cos(a),.245*sin(a),.055,.050,'Rune','ffffff',16,10);g.bar([.15*cos(TAU*i/4),.15*sin(TAU*i/4),.05],[.35*cos(TAU*i/4),.35*sin(TAU*i/4),.05],.014,.014,'Gilt','ffffff')}});b.solid(0,0,0,.8,.8,1.2)}
+module.exports={ember,rooms,modes,ringstone,dummy,stop,lines:{E,G,U,RING}}

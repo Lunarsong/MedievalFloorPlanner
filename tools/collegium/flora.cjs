@@ -44,9 +44,11 @@ function puff(b,c,r,n,seed,o={}){
  }
 }
 // A broad tree. `kind` is leaf, olive, pink, lilac, white or rowan (red with berries).
-const looks={leaf:['Leaf',['f4ffd0','e6f2b8','ffffd8']],olive:['Leaf',['d8e0c0','c8d6b4','e2e6c8']],pink:['Blossom',['ffb4d4','ffa8cc','ffc6dc']],lilac:['Blossom',['cdb0ff','bd9ffa','dcbeff']],white:['Blossom',['ffc2cf','ffb0c6','ffd0c4']],rowan:['Leaf',['ffe08a','ffc27a','f2e890']]}
+const looks={leaf:['Leaf',['f4ffd0','e6f2b8','ffffd8']],olive:['Leaf',['d8e0c0','c8d6b4','e2e6c8']],pink:['Blossom',['ffb4d4','ffa8cc','ffc6dc']],lilac:['Blossom',['cdb0ff','bd9ffa','dcbeff']],white:['Blossom',['ffc2cf','ffb0c6','ffd0c4']],rowan:['Leaf',['ffe08a','ffc27a','f2e890']],
+ // The trees of an old wood, and those that live on ash.
+ old:['Leaf',['b9d0a0','c8d49a','a8c8a8']],ash:['Leaf',['c8a878','b89a80','d0b070']]}
 function tree(b,seed=1,o={}){
- const {h=7,kind='leaf',wide=1}=o,go=random(seed*7919),[mat,tints]=looks[kind],bloom=mat==='Blossom',wood=bloom?'b79a86':'d6bd9a'
+ const {h=7,kind='leaf',wide=1}=o,go=random(seed*7919),[mat,tints]=looks[kind],bloom=mat==='Blossom',wood=o.wood||(bloom?'b79a86':'d6bd9a')
  const lean=[(go()-.5)*.10*h,(go()-.5)*.10*h],fork=[lean[0],lean[1],h*(.30+.05*go())],R=h*.034,mid=[0,0,h*.62],big=[h*.44*wide,h*.44*wide,h*.31]
  // The trunk stands on its roots.
  const trunk=curve([0,0,-.35],fork,[(go()-.5)*.05*h,(go()-.5)*.05*h,0],6);tube(b,trunk,[R*2,R*1.5,R*1.16,R*1.04,R,R*.96,R*.94],12,wood)
@@ -60,6 +62,7 @@ function tree(b,seed=1,o={}){
   for(const p of list){const way=curve(knee,[p[0],p[1],p[2]-h*.03],[(go()-.5)*h*.05,(go()-.5)*h*.05,h*.01],3);tube(b,way,[r*.58,r*.42,r*.3,r*.16],6,wood)
    for(let i=0;i<4;i++){const a=go()*TAU,l=h*.10,s=way[2];tube(b,[s,[s[0]+cos(a)*l,s[1]+sin(a)*l,s[2]+h*(.03+.05*go())]],[r*.2,r*.07],4,wood)}}
  }
+ if(o.shade)pads.forEach(p=>b.ball(p[0],p[1],p[2]-h*.012,h*.135,'Shade','ffffff',7,5,.72))
  const t=tints[seed%3];pads.forEach((p,i)=>{const k=.80+.30*(p[2]-mid[2]+big[2])/(2*big[2]),s=h*(.155+.03*go()),c=colour(t).map((v,j)=>min(1,v*k*(1+(go()-.5)*.10)));const C=[fork[0]*.7,fork[1]*.7,mid[2]-h*.12];if(bloom){const e=.80+.42*go();puff(b,p,[s*1.08*e,s*1.08*e,s*.80*e],round(70*e),seed*31+i,{tint:c,size:s*.66,crown:C})
    // Sprigs that stand out of the mass, so that the crown has no hard edge.
    for(let q=0;q<4;q++){const a=go()*TAU,u=-.25+1.1*go(),k=sqrt(max(0,1-u*u)),d=[cos(a)*k,sin(a)*k,u],w=s*(.30+.14*go());puff(b,[p[0]+d[0]*s*1.22*e,p[1]+d[1]*s*1.22*e,p[2]+d[2]*s*.95*e],[w,w,w*.8],9,seed*67+i*7+q,{tint:c,size:w*1.25,low:-.6,crown:C})}
@@ -68,10 +71,11 @@ function tree(b,seed=1,o={}){
  })
 }
 // A weeping tree for the water's edge: its arms arch and hang their leaves in curtains.
-function willow(b,seed=1,h=7){
+function willow(b,seed=1,h=7,o={}){
  const go=random(seed*6271),R=h*.045,wood='c9b48c',top=[.1*h*(go()-.5),.1*h*(go()-.5),h*.46];tube(b,curve([0,0,-.35],top,[h*.03,0,0],5),[R*1.9,R*1.4,R*1.1,R,R*.9,R*.85],12,wood)
  for(let i=0;i<11;i++){const a=TAU*i/11+go()*.4,l=h*(.26+.16*go()),p=[top[0]+cos(a)*l,top[1]+sin(a)*l,h*(.74+.14*go())-l*.25],way=curve(top,p,[0,0,h*.15],5);tube(b,way,[R*.5,R*.4,R*.3,R*.22,R*.15,R*.08],6,wood)
   for(let j=1;j<6;j++)for(let k=0;k<5;k++){const q=way[j],e=a+(go()-.5)*2.4,s=[q[0]+cos(e)*h*.05*go(),q[1]+sin(e)*h*.05*go(),q[2]+.1],L=h*(.30+.22*go()),o=[cos(e),sin(e),0],c=.72+.36*go();spray(b,'Frond',3,s,unit([o[0]*.22,o[1]*.22,-1]),o,min(L,s[2]-.5),h*.17,p=>unit([p[0]-top[0],p[1]-top[1],h*.18]),tone('ffffd4',c),tone('f4ffc4',c*.94),0)}
+  if(o.shade)b.ball(p[0]*.92,p[1]*.92,h*.50,h*.115,'Shade','ffffff',6,5,2.3)
   clump(b,p[0]*.6,p[1]*.6,h*.80,[h*.15,h*.15,h*.09],9,seed*17+i,{mat:'Leaf',tint:'eef6b8',size:h*.15})}
 }
 // The tall dark one of the south: fine sprays that lie close, upright, in a slim flame.

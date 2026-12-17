@@ -2,7 +2,7 @@
 // rose maze and an arbour, Wren a lily pool under willows, Lark a meadow with a ring of chimes, and the
 // Faculty a clipped garden with a moon pool. Places are from the middle of the isle, the lawn is z 0.
 const {random,unit,add,lerp,hash,PI,TAU}=require('./core.cjs'),P=require('./parts.cjs'),F=require('./flora.cjs'),B=require('./buildings.cjs'),{theme:T}=require('./materials.cjs')
-const {sin,cos,max,round,hypot,ceil}=Math,D=180/PI
+const {sin,cos,max,min,round,hypot,ceil}=Math,D=180/PI
 const on=(x,y,r,a)=>[x+r*cos(a),y+r*sin(a)]
 // A seat of stone that follows a ring; from and to in degrees.
 function seat(b,x,y,r,from,to){b.at(x,y,0,0,g=>{g.lathe([[r+.16,0],[r+.16,.36],[r+.26,.40],[r+.28,.47],[r+.24,.50],[r-.24,.50],[r-.28,.47],[r-.26,.40],[r-.16,.36],[r-.16,0]].map(p=>p),max(8,round((to-from)/6)),'Trim',T.trim,{from,to,crease:30});for(const a of [from,to]){const t=a/D;g.at(...on(0,0,r,t),0,a,h=>h.box(0,0,0,.66,.2,.54,'Trim','f6e2b8',{chamfer:.05}))}})
@@ -22,7 +22,18 @@ function pool(b,x,y,r,o={}){const n=56,k=o.lobe||(()=>1),p=Array.from({length:n}
  for(let i=0;i<n;i++)b.face([[x,y,.05],[p[i][0],p[i][1],.05],[p[(i+1)%n][0],p[(i+1)%n][1],.05]],'Marble','8fcac4')
  for(let i=0;i<16;i++){const a=TAU*(i+.5)/16,q=on(x,y,r*k(a)+.08,a);b.solid(...q,0,.55,TAU*r/16*1.1,.6,{yaw:a*D})}return z}
 function lily(b,x,y,z,r,turn,tint){const n=14;b.at(x,y,z+.012+.004*r,turn,g=>{for(let i=0;i<n;i++){const a=.22+(TAU-.44)*i/n,c=.22+(TAU-.44)*(i+1)/n;g.face([[0,0,0],[r*cos(a),r*sin(a),.012],[r*cos(c),r*sin(c),.012]],'Foliage',tint,{normals:[[0,0,1],unit([cos(a)*.2,sin(a)*.2,1]),unit([cos(c)*.2,sin(c)*.2,1])]})}})}
-function lotus(b,x,y,z,s,tint){for(const [n,r,u,k] of [[8,.26,.42,.86],[7,.19,.75,1],[5,.10,1.2,1]])for(let i=0;i<n;i++){const a=TAU*(i+n*.13)/n,d=[cos(a),sin(a)],t=[-sin(a),cos(a)],q=(f,w,h)=>[x+s*(d[0]*f+t[0]*w),y+s*(d[1]*f+t[1]*w),z+s*h],c=F.tone(tint,k);b.sheet([q(.02,0,.02),q(r*.6,.07,r*u*.55),q(r,0,r*u*1.5),q(r*.6,-.07,r*u*.55)],'Petal',c)}b.ball(x,y,z+s*.09,s*.055,'Aether','ffffff',8,6)}
+// A lotus: four rows of cupped petals that open from a closed heart, each drawn to a point and paler toward its foot.
+function lotus(b,x,y,z,s,tint){
+ const ROWS=[[9,.30,.05,.34,.088],[8,.25,.11,.62,.084],[7,.18,.17,.95,.074],[5,.10,.20,1.25,.058]],N=5,M=4
+ ROWS.forEach(([n,far,high,curl,wide],row)=>{for(let i=0;i<n;i++){
+  const a=TAU*(i+row*.37)/n+.16*(hash(i,row*7+round(x*9))-.5),d=[cos(a),sin(a)],t=[-sin(a),cos(a)],e=.94+.12*hash(i+3,row)
+  // Along the petal it leans out and comes up to its tip; across it the edges stand higher than the middle.
+  const at=(j,k)=>{const u=j/N,v=2*k/M-1,w=wide*Math.sin(PI*min(1,.10+.90*u))**.7*(u>.999?0:1),f=.018+far*e*u*(1-.22*u*curl),h=.02+high*u+far*curl*u*u*.85+.35*w*v*v;return [x+s*(d[0]*f+t[0]*w*v),y+s*(d[1]*f+t[1]*w*v),z+s*h]}
+  const slope=(j,k)=>{const A=at(min(N-.02,j+.3),k),B=at(max(0,j-.3),k),C=at(min(j,N-.2),k+.3),E=at(min(j,N-.2),k-.3),p=A.map((q,m)=>q-B[m]),q=C.map((r,m)=>r-E[m]),o=unit([p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]]);return o[2]<0?o.map(r=>-r):o}
+  for(let j=0;j<N;j++)for(let k=0;k<M;k++){const c=F.tone(tint,(.80+.07*row)*(1.04-.16*j/N));const l=j===N-1?[[j,k],[j,k+1],[N,2]]:[[j,k],[j,k+1],[j+1,k+1],[j+1,k]]
+   b.sheet(l.map(([J,K])=>at(J,K)),'Petal',c,{normals:l.map(([J,K])=>slope(J,K))})}}})
+ b.ball(x,y,z+s*.10,s*.042,'Aether','ffffff',10,7)}
+const FACULTY_POOL=[-2,-23.4]
 const gardens={
  rowan(b,hx,s){const c=[hx,-9.5],go=random(41)
   b.at(...c,.03,0,g=>{g.lathe([[1.25,0],[1.25,.16],[1.0,.2],[.96,.34],[.62,.46],[.46,.7],[.52,.84],[.86,.94]],28,'Trim',T.trim,{crease:32});g.lathe([[.5,.86],[1.0,1.0],[1.24,1.26],[1.30,1.42],[1.22,1.43],[1.06,1.26],[.1,1.16]],32,'Brass','ffffff',{crease:40});for(let i=0;i<26;i++){const a=go()*TAU,r=.9*Math.sqrt(go());g.ball(r*cos(a),r*sin(a),1.22+.10*go(),.12+.10*go(),i%3?'Ember':'Iron',i%3?'ffffff':'2c2622',7,5)}g.solid(0,0,0,2,2,1.4);g.light(0,0,2.0,{range:13,power:3,color:'ffa347'})})
@@ -44,7 +55,7 @@ const gardens={
   // Stones to step on, from kerb to kerb.
   for(let i=0;i<7;i++){const x=Q[0]-4.5+i*1.5,y=Q[1]+.28*sin(i*1.9);b.at(x,y,-.2,i*50,g=>{g.lathe([[.56,0],[.58,.52],[.52,.60],[0,.61]],11,'Trim','f3dfb6',{crease:50})})}b.solid(Q[0],Q[1],0,9.6,1.5,.41)
   for(let i=0;i<22;i++){const a=i*2.4,p=on(...Q,4.7*lobe(a)+.75+.6*go(),a);if(Math.abs(p[1]-Q[1])<1.2)continue;i%3===0?F.meadow(b,p[0],p[1],0,.95,2,i):i%3===1?F.fern(b,p[0],p[1],0,.75,i):F.shrub(b,p[0],p[1],0,.45,i)}
-  b.light(Q[0],Q[1],1.3,{range:9,power:1.2,color:'6fe0e6'});return [[...Q,6.4]]},
+  b.light(Q[0],Q[1],1.3,{range:9,power:1.2,color:'6fe0e6'});return Object.assign([[...Q,6.4]],{pools:[[...Q,4.7,lobe]]})},
  lark(b,hx,s){const c=[hx,-9.5],C=[hx-s*16,-14.5],go=random(19)
   b.at(...c,.03,0,g=>{g.lathe([[1.2,0],[1.2,.15],[.9,.2],[.5,.4],[.38,.95],[.6,1.12],[.64,1.22],[0,1.24]],24,'Trim',T.trim,{crease:35});P.armillary(g,0,0,2.15,.85);g.solid(0,0,0,1.8,1.8,2)});for(let i=0;i<4;i++)seat(b,...c,3.7,i*90+28,i*90+62)
   P.disc(b,...C,.04,0,3.9,'Paving','ffffff',40);P.disc(b,...C,.05,3.5,3.62,'Gilt','ffffff',48);P.star(b,...C,.056,2.2,{hi:'6ccab6',lo:'2f7f7a'})
@@ -52,7 +63,7 @@ const gardens={
    for(let k=1;k<7;k++){const t=a+TAU/8*k/7,r=3.8,u=on(...C,r,t),l=.45+.75*Math.abs(sin(k*.9+i*1.7)),top=3.02;b.bar([...u,3.4],[...u,top],.008,.008,'Iron','3b4652');b.at(u[0],u[1],top-l,0,g=>g.lathe([[.028,0],[.032,.02],[.032,l]],8,k%3?'Gold':'Brass','ffffff'));if(k===4)P.crystal(b,u[0],u[1],top-l-.16,.075)}}
   b.hoop([C[0],C[1],3.75],1.9,.035,[1,0,0],[0,1,0],'Brass','ffffff',40,6);for(let i=0;i<4;i++){const a=TAU*i/4;b.bar([...on(...C,3.8,a),3.5],[C[0],C[1],4.15],.03,.03,'Brass','ffffff')}P.crystal(b,C[0],C[1],3.7,.26);b.light(C[0],C[1],3.4,{range:10,power:1.4,color:'8ff0e0'})
   return [[...C,5]]},
- faculty(b){const Q=[-2,-23.4]
+ faculty(b){const Q=FACULTY_POOL
   const z=pool(b,...Q,2.9);P.crystal(b,Q[0],Q[1],1.5,.3);b.hoop([Q[0],Q[1],1.5],.95,.045,[1,0,0],[0,.35,.94],'Gold','ffffff',40,8,-PI*.35,PI*1.35);b.at(...Q,0,0,g=>g.lathe([[.5,-.1],[.4,.3],[.2,.5],[.14,.72],[.3,.86],[0,.9]],20,'Trim',T.trim,{crease:40}));b.light(Q[0],Q[1],1.7,{range:9,power:1.6,color:'9fd4ff'})
   for(const s of [-1,1]){const x=Q[0]+s*7.2;for(const [p,q] of [[[x-2.6,-25.4],[x+2.6,-25.4]],[[x+2.6,-25.4],[x+2.6,-21.4]],[[x+2.6,-21.4],[x-2.6,-21.4]],[[x-2.6,-21.4],[x-2.6,-25.4]],[[x-2.1,-24.9],[x+2.1,-21.9]],[[x-2.1,-21.9],[x+2.1,-24.9]]])F.hedge(b,p,q,.42,.5,round(x+p[1]),{size:.28});for(const [u,v,t] of [[0,1.2,'d6c4ff'],[0,-1.2,'fff4e2'],[1.5,0,'b79cff'],[-1.5,0,'ffd8ec']])F.blooms(b,x+u,-23.4+v,0,.5,round(u*7+v*5+x)+50,t)}
   for(const x of [-5.4,1.4]){b.at(x,-23.4,0,0,g=>{P.pot(g,0,0,0,1.2,'f2e0ba');F.cypress(g,3,2.6);g.solid(0,0,0,.9,.9,2)})}
@@ -78,4 +89,5 @@ const plants={
  beasts:{trees:['leaf','leaf','willow','olive','lilac','white','cypress'],low:[['shrub',4],['bloom',3],['fern',4]],tints:['9fb2ff','ffd9a0','dcc8ff','ffb0c6'],flowers:[0,1,2,3]},
  workshop:{trees:['olive','leaf','cypress'],low:[['shrub',5],['bloom',2],['fern',3]],tints:['fff1c4','b88cf0'],flowers:[0,3]}
 }
+gardens.faculty.pool=FACULTY_POOL
 module.exports={gardens,plants,pool,lily,lotus,seat,arch}

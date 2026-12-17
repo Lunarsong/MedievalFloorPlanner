@@ -15,10 +15,10 @@ function gather(one,set){
  one.places.forEach((p,at)=>{
   const b=one.modules.get(p.name);if(!b||(p.set&&p.set!==set))return
   const c=Math.cos(p.yaw*Math.PI/180),s=Math.sin(p.yaw*Math.PI/180),k=p.scale||1
-  for(const [mat,m] of b.parts){if(SOFT.has(mat))continue
+  for(const [mat,m] of b.parts){if(SOFT.has(mat)||mat==='Shade')continue
    const w=i=>{const x=m.pos[i*3]*k,y=m.pos[i*3+1]*k;return [p.at[0]+x*c-y*s,p.at[1]+x*s+y*c,p.at[2]+m.pos[i*3+2]*k]}
    for(let i=0;i<m.idx.length;i+=3){const t=[w(m.idx[i]),w(m.idx[i+1]),w(m.idx[i+2])],n=cross(sub(t[1],t[0]),sub(t[2],t[0])),l=len(n);if(l<1e-6)continue
-    const j=m.idx[i]*3;list.push({t,n:n.map(v=>v/l),area:l/2,mat,name:p.name,at,tint:[m.col[j],m.col[j+1],m.col[j+2]]})}}
+    const j=m.idx[i]*3;list.push({t,n:n.map(v=>v/l),area:l/2,mat,name:p.name,at,way:p.way,tint:[m.col[j],m.col[j+1],m.col[j+2]]})}}
  })
  return list
 }
@@ -34,6 +34,8 @@ function fights(list){
  for(const g of grid.values())for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){
   const a=list[g[i]],b=list[g[j]]
   if(!fight(a,b))continue
+  // Two ways of the dueling ring are never shown at once.
+  if(a.way&&b.way&&a.way!==b.way)continue
   // One stone of one colour over itself does not show.
   if(a.at===b.at&&alike(a,b))continue
   const key=g[i]<g[j]?g[i]+':'+g[j]:g[j]+':'+g[i];if(done.has(key))continue;done.add(key)

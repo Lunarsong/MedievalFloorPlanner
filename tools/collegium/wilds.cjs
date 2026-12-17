@@ -142,10 +142,10 @@ function slab(b){ // a bridge of one dark arch, along x
 }
 // Columns of basalt: six sides, close together, the tallest in the middle.
 function columns(b,r,h,seed){
- const s=.52,go=random(seed*41);for(let i=-9;i<=9;i++)for(let j=-9;j<=9;j++){const x=s*sqrt(3)*(i+j/2),y=s*1.5*j,d=hypot(x,y)/r;if(d>1||hash(i,j,seed)>1.25-d*.5)continue;const t=h*(1-.78*d**1.4)*(.82+.3*hash(i,j,seed+1));b.at(x,y,-.6,30,g=>{g.lathe([[s*.985,0],[s*.985,t+.52],[s*.92,t+.6],[0,t+.6]],6,'Rock',F.tone(['6a5c68','5c5060','786a72'][floor4(hash(i,j,seed+2))%3],.9+.2*go()),{facet:true,crease:5})});if(d>.55||t<1.2)b.solid(x,y,0,s*1.7,s*1.7,t)}b.solid(0,0,0,r*1.15,r*1.15,h*.8)
+ const s=.52,go=random(seed*41);for(let i=-9;i<=9;i++)for(let j=-9;j<=9;j++){const x=s*sqrt(3)*(i+j/2),y=s*1.5*j,d=hypot(x,y)/r;if(d>1||hash(i,j,seed)>1.25-d*.5)continue;const t=h*(1-.78*d**1.4)*(.82+.3*hash(i,j,seed+1));const tone=F.tone(['7c7078','686068','8a8088'][floor4(hash(i,j,seed+2))%3],.9+.2*go()),top=t+.6,w=[];for(let z=0,q=0;z<top-.3;q++){const n=min(top-.06,z+.55+.7*hash(i*5+q,j,seed+5)),e=s*(.965+.02*hash(i+q,j,seed+6));w.push([e,z+.03],[e,n-.03],[e*.955,n]);z=n}w.push([s*.80,top],[0,top+.05*(hash(i,j,9)-.5)]);b.at(x,y,-.6,30,g=>g.lathe(w,6,'Crag',tone,{facet:true,crease:12}));if(d>.55||t<1.2)b.solid(x,y,0,s*1.7,s*1.7,t)}b.solid(0,0,0,r*1.15,r*1.15,h*.8)
 }
 // The phoenix' place: a stair of columns with a gilt nest on the highest.
-function perch(b){columns(b,3.6,7.2,5);b.at(0,0,0,0,g=>{g.lathe([[1.15,6.0],[1.35,7.7],[0,7.75]],6,'Rock','6a5c68',{facet:true});Z.nest(g,0,0,7.75,1.5,1,'ffd27a','Gold')});for(let i=0;i<14;i++){const a=i*2.4;F.blooms(b,(4.4+.8*hash(i,2))*cos(a),(4.4+.8*hash(i,2))*sin(a),0,.5,i+700,['ff8a50','ffc27a','ff6f4e'][i%3])}b.light(0,-1.2,8.6,{range:10,power:1.2,color:'ffb04a'})}
+function perch(b){columns(b,3.6,7.2,5);b.at(0,0,0,0,g=>{g.lathe([[1.15,6.0],[1.35,7.7],[0,7.75]],6,'Crag','7c7078',{facet:true});Z.nest(g,0,0,7.75,1.5,1,'ffd27a','Gold')});for(let i=0;i<14;i++){const a=i*2.4;F.blooms(b,(4.4+.8*hash(i,2))*cos(a),(4.4+.8*hash(i,2))*sin(a),0,.5,i+700,['ff8a50','ffc27a','ff6f4e'][i%3])}b.light(0,-1.2,8.6,{range:10,power:1.2,color:'ffb04a'})}
 // Caves for the young of dragons: vaults of dark stone with warm beds of embers and gold.
 function caves(b){
  const dark=['6e6068','5e525c','7c6e74'];for(const [k,[x,y,a,s]] of [[-5.2,.6,14,1],[2.6,1.4,-6,1.25],[9.2,-1.2,-26,.85]].entries())b.at(x,y,0,a,g=>{
@@ -169,13 +169,14 @@ function frostHeight(x,y){
 const frostWalks=[[[38,-4],[30,-1],[26,4]],[[30,-1],[24,-19],[10,-21],[-2,-17]],[[26,4],[14,6],[5,0],[2,-9],[-2,-17],[-14,-16],[-24,-11]],[[14,6],[12,18],[5,27]],[[-2,-17],[-1.4,-24.5],[-9,-27]]]
 // An icicle or a spire: six sides, each cut at a slant.
 function spire(b,x,y,z,r,h,seed){const a=seed*1.7;b.with([1,0,.14*sin(a),x,0,1,.14*cos(a*1.3),y,0,0,1,z],g=>{g.lathe([[r*.92,-.4],[r,h*.18],[r*.72,h*.62],[0,h]],6,'Ice',['dff4ff','c4e8ff','e8e4ff'][seed%3],{facet:true,crease:5})})}
-function fir(b,seed=1){
+function fir(b,seed=1,o={}){
  // Rounds of boughs that droop, dark under their snow, and the snow on each of them a soft pad of its own.
  const go=random(seed*61),h=6.4+1.7*(seed%3),n=8;b.lathe([[.30,-.3],[.22,h*.3],[.05,h*.96]],10,'Bark','8a6c54',{crease:60})
  for(let k=0;k<n;k++){const t=k/n,z=.85+(h-1.25)*t,R=(1-t)**.9*h*.27+.34,m=max(4,round(8-4*t)),turn=go()*TAU
   F.clump(b,0,0,z-.02,[R*1.06,R*1.06,h*.055],round(34-20*t),seed*90+k,{mat:'Frond',size:.50+.42*R/2,up:.2,least:-.85,droop:.62,tint:'6f9a88',dark:.45})
-  for(let i=0;i<m;i++){if(go()<.16)continue;const a=turn+TAU*(i+.25*(go()-.5))/m,c=cos(a),q=sin(a),L=R*(.40+.10*go()),W=R*(1.85/m)*(.85+.3*go()),H=.07+.07*R,d=R*.58;b.with([c*L,-q*W,0,d*c,q*L,c*W,0,d*q,-.42*L,0,H,z+.09+.02*R],g=>g.ball(0,0,0,1,'Snow',i%3?'ffffff':'eef6ff',9,5))}}
- b.ball(0,0,h-.28,.13,'Snow','ffffff',8,5,2.4);b.solid(0,0,0,.6,.6,3)
+  F.clump(b,0,0,z+.05+.03*R,[R*1.0,R*1.0,h*.045],round(30-18*t),seed*97+k,{mat:'Rime',size:.46+.40*R/2,up:.75,least:-.25,droop:.50,tint:k%2?'ffffff':'f2f8ff',dark:.80})}
+ if(o.shade)for(let k=0;k<4;k++){const t=k/4,R=(1-t)**.9*h*.27*.80+.2;b.lathe([[R,.8+h*t*.84],[R*.45,.8+h*(t*.84+.15)],[0,.8+h*(t*.84+.23)]],8,'Shade','ffffff',{crease:60})}
+ F.clump(b,0,0,h-.42,[.16,.16,.34],14,seed*101,{mat:'Rime',size:.30,up:.9,least:-.6,droop:.2,tint:'ffffff',dark:.85});b.solid(0,0,0,.6,.6,3)
 }
 // The frozen pond: clear ice, cracked in white, with a fountain that froze as it fell.
 function frozen(b){
@@ -197,17 +198,8 @@ function frostnest(b){ring(9,2.5,(x,y,a,i)=>spire(b,x,y,0,.42,2.2+2.2*hash(i,3),
 // ---- What each isle has: `form` is added to its lawn, `walks` are trodden, `places` are kept clear ([x, y, radius]).
 const wilds={
  beasts:{trees:40,low:210,flowers:420,places:{lodge:[7,-12,11.5],lagoon:[-19,-9,10.5],tortoise:[6,6,6.4],warren:[-18,17,8.4],roost:[30,-5,7],green:[25,17,9.4]},
-  walks:[{w:2.6,p:[[8,-28.6],[7,-23],[7,-18.4]]},{w:2.2,p:[[7,-21],[-4,-20],[-12,-19.4],[-29.5,-15],[-33,-6],[-31,5],[-24,5.6],[-9.4,3.6],[-6.4,-5],[-4.6,-16],[-4,-20]]},{w:2.2,p:[[7,-21],[19,-20.4],[34,-17],[40.8,-6],[38,4.6],[20.4,4.6],[18.6,-7],[19,-20.4]]},{w:2.2,p:[[-9.4,3.6],[-7.4,10],[-8,22],[-13,27],[-34,28]]},{w:2.2,p:[[20.4,4.6],[14.8,9.2],[13.4,20],[10,28],[4,38.6]]},{w:2.2,p:[[38,4.6],[38,14],[42,24]]},{w:2,p:[[-7.4,10],[2,14.4],[13.4,14.6]]},{w:2,p:[[-13,27],[0,28.6],[10,28]]}]},
- meadow:{trees:14,kinds:['leaf','leaf','olive','white'],low:120,flowers:1150,places:{oak:[-20,12,5],spring:[-31,-10,6.6],byre:[12,-12,10],hill:[25,15,9],ruin:[0,28,6]},mounds:[[-20,12,18,4.6],[-4,-25,11,2.0],[2,27,12,1.9],[33,-12,9,1.6]],up:['oak','ruin'],
-  walks:[{w:2.4,p:[[-5,-34],[-4,-24],[-2,-18.4],[12,-18.2],[24,-18],[32,-13],[38,-8]]},{w:2.8,p:[[-2,-18.4],[-20,-20],[-37,-18],[-41.4,-4],[-38,14],[-28,27],[-12,33],[8,36],[26,29],[37,18],[38,4],[30,1],[14,0],[-4,-2],[-12,-10],[-20,-20]]},{w:1.8,p:[[-4,-2],[-12,4],[-17,8]]},{w:1.8,p:[[14,0],[15,8]]}]},
- forest:{trees:118,big:1.45,kinds:['leaf','leaf','leaf','olive','leaf','cypress','rowan'],low:420,flowers:170,places:{hollow:[17,6,7.4],glade:[-12,-2,7.4],den:[-22,20,5.6],log:[4,-20,5.4]},mounds:[[-27,29,9,2.2],[24,22,12,2.4],[20,-24,10,1.6]],
-  walks:[{w:2.2,p:[[-4,-33],[-5,-24],[-3,-12],[2,-4],[13,-3.4],[17,-2.4]]},{w:2,p:[[-5,-24],[-18,-18],[-28,-8],[-28,6],[-20,13],[-6,16],[6,16],[10,12],[8,2],[2,-4]]},{w:2,p:[[17,-2.4],[28,-6],[37,-13]]},{w:1.8,p:[[6,16],[14,25],[27,14],[30,2],[28,-6]]}]},
- swamp:{trees:34,kinds:['willow','willow','willow','olive','lilac'],low:170,flowers:140,places:{hut:[14,10,5],grove:[-21,-15,8.6]},form:bogHeight,walks:[{w:2,p:[[14,10],[4.6,8]]},{w:1.8,p:[[-20,-4],[-21,-8]]},{w:2,p:[[37,-9],[30.6,-8]]},{w:2,p:[[-4,36],[-4,32]]},{w:2,p:[[-36,0],[-26.6,4]]}]},
- frost:{trees:44,kinds:['fir'],low:0,flowers:0,ash:true,places:{frozen:[15,-9,9.6],icecave:[-9,-22,7],icearch:[14,24,7],frostnest:[-27,-13,4.6]},form:frostHeight,walks:frostWalks.map(p=>({w:2,p,cut:true}))},
- volcano:{trees:15,kinds:['rowan'],low:46,flowers:0,ash:true,places:{perch:[-13,-20.4,5.6],caves:[20,-21,10.4]},form:coneHeight,
-  walks:[{w:2.6,p:[[-34,-22],[-29,-12],[-29,0],[-25.4,3]]},{w:2.2,p:[[-29,0],[-32,12],[-29,24],[-20,34]]},{w:2.2,p:[[-29,-12],[-18,-25.6],[over[0]-4.4,over[1]]]},{w:2.2,p:[[over[0]+4.4,over[1]],[8,-25],[18,-27],[27,-25]]},{w:2.2,p:road.map(q=>q.slice(0,2)),cut:true}]}
+  walks:[{w:2.6,p:[[8,-28.6],[7,-23],[7,-18.4]]},{w:2.2,p:[[7,-21],[-4,-20],[-12,-19.4],[-29.5,-15],[-33,-6],[-31,5],[-24,5.6],[-9.4,3.6],[-6.4,-5],[-4.6,-16],[-4,-20]]},{w:2.2,p:[[7,-21],[19,-20.4],[34,-17],[40.8,-6],[38,4.6],[20.4,4.6],[18.6,-7],[19,-20.4]]},{w:2.2,p:[[-9.4,3.6],[-7.4,10],[-8,22],[-13,27],[-34,28]]},{w:2.2,p:[[20.4,4.6],[14.8,9.2],[13.4,20],[10,28],[4,38.6]]},{w:2.2,p:[[38,4.6],[38,14],[42,24]]},{w:2,p:[[-7.4,10],[2,14.4],[13.4,14.6]]},{w:2,p:[[-13,27],[0,28.6],[10,28]]}]}
 }
-for(const [k,w] of Object.entries(wilds))if(w.form)L.isles[k].form=w.form
 // Where birds come down: tall posts with arms, boxes and a bath; and the round lawn where great wings land.
 function roost(b){
  for(const [x,y,h,n,i] of [[0,1.6,7.4,4,1],[-3.8,-1.4,5.2,3,2],[3.7,-1.8,6.0,3,3],[-2.4,4.6,4.6,3,4],[3.6,4.0,5.0,3,5]])b.at(x,y,0,i*31,g=>{g.lathe([[.34,0],[.34,.2],[.2,.35],[.15,1.2],[.12,h],[0,h+.1]],12,'Iron','2c6f62',{crease:35});for(let k=0;k<n;k++){const z=h*(.48+.5*k/n),l=1.9-.35*k,a=k*70/D;for(const s of [-1,1]){const p=[[0,0,z],[s*l*.5*cos(a),s*l*.5*sin(a),z+.34],[s*l*cos(a),s*l*sin(a),z+.26]];F.tube(g,p,[.07,.055,.04],7,'2c6f62','Iron');g.bar([s*l*cos(a)+.35*sin(a),s*l*sin(a)-.35*cos(a),z+.28],[s*l*cos(a)-.35*sin(a),s*l*sin(a)+.35*cos(a),z+.28],.07,.07,'Wood','c99a6c');if((k+(s>0?1:0))%2)g.at(s*l*.62*cos(a),s*l*.62*sin(a),z-.75,a*D,e=>{e.lathe([[0,0],[.28,.04],[.34,.3],[.3,.6],[0,1.0]],12,'Paint',['d9653e','3f9a92','e9b44c','8a5ac2'][(k+i)%4],{crease:45});e.with([1,0,0,0, 0,0,1,-.345, 0,-1,0,.36],q=>P.disc(q,0,0,0,0,.1,'Iron','1c1a1c',12));e.bar([0,0,.98],[0,0,1.2],.03,.03,'Iron','2c6f62')})}}P.finial(g,0,0,h,.7);g.solid(0,0,0,.6,.6,h)})

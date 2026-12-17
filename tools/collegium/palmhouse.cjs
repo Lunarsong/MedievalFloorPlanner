@@ -69,16 +69,16 @@ const blend=(a,c,t)=>[0,2,4].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)
 function glow(b,x,y,z,r,seed){
  const go=random(seed*71+3)
  for(let i=0;i<3;i++){
-  const a=go()*TAU,d=i?.22*r*2:0,h=r*(.5+.6*go()),c=r*(.28+.2*go()),n=c>.55?30:c>.28?20:14,rows=c>.28?6:4,f=go()*TAU,g=go()*TAU,lean=.16*h,[rim,crown]=[['e6c8ff','9a62e0'],['c4f4ff','3f9fe6'],['ffd0ee','c060c8']][(seed+i)%3]
+  const a=go()*TAU,d=i?.22*r*2:0,h=r*(.5+.6*go()),c=r*(.28+.2*go()),n=c>.4?40:c>.2?30:18,rows=c>.2?9:5,f=go()*TAU,g=go()*TAU,lean=.16*h,[rim,crown]=[['e6c8ff','9a62e0'],['c4f4ff','3f9fe6'],['ffd0ee','c060c8']][(seed+i)%3]
   const round=t=>1+.05*sin(2*t+f)+.035*sin(3*t+g)+.015*sin(7*t+f),stem=v=>[lean*v*v*cos(f),lean*v*v*sin(f)]
   b.at(x+d*cos(a),y+d*sin(a),z,0,q=>{
    // The stem, wide at its foot, with a ring under the cap.
-   skin(q,(u,v)=>{const t=u*TAU,w=c*(.19+.13*(1-v)**3+.04*v**6),[e,s]=stem(v);return [e+w*cos(t),s+w*sin(t),v*(h+c*.12)]},c>.28?12:8,5,'Trim',{of:v=>blend('d8b48c','fff4e2',v)})
+   skin(q,(u,v)=>{const t=u*TAU,w=c*(.19+.13*(1-v)**3+.04*v**6),[e,s]=stem(v);return [e+w*cos(t),s+w*sin(t),v*(h+c*.12)]},c>.2?18:10,7,'Trim',{of:v=>blend('d8b48c','fff4e2',v)})
    const [e,s]=stem(1)
    // The cap: its rim turned in, high in the middle. Then the gills, which shine.
    skin(q,(u,v)=>{const t=u*TAU,m=v*PI*.56-.19,k=v>=1?0:max(0,cos(m)/cos(0))*(1-.04*v);return [e+c*k*round(t)*cos(t),s+c*k*round(t)*sin(t),h+c*(.1+.62*sin(m)+.05*(1-v)*sin(4*t+g))]},n,rows,'Glowcap',{top:true,of:v=>blend(rim,crown,min(1,v*1.5))})
    skin(q,(u,v)=>{const t=-u*TAU,k=.965*(1-v*.8);return [e+c*k*round(t)*cos(t),s+c*k*round(t)*sin(t),h+c*(.0+.16*v+.05*(1-v)*sin(4*t+g))]},n,1,'Aether',{of:()=>'ffffff'})
-   if(c>.2)for(let j=0;j<7;j++){const t=j*2.4+f,v=.3+.1*(j%5),m=v*PI*.56-.19,k=cos(m)*(1-.04*v),w=c*(.05+.05*hash(j,seed)),P=[e+c*k*round(t)*cos(t),s+c*k*round(t)*sin(t),h+c*(.1+.62*sin(m)+.05*(1-v)*sin(4*t+g))],up=[cos(t)*cos(m)*.62,sin(t)*cos(m)*.62,sin(m)],l=hypot(...up),o=up.map(x=>x/l),A=[-sin(t),cos(t),0],B=[o[1]*A[2]-o[2]*A[1],o[2]*A[0]-o[0]*A[2],o[0]*A[1]-o[1]*A[0]];q.face(Array.from({length:8},(_,i)=>{const z=TAU*i/8;return P.map((x,y)=>x+o[y]*c*.012+w*(A[y]*cos(z)+B[y]*sin(z)))}),'Pearl','ffffff',{normal:o})}
+   if(c>.2)for(let j=0;j<7;j++){const t=j*2.4+f,v=.3+.1*(j%5),m=v*PI*.56-.19,k=cos(m)*(1-.04*v),w=c*(.05+.05*hash(j,seed)),P=[e+c*k*round(t)*cos(t),s+c*k*round(t)*sin(t),h+c*(.1+.62*sin(m)+.05*(1-v)*sin(4*t+g))],up=[cos(t)*cos(m)*.62,sin(t)*cos(m)*.62,sin(m)],l=hypot(...up),o=up.map(x=>x/l),A=[-sin(t),cos(t),0],B=[o[1]*A[2]-o[2]*A[1],o[2]*A[0]-o[0]*A[2],o[0]*A[1]-o[1]*A[0]];q.face(Array.from({length:14},(_,i)=>{const z=TAU*i/14;return P.map((x,y)=>x+o[y]*c*.012+w*(A[y]*cos(z)+B[y]*sin(z)))}),'Pearl','ffffff',{normal:o})}
   })
  }
 }

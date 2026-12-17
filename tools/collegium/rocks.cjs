@@ -36,7 +36,9 @@ function rocks(land,atBridge,culverts){
    const big=go()<(row?.3:.45),name=big?'CliffB':'CliffA',m=scans[name],k1=(row?.58:1)*high*(.92+.3*go())/m.high*(big?.82:1),w=m.wide*k1,q=at(u+w/2);u+=w*(big?.55:.6)
    const n=q.n.map(v=>v*ccw);if([0,.36,-.36].some(e=>shut(k,q.x-n[1]*w*e,q.y+n[0]*w*e)))continue
    const t=face(q.x,q.y,n,s.z),out=row?t+2.2+1.6*go():t+(big?.1:.5)*k1-.2,yaw=atan2(n[1],n[0])*180/PI-90+16*(go()-.5)
-   put(k,name,q.x+n[0]*out,q.y+n[1]*out,row?SEA-1.2+(go()-.5)*1.4:s.z-m.high*k1*.93+(go()-.62)*.9,yaw,k1)
+   const X=q.x+n[0]*out,Y=q.y+n[1]*out,z=row?SEA-1.2+(go()-.5)*1.4:s.z-m.high*k1*.93+(go()-.62)*.9
+   // Beside a garden that is cut level the top stays under the lawn: else it comes up through the beds.
+   const bed=!row&&(land.greens||[]).some(([gx,gy,r])=>hypot(X-gx,Y-gy)<r+w*.75);put(k,name,X,Y,bed?min(z,s.z-m.high*k1-.25):z,yaw,k1)
   }
   // Blocks that have fallen to the water: a great one, and smaller ones about it that grow fewer on the way out.
   for(let u=0;u<all;u+=3.4+3.6*go()){

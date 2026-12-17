@@ -31,9 +31,9 @@ function nest(b,x,y,z,r,eggs,tint='ffe2a8',mat='Trim'){b.at(x,y,z,0,g=>{for(let 
 // A rock: a body cut by many planes, as stone breaks, its faces a little worn. `r` are its half sizes about (x, y, z).
 const grain=(x,y,z,s)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),f=t=>t*t*(3-2*t),u=f(x-i),v=f(y-j),w=f(z-k),h=(a,c,e)=>hash(i+a,(j+c)*7.3+(k+e)*131.7,s);return lerp(lerp(lerp(h(0,0,0),h(1,0,0),u),lerp(h(0,1,0),h(1,1,0),u),v),lerp(lerp(h(0,0,1),h(1,0,1),u),lerp(h(0,1,1),h(1,1,1),u),v),w)-.5}
 const body=(r,seed)=>{const go=random(seed*733+5),cuts=Array.from({length:24},(_,i)=>{const z=1-2*(i+.5)/24,a=i*2.4+go()*.9,q=sqrt(1-z*z);return [unit([q*cos(a)+.3*(go()-.5),q*sin(a)+.3*(go()-.5),z+.3*(go()-.5)]),.70+.30*go()]})
- return d=>{let t=1.15;for(const [n,h] of cuts){const e=d[0]*n[0]+d[1]*n[1]+d[2]*n[2];if(e>.05)t=min(t,h/e)}const g=.16*grain(d[0]*3+9,d[1]*3+9,d[2]*3+9,seed)+.07*grain(d[0]*8+20,d[1]*8+20,d[2]*8+20,seed+1);return [0,1,2].map(i=>d[i]*(t+g)*r[i])}}
+ return d=>{let t=1.15;for(const [n,h] of cuts){const e=d[0]*n[0]+d[1]*n[1]+d[2]*n[2];if(e>.05)t=min(t,h/e)}const g=.20*grain(d[0]*3+9,d[1]*3+9,d[2]*3+9,seed)+.11*grain(d[0]*7+20,d[1]*7+20,d[2]*7+20,seed+1)-.05*abs(grain(d[0]*5+3,d[1]*5+3,d[2]*9+3,seed+2));return [0,1,2].map(i=>d[i]*(t+g)*r[i])}}
 const ROCK=3.4 // what one picture of the stone covers
-function rock(b,x,y,z,r,seed,tint='e6d6bc',mat='Rock'){
+function rock(b,x,y,z,r,seed,tint='fff2e0',mat='Crag'){
  const at=body(r,seed),n=44,m=24,D0=(i,j)=>{const a=TAU*i/n,e=PI*j/m;return [sin(e)*cos(a),sin(e)*sin(a),cos(e)]},P0=(i,j)=>at(D0(i,j)),N0=(i,j)=>{const e=.35,q=min(m-.5,max(.5,j)),A=P0(i+e,q),B=P0(i-e,q),C=P0(i,q+e),E=P0(i,q-e),u=A.map((v,k)=>v-B[k]),v=C.map((w,k)=>w-E[k]),c=unit([v[1]*u[2]-v[2]*u[1],v[2]*u[0]-v[0]*u[2],v[0]*u[1]-v[1]*u[0]]);return c}
  const pts=[],nor=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){pts.push(P0(i,j).map((v,k)=>v+[x,y,z][k]));nor.push(N0(i,j))}const w=n+1
  for(let j=0;j<m;j++)for(let i=0;i<n;i++){const q=[(j+1)*w+i,(j+1)*w+i+1,j*w+i+1,j*w+i],f=j===0?[q[0],q[1],q[2]]:j===m-1?[q[0],q[2],q[3]]:q,mid=[0,1,2].map(a=>f.reduce((t,k)=>t+abs(nor[k][a]),0)*(a===2?1.15:1)),side=mid.indexOf(max(...mid));if(f.every(k=>pts[k][2]<-.4))continue
@@ -41,7 +41,7 @@ function rock(b,x,y,z,r,seed,tint='e6d6bc',mat='Rock'){
   const uv=f.map(k=>{const p=pts[k];return (side===0?[p[1],p[2]]:side===1?[p[0],p[2]]:[p[0],p[1]]).map(v=>v/ROCK)}),shade=k=>{const i=k%w,j=(k-i)/w;return F.tone(tint,.80+.28*(1-j/m)+.14*grain((i%n)*.5,j*.5,0,seed+3))}
   b.face(f.map(k=>pts[k]),mat,tint,{normals:f.map(k=>nor[k]),uv,tints:f.map(shade)})}
 }
-const stone=(b,x,y,h,w,seed,tint='e8dcc4')=>{rock(b,x,y,h*.36,[w*1.0,w*.8,h*.72],seed,tint);b.solid(x,y,0,w*1.5,w*1.2,h)}
+const stone=(b,x,y,h,w,seed,tint='fff2e0')=>{rock(b,x,y,h*.36,[w*1.0,w*.8,h*.72],seed,tint);b.solid(x,y,0,w*1.5,w*1.2,h)}
 
 // ---- The gardens.
 function lagoon(b){

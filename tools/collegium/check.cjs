@@ -50,19 +50,18 @@ const walk=(one,solids,line)=>{for(let i=0;i<line.length-1;i++){const [a,b]=[lin
     ...set([50,4,0],[['the Archive, the top terrace',2,0,3],['the Archive, the roof deck',-8,-13,6.7],['the Archive, the tower',-14,13,5.6],['the library',10,0,3],['the library, the gallery',5.2,5,6.7],['the library, the upper gallery',5.2,5,10.1],['the library, the upper gallery in the east',14.8,5,10.1]]),
     ...set([55,-33,0],[['the glasshouse',0,-9.5,0],['the glasshouse, north',0,9.5,0],['the glasshouse, a corner house',8.6,12,0],['the glasshouse, across from it',-8.6,-12,0]]),
     ...set([...isles.workshop.at,isles.workshop.z],[['the workshop',-13,0,0],['the hall of the colossus',18,0,0],['the workshop, the first floor',-12,0,4.4],['the workshop, the loft',-9,0,8.8],['the north walkway',10,8.4,4.4],['the south walkway',10,-8.4,4.4],['the dock',42,0,0]]),
-    ...set([...isles.beasts.at,isles.beasts.z],[['the lodge',7,-11,0],['the deck of the lodge',1,-11,4.64],['the jetty',-14.4,-13,.5],['the perches',30,1,0],['the landing green',25,17,.05],['the warren',-18,11,0],['the tortoise',0,5,0],['the north shore',4,37,0]]),
-    ...set([...isles.swamp.at,isles.swamp.z],[['the hut in the swamp',14,9,.16],['the boards in the west',-26.6,3.6,.16],['the glowing grove',-21,-11,.1],['the north boards',-4,31,.16]]),
-    ...set([...isles.frost.at,isles.frost.z],[['the frozen pond',15,-5,-.1],['the cave of ice',-9,-25.6,-.3],['the arch of ice',9,20,.25]]),
-    ...set([...isles.forest.at,isles.forest.z],[['the hollow tree',17,6,0],['the glade',-12,-6,0],['the den',-22,20,0],['the east of the forest',29,2,0]]),
-    ...set([...isles.meadow.at,isles.meadow.z],[['the great oak',-17,8,4.1],['the spring',-31,-16,0],['the byre',12,-13,.04],['the hill of the nest',25,12.5,1.95],['the ruin',0,24,1.4]]),
-    ...set([...isles.volcano.at,isles.volcano.z],[['the caves',20,-25,0],['the place of the phoenix',-13,-25.6,0],['beyond the arch',6,-27.5,.4],['the rim of the volcano',9.8,-.6,14.4]])]
+    ...set([...isles.beasts.at,isles.beasts.z],[['the lodge',7,-11,0],['the deck of the lodge',1,-11,4.64],['the jetty',-14.4,-13,.5],['the perches',30,1,0],['the landing green',25,17,.05],['the warren',-18,11,0],['the tortoise',0,5,0],['the north shore',4,37,0]])]
    for(const set of ['dining','assembly']){const f=flood(one,one.solids.filter(s=>!s.set||s.set===set),[0,-60*UNIT,0],{sea:-9.2});for(const [n,p] of places)assert(f.reached(...p,1.6),`${set}: nobody can walk to ${n}`);places_n=places.length
-    // Who steps off the boards into the swamp walks out of it again.
-    const [X,Y]=isles.swamp.at,wet=[];for(let x=-24;x<=24;x+=1.5)for(let y=-22;y<=22;y+=1.5){const p=[(X+x)*UNIT,(Y+y)*UNIT],z=one.land.height(...p);if(z<(isles.swamp.z-.7)*UNIT&&f.free(...p,z))wet.push([...p,z])}
-    assert(wet.length>60,'the swamp has no water');for(const p of wet)assert(f.reached(...p,.9),`${set}: nobody gets out of the swamp at ${p.map(v=>v.toFixed(1))}`)
     assert(!f.reached(0,0,9*UNIT),'a place in the air was reached')}
    // It does find a way that is shut: with no floor in the library nobody gets in.
    const lib=one.solids.filter(s=>!s.set||s.set==='dining').filter(s=>!(Math.hypot(s.at[0]-60*UNIT,s.at[1]-5.5*UNIT)<2&&s.size[1]>30*UNIT));assert(!flood(one,lib,[0,-60*UNIT,0],{sea:-8}).reached(60*UNIT,4*UNIT,3*UNIT,1.6),'a library with no floor was not found')}
+  // Each stop of the tide tram is got to from the land, and from it every place of its habitat.
+  let wide_n=0
+  {const solids=one.solids.filter(s=>!s.set),campus=flood(one,one.solids.filter(s=>!s.set||s.set==='dining'),[0,-60*UNIT,0],{sea:-14.4})
+   for(const s of one.tram.stops){const on=[0,1].map(k=>s.track[k]+s.out[k]*3.2*UNIT).concat(s.track[2])
+    if(s.key==='beasts'){assert(campus.reached(...on,1.6),'nobody can walk to the stop of the tram at the beasts');continue}
+    const q=one.habitats[s.key],R=Math.max(...Object.values(q.places).map(p=>Math.hypot(p[0]*UNIT-on[0],p[1]*UNIT-on[1])))+60,f=flood(one,solids.filter(e=>Math.hypot(e.at[0]-on[0],e.at[1]-on[1])<R),on,{sea:-14.9})
+    for(const [n,p] of [...Object.entries(q.places),...q.pastures.map((p,i)=>['pasture '+(i+1),p])]){wide_n++;assert(f.reached(p[0]*UNIT,p[1]*UNIT,one.land.height(p[0]*UNIT,p[1]*UNIT),(p[3]||6)*UNIT),`${s.key}: nobody can walk to ${n} from the tram`)}}}
   // The walk itself finds what it should: a rail put across a sloping bridge, and a bridge with no floor.
   {const q=bridges[0],name='bridge to '+q.to,m=ways[name][1].map((v,k)=>(v+ways[name][2][k])/2),near=s=>Math.hypot(s.at[0]-m[0],s.at[1]-m[1])<1.5*UNIT&&s.pitch,deck=one.solids.find(s=>near(s)&&s.size[0]>3);assert(deck,'no sloping deck at the middle of the '+name)
    const rail={...deck,at:[deck.at[0],deck.at[1],deck.at[2]+1],size:[.4,deck.size[1],2.4]};assert.match(String(walk(one,[...one.solids,rail],ways[name])),/blocked/,'a rail along the middle of a sloping bridge was not found')
@@ -80,6 +79,6 @@ const walk=(one,solids,line)=>{for(let i=0;i<line.length-1;i++){const [a,b]=[lin
   let most=0,behind=0
   for(const set of ['dining','assembly']){const f=A.fights(A.gather(one,set)),area=f.reduce((s,r)=>s+r[1].area,0);most=Math.max(most,area);assert(area<1,`${set}: ${area.toFixed(2)} m2 of faces fight, first ${f[0]?.[0]} at ${f[0]?.[1].at.map(v=>v.toFixed(1))}`)}
   const seen=A.holes(A.gather(one,'dining'),one.land);behind=seen.reduce((s,r)=>s+r[1].area,0);assert(behind<8*UNIT*UNIT,`${behind.toFixed(1)} m2 of faces are seen from behind, first ${seen[0]?.[0]} at ${seen[0]?.[1].at.map(v=>v.toFixed(1))}`)
-  console.log(`collegium: ${one.modules.size} modules valid and the same twice, ${Object.keys(ways).length} ways and ${places_n} places reached on foot in both settings of the hall, ${most.toFixed(2)} m2 of faces in one plane, ${behind.toFixed(1)} m2 seen from behind, no cloth that tears`)
+  console.log(`collegium: ${one.modules.size} modules valid and the same twice, ${Object.keys(ways).length} ways, ${places_n} places of the campus and ${wide_n} of the habitats reached on foot in both settings of the hall, ${most.toFixed(2)} m2 of faces in one plane, ${behind.toFixed(1)} m2 seen from behind, no cloth that tears`)
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 })().catch(e=>{console.error(e.message);process.exit(1)})

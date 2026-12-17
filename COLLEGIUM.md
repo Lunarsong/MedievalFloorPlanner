@@ -31,14 +31,18 @@ the lamps, the rooms and the materials. Axes are the kit's: x east, y north, z u
 | `buildings.cjs`, `wings.cjs`, `hall.cjs` | Observatory, faculty, the court with its pool that seven steps go down to, skywalk; the residences with their rooms; the Great Hall |
 | `ember.cjs`, `archive.cjs` | The two wings about the court: a tall west wing that bends into a north arm, a lower south wing, and a range that closes a small court behind the arm, about one great dueling ring; terraces, a tower, a roof deck and the library on three floors |
 | `works.cjs`, `palmhouse.cjs`, `beasts.cjs` | The artificers' workshop with the hall of the colossus; the glasshouse; the isle of the magical beasts |
-| `wilds.cjs` | The wild isles round it, joined in a ring by bridges: a swamp, an old forest, a meadow and a volcano; a bridge from the swamp leads to the isle of snow |
+| `habitats.cjs` | The ground of the five great habitats far out: high meadow, fire mountain, old forest, frozen peak and lantern marsh, each about six hundred meters across; an outline, a landform, and rain that carves it; level places for what is built, trails that find their own way, and what lies and grows where |
+| `country.cjs` | What stands in the habitats: the landmarks on their level places, lakes, ice and fire, boards over the marsh, the woods tree by tree and the leaves that fell from them |
+| `wilds.cjs` | The landmarks themselves, each made once: the hollow tree, the glade, the den, the hut and the rest |
+| `tram.cjs` | The tide tram: a line on the sea bed round by the beasts' isle and the habitats, its viaduct, six stops and the car |
+| `reef.cjs` | The gardens of the sea beside the line: kelp, corals, plates, sponges, fans, anemones and lilies of glass |
 | `cells.cjs` | Cuts what is spread over a whole isle (planting, a green rim) into pieces that an engine can leave out or draw simpler one by one |
 | `campus.cjs` | The layout of Tideglass Collegium |
 
 The Great Hall has two sets of furniture, `dining` and `assembly`: each place and box of one carries
-`set`, and the game shows the set of the hour. The three small circles of light in the dueling ring
-belong to `assembly` too. Recipe fields: `name`, `seed`, `hall`, the set that a still picture shows, and
-`duel`: `one` leaves the circles out, `pairs` shows them at every hour.
+`set`, and the game shows the set of the hour. Recipe fields: `name`, `seed` and `hall`,
+the set that a still picture shows. The dueling ring's lights are modules of their own, one for each way of using it,
+so that a game can show one and hide the others.
 
 The plan is drawn in units of 1.5 m (`UNIT` in `campus.cjs`; `unit` in `campus.json`), so the campus can grow
 without a new plan; doors, rails, steps and furniture keep their size for a person. Residences have rooms:

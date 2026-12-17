@@ -5,7 +5,7 @@
 const GAP=.004,LEAST=.0005,LIFT=.006
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a)
 // Leaves, petals and water are many thin cards: they are meant to cross.
-const SOFT=new Set(['Leaf','Blossom','Ivy','Frond','Meadow','Petal','Fall','Water','Foliage'])
+const SOFT=new Set(['Leaf','Blossom','Ivy','Frond','Rime','Meadow','Petal','Fall','Water','Foliage','Kelp','Stalk','Fan','Coral','Brain'])
 function cells(t,size,f){
  const b=[0,1,2].map(a=>[Math.floor((Math.min(t[0][a],t[1][a],t[2][a])-GAP)/size),Math.floor((Math.max(t[0][a],t[1][a],t[2][a])+GAP)/size)])
  for(let x=b[0][0];x<=b[0][1];x++)for(let y=b[1][0];y<=b[1][1];y++)for(let z=b[2][0];z<=b[2][1];z++)f(x+','+y+','+z)
