@@ -127,6 +127,8 @@ Append a suffix to the address of Plan.html to open a specific view.
 - Rib and star vaults fit a tower's upper room or a clear single-storey rectangular great hall at least 18 × 20 m and 10 m high. The regular roof can still be hidden for inspection.
 - Timber plans support up to six storeys. Masonry supports up to twelve. A single tall hall can rise to 16.6 m. Check the examples in [plans](examples/plans), [buildings](examples/buildings) and [layouts](examples/campuses).
 
+The bright collegium family (Tideglass Collegium) has its own page: [COLLEGIUM.md](COLLEGIUM.md).
+
 ## Checks and export
 
 ```sh

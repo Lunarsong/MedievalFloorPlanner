@@ -5,6 +5,9 @@
   "scripts": {
     "build": "node tools/pack.cjs",
     "test": "node tools/check.cjs",
+    "collegium": "node --max-old-space-size=8192 tools/collegium/campus.cjs",
+    "check:collegium": "node --max-old-space-size=8192 tools/collegium/check.cjs",
+    "audit:collegium": "node --max-old-space-size=8192 tools/collegium/audit.cjs",
     "check:browser": "node tools/test-gothic-editor.cjs"
   },
   "dependencies": {
