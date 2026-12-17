@@ -1,9 +1,9 @@
-// Writes a Builder as a GLB, with no library. One mesh; one primitive for each material, in the
-// order of their names, so that a scene can name a part by its number.
+// Writes a Builder as a GLB, with no library. One mesh; its primitives are in the order of their materials' names, so that a
+// scene can name a part by its number. A part that is spread wide is several of them (cells.cjs): `pieces` says which.
 // Axes: the kit is X east, Y north, Z up. The file is turned so that an importer that mirrors X
 // into a left handed world (X east, Y up, Z north) puts every thing where the kit has it.
 const fs=require('node:fs'),path=require('node:path')
-const {materials}=require('./materials.cjs'),{srgb}=require('./core.cjs')
+const {materials}=require('./materials.cjs'),{srgb}=require('./core.cjs'),{cells}=require('./cells.cjs')
 const turn=(x,y,z)=>[-x,z,y]
 function compact(p){
  // Corners that are the same in every channel are written once.
@@ -42,6 +42,7 @@ function tangents(p){
  return out
 }
 const names=b=>[...b.parts.keys()].filter(k=>b.parts.get(k).idx.length).sort()
+const cut=new WeakMap(),pieces=b=>{if(!cut.has(b))cut.set(b,names(b).flatMap(key=>cells(b.parts.get(key)).map(p=>({key,p}))));return cut.get(b)},forget=b=>cut.delete(b)
 function write(file,b,name,o={}){
  const views=[],accessors=[],chunks=[];let at=0
  const push=(arr,target)=>{const buf=Buffer.from(arr.buffer,arr.byteOffset,arr.byteLength),pad=(4-buf.length%4)%4;views.push({buffer:0,byteOffset:at,byteLength:buf.length,...target&&{target}});chunks.push(buf,Buffer.alloc(pad));at+=buf.length+pad;return views.length-1}
@@ -54,13 +55,18 @@ function write(file,b,name,o={}){
   const d=fs.readFileSync(path.join(__dirname,'../../textures/collegium',f));images.push({name:f,mimeType:f.endsWith('png')?'image/png':'image/jpeg',bufferView:push(new Uint8Array(d))});textures.push({source:images.length-1,sampler:0});return images.length-1
  }
  const has=f=>fs.existsSync(path.join(__dirname,'../../textures/collegium',f))
- for(const key of names(b)){
-  const p=compact(b.parts.get(key)),n=p.pos.length/3,m=materials[key]
+ // An importer may join primitives that share a material into one mesh again: a piece of a part that was cut has a material of
+ // its own, alike in all but its number.
+ const own=new Map(),many=new Map();for(const {key} of pieces(b))many.set(key,(many.get(key)||0)+1)
+ for(const {key,p:raw} of pieces(b)){if(many.get(key)>1)own.delete(key)
+  const p=compact(raw),n=p.pos.length/3,m=materials[key]
   const lo=[1/0,1/0,1/0],hi=[-1/0,-1/0,-1/0];for(let i=0;i<p.pos.length;i++){lo[i%3]=Math.min(lo[i%3],Math.fround(p.pos[i]));hi[i%3]=Math.max(hi[i%3],Math.fround(p.pos[i]))}
   const col=new Uint16Array(n*4);for(let i=0;i<n;i++){for(let k=0;k<3;k++)col[i*4+k]=Math.round(p.col[i*3+k]*65535);col[i*4+3]=65535}
   primitives.push({attributes:{POSITION:acc(push(new Float32Array(p.pos),34962),'VEC3',n,5126,{min:lo,max:hi}),NORMAL:acc(push(new Float32Array(p.nor),34962),'VEC3',n,5126),
    ...o.textures&&{TANGENT:acc(push(tangents(p),34962),'VEC4',n,5126)},TEXCOORD_0:acc(push(new Float32Array(p.uv),34962),'VEC2',n,5126),COLOR_0:acc(push(col,34962),'VEC4',n,5123,{normalized:true})},
-   indices:n<65536?acc(push(new Uint16Array(p.idx),34963),'SCALAR',p.idx.length,5123):acc(push(new Uint32Array(p.idx),34963),'SCALAR',p.idx.length,5125),material:mats.length})
+   indices:n<65536?acc(push(new Uint16Array(p.idx),34963),'SCALAR',p.idx.length,5123):acc(push(new Uint32Array(p.idx),34963),'SCALAR',p.idx.length,5125),material:own.get(key)??mats.length})
+  if(own.has(key))continue
+  own.set(key,mats.length)
   const base=m.color?srgb(m.color):[1,1,1],g={name:key,pbrMetallicRoughness:{baseColorFactor:[...base,m.alpha??1],metallicFactor:m.metallic||0,roughnessFactor:m.roughness??.8},doubleSided:!!m.doubleSided}
   if(m.blend)g.alphaMode='BLEND';if(m.mask){g.alphaMode='MASK';g.alphaCutoff=.45}
   if(m.glow){const e=srgb(m.glow),k=(m.nits||100)/110;g.emissiveFactor=e.map(x=>Math.min(1,x*Math.min(k,1)))}
@@ -79,4 +85,4 @@ function write(file,b,name,o={}){
  top.write('glTF');top.writeUInt32LE(2,4);top.writeUInt32LE(28+head.length+bin.length,8);top.writeUInt32LE(head.length,12);top.write('JSON',16);mid.writeUInt32LE(bin.length);mid.write('BIN\0',4)
  fs.writeFileSync(file,Buffer.concat([top,head,mid,bin]))
 }
-module.exports={write,names,turn,compact,tangents}
+module.exports={write,names,pieces,forget,turn,compact,tangents}

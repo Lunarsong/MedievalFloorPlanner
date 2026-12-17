@@ -120,16 +120,26 @@ function fountain(b,x,y,r,o={}){
   g.solid(0,0,0,r*1.9,r*1.9,.9);if(o.light!==false)g.light(0,0,1.2,{range:7,power:1,color:'a6e2ea'})})
 }
 // The Rain Court: the heart of the place. The pool's middle is the origin.
+// The Rain Court: the pool of the great armillary lies below the floor of the court, inside a ring of steps that cheek
+// walls part into four flights. POOL: the radius of the top step, of the lowest one, and how deep the lowest lies.
+const POOL={top:10.6,foot:8.05,lip:7.05,down:1.19,water:-1.0}
 function court(b){
+ const {top,foot,lip,down,water}=POOL,n=7,run=(top-foot)/n,rise=down/n
  grounded(b);b.shade=null
- for(const [r0,r1,m,t,z] of [[7.6,8.0,'Gilt','ffffff',.034],[10.4,10.9,'Inlay','3f9a92',.034],[11.05,11.15,'Gilt','ffffff',.036],[13.9,14.0,'Gilt','ffffff',.034]])P.disc(b,0,0,z,r0,r1,m,t,96)
- for(let i=0;i<32;i++){const A=TAU*i/32,k=i%8===0?13.8:i%4===0?12.6:i%2?9.6:10.4,w=i%8===0?.5:.26,p=(r,a)=>[r*cos(a),r*sin(a),.04+i*1e-4],e=w/8;b.face([p(8.05,A-e),p(k,A),p(8.05,A)],'Gilt','ffffff');b.face([p(8.05,A),p(k,A),p(8.05,A+e)],'Gilt','ffffff')}
- // Steps round the pool, down to the water.
- b.lathe([[7.5,0],[7.5,.45],[7.0,.45],[7.0,.22],[6.4,.22],[6.4,-.0],[5.8,-.0],[5.8,-.8]],72,'Trim',T.trim,{crease:20});P.disc(b,0,0,.35,0,6.99,'Water','ffffff',64);P.disc(b,0,0,.03,2.1,5.82,'Marble','9fd6cf',64);for(const [r0,r1,m,t] of [[5.3,5.6,'Inlay','1d6f78'],[3.0,3.12,'Gilt','ffffff'],[5.15,5.22,'Gilt','ffffff']])P.disc(b,0,0,.04,r0,r1,m,t,64);for(let i=0;i<16;i++){const A=TAU*i/16,e=.055,p=(r,a)=>[r*cos(a),r*sin(a),.041];b.face([p(3.12,A-e*1.6),p(i%2?4.3:5.1,A),p(3.12,A+e*1.6)],'Inlay',i%2?'2f8f95':'1d6f78')}
- for(let i=0;i<4;i++){const A=(i*90+45)/D;b.at(6.9*cos(A),6.9*sin(A),0,i*90+45-90,g=>{for(const s of [-1,1])g.box(s*1.9,0,0,.5,1.5,.8,'Trim',T.trim,{skip:'b'});for(const s of [-1,1])P.lamp(g,s*1.9,0,.8,.24,{light:s>0,range:9,power:.4})})}
- for(let i=0;i<24;i++){const A=TAU*(i+.5)/24;b.solid(7.1*cos(A),7.1*sin(A),0,1.95,.8,1.1,{yaw:A*D+90})}
- b.lathe([[2.1,-.9],[2.1,.15],[1.7,.3],[1.2,.7],[.9,1.2],[1.15,1.45],[0,1.5]],28,'Trim',T.trim,{crease:35});b.lathe([[1.2,1.3],[1.3,1.4],[1.2,1.5]],28,'Gold','ffffff');P.armillary(b,0,0,5.1,3.9);b.light(0,0,4.6,{range:20,power:1.6,color:'b4e6e2'})
- for(let i=0;i<8;i++){const A=TAU*(i+.5)/8;for(let j=0;j<5;j++){const f=(k,s)=>{const t=k/5,q=1.2+3.4*t;return [q*cos(A)-s*sin(A),q*sin(A)+s*cos(A),1.4+2.2*t*(1-t)*1.9-1.5*t*t]};b.face([f(j+1,-.16),f(j+1,.16),f(j,.16),f(j,-.16)],'Fall','ffffff',{uv:[[.2,1-(j+1)/5],[.8,1-(j+1)/5],[.8,1-j/5],[.2,1-j/5]]})}}
+ for(const [r0,r1,m,t,z] of [[11.0,11.3,'Gilt','ffffff',.034],[11.9,12.4,'Inlay','3f9a92',.034],[12.55,12.65,'Gilt','ffffff',.036],[14.9,15.0,'Gilt','ffffff',.034]])P.disc(b,0,0,z,r0,r1,m,t,96)
+ for(let i=0;i<32;i++){const A=TAU*i/32,k=i%8===0?14.8:i%4===0?13.9:i%2?12.2:13,w=i%8===0?.5:.26,p=(r,a)=>[r*cos(a),r*sin(a),.04+i*1e-4],e=w/11;b.face([p(11.3,A-e),p(k,A),p(11.3,A)],'Gilt','ffffff');b.face([p(11.3,A),p(k,A),p(11.3,A+e)],'Gilt','ffffff')}
+ // The coping, the steps, the landing at their foot and the pool's own rim.
+ const s=[[top+.42,.02],[top+.38,.045],[top,.045]];for(let i=0;i<n;i++)s.push([top-run*i,-rise*(i+1)],[top-run*(i+1),-rise*(i+1)]);s.push([lip+.45,-down],[lip+.45,-down+.26],[lip+.40,-down+.31],[lip+.04,-down+.31],[lip,-down+.26],[lip,-down-.75])
+ b.lathe(s,96,'Trim',T.trim,{crease:20});for(let i=1;i<=n;i+=2)P.disc(b,0,0,-rise*i+.004,top-run*(i-1)-.16,top-run*(i-1)-.09,'Gilt','ffffff',96)
+ P.disc(b,0,0,water,0,lip-.005,'Water','ffffff',64);const bed=-down-.45;P.disc(b,0,0,bed,2.1,lip+.02,'Marble','9fd6cf',64);for(const [r0,r1,m,t] of [[6.2,6.55,'Inlay','1d6f78'],[3.4,3.54,'Gilt','ffffff'],[6.0,6.08,'Gilt','ffffff']])P.disc(b,0,0,bed+.01,r0,r1,m,t,64);for(let i=0;i<16;i++){const A=TAU*i/16,e=.055,p=(r,a)=>[r*cos(a),r*sin(a),bed+.012];b.face([p(3.54,A-e),p(5.95,A),p(3.54,A+e)],'Gilt','ffffff')}
+ // Four cheek walls at the corners: a lamp on the pier at the head, a bowl of light on the one at the foot.
+ for(let i=0;i<4;i++)b.at(0,0,0,i*90+45-90,g=>{g.bar([0,top-.1,-.12],[0,foot+.25,-down+.02],.62,1.0,'Trim',T.trim);g.bar([0,top-.1,.40],[0,foot+.25,-down+.54],.74,.12,'Trim','fff1d0')
+  g.box(0,top+.05,-.3,1.05,1.05,1.35,'Ashlar',T.stone,{skip:'b'});g.box(0,top+.05,1.05,1.25,1.25,.16,'Trim',T.trim);P.lamp(g,0,top+.05,1.21,.3,{light:true,range:10,power:.8});g.box(0,foot+.1,-down-.1,.95,.95,1.0,'Ashlar',T.stone,{skip:'b'});g.box(0,foot+.1,-down+.9,1.12,1.12,.14,'Trim',T.trim)
+  g.at(0,foot+.1,-down+1.04,0,e=>{e.lathe([[.18,0],[.16,.11],[.42,.30],[.46,.42],[.40,.42],[.06,.26]],20,'Brass','ffffff',{crease:40});e.ball(0,0,.42,.26,'Lamp','ffffff',14,8)});g.solid(0,(top+foot)/2,-down-.2,.8,top-foot+1.2,down+1.3)})
+ // What carries a walker: the floor round the opening, a slope under the steps, the landing; and the rim of the pool stops one.
+ const L=hypot(down,top-foot),p=-atan2(down,top-foot)*D,k=.5;for(let i=0;i<32;i++){const A=TAU*(i+.5)/32;b.at(0,0,0,A*D-90,g=>{const w=r=>2*r*Math.tan(PI/32)*1.06;g.solid(0,top+1.15,-.96,w(top+2.3),2.3,1);g.solid(0,(top+foot)/2+k/2*sin(p/D),-down/2+.05-k/2*cos(p/D)-k/2,w(top),L,k,{pitch:-p});g.solid(0,(foot+lip)/2+.1,-down-.97,w(foot),foot-lip+.5,1);g.solid(0,lip+.22,-down-.5,w(lip),.45,1.75)})}
+ b.lathe([[2.1,-down-.6],[2.1,-.35],[1.75,-.2],[1.25,.3],[.9,1.2],[1.15,1.45],[0,1.5]],28,'Trim',T.trim,{crease:35});b.lathe([[1.2,1.3],[1.3,1.4],[1.2,1.5]],28,'Gold','ffffff');P.armillary(b,0,0,5.1,3.9);b.light(0,0,4.6,{range:20,power:1.6,color:'b4e6e2'});b.light(0,0,-.2,{range:12,power:.9,color:'7fe6e0'})
+ for(let i=0;i<8;i++){const A=TAU*(i+.5)/8,m=8;for(let j=0;j<m;j++){const f=(k,s)=>{const t=k/m,q=1.2+3.9*t;return [q*cos(A)-s*sin(A),q*sin(A)+s*cos(A),1.4+4.2*t*(1-t)-2.4*t*t]};b.face([f(j+1,-.16),f(j+1,.16),f(j,.16),f(j,-.16)],'Fall','ffffff',{uv:[[.2,1-(j+1)/m],[.8,1-(j+1)/m],[.8,1-j/m],[.2,1-j/m]]})}}
 }
 // A covered walk: columns and arches on both sides, painted trusses, a glazed copper roof.
 function cover(b,L,o={}){
@@ -151,4 +161,4 @@ function skywalk(b,L,o={}){
  b.face([[0,0,z+.02],[L,0,z+.02],[L,w,z+.02],[0,w,z+.02]],'Paving','ffffff');b.solid(L/2,w/2,z-.5,L,w,.52)
  if(shut)b.at(L,0,0,90,g=>{P.wall(g,0,w,0,z,[]);P.crown(g,[[0,0,z-.55],[w,0,z-.55]],.9,{closed:false,step:.65});P.balustrade(g,[.4,.1,z],[w,.1,z],{step:.4,pier:3.2})})
 }
-module.exports={grounded,rows,wing,skylight,chimney,dormer,pediment,oculus,arcade,SKYDOOR,meridian,faculty,fountain,court,cover,skywalk}
+module.exports={grounded,rows,wing,skylight,chimney,dormer,pediment,oculus,arcade,SKYDOOR,meridian,faculty,fountain,court,POOL,cover,skywalk}

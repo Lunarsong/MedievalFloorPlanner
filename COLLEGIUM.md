@@ -23,19 +23,22 @@ the lamps, the rooms and the materials. Axes are the kit's: x east, y north, z u
 | `surfaces.cjs` | Stone, paving, roofs, wood, metal, cloth: our layouts, the grain of CC0 scans (`node tools/collegium/surfaces.cjs <downloads>`, needs `sharp`) |
 | `sprays.cjs`, `scans.cjs` | Cards of leaves and flowers, rocks and grounds, from CC0 pictures and scans (`<downloads>` as above) |
 | `rocks.cjs` | Where the scanned rocks stand along the shores, what grows on their ledges, the woods of the far isles |
-| `land.cjs`, `gardens.cjs` | The heights and paths of the isles for the engine's terrain; the garden and the plants of each isle |
+| `land.cjs`, `gardens.cjs` | The heights and paths of the isles and the colors of their ground for the engine's terrain; the garden and the plants of each isle |
 | `core.cjs`, `glb.cjs` | The mesh builder and the GLB writer |
 | `settle.cjs`, `audit.cjs` | Lifts the smaller of two flush faces of a module by 6 mm as it is made; looks at the placed campus for what is left |
 | `parts.cjs` | Walls with round-arched openings, glazing, columns, roofs, balustrades, banners, lamps |
 | `flora.cjs`, `furnish.cjs`, `terrain.cjs` | Plants; furniture, the golem and the crane; cliffs, isles, causeway |
-| `buildings.cjs`, `wings.cjs`, `hall.cjs` | Observatory, faculty, court, skywalk; the residences with their rooms; the Great Hall |
-| `ember.cjs`, `archive.cjs` | The two wings about the court: the dueling yard under two floors of galleries with rooms behind them; terraces, a tower, a roof deck and the library on three floors |
+| `buildings.cjs`, `wings.cjs`, `hall.cjs` | Observatory, faculty, the court with its pool that seven steps go down to, skywalk; the residences with their rooms; the Great Hall |
+| `ember.cjs`, `archive.cjs` | The two wings about the court: a tall west wing that bends into a north arm, a lower south wing, and a range that closes a small court behind the arm, about one great dueling ring; terraces, a tower, a roof deck and the library on three floors |
 | `works.cjs`, `palmhouse.cjs`, `beasts.cjs` | The artificers' workshop with the hall of the colossus; the glasshouse; the isle of the magical beasts |
+| `wilds.cjs` | The wild isles round it, joined in a ring by bridges: a swamp, an old forest, a meadow and a volcano; a bridge from the swamp leads to the isle of snow |
+| `cells.cjs` | Cuts what is spread over a whole isle (planting, a green rim) into pieces that an engine can leave out or draw simpler one by one |
 | `campus.cjs` | The layout of Tideglass Collegium |
 
 The Great Hall has two sets of furniture, `dining` and `assembly`: each place and box of one carries
-`set`, and the game shows the set of the hour. Recipe fields: `name`, `seed`, and `hall`, the set that
-a still picture shows.
+`set`, and the game shows the set of the hour. The three small circles of light in the dueling ring
+belong to `assembly` too. Recipe fields: `name`, `seed`, `hall`, the set that a still picture shows, and
+`duel`: `one` leaves the circles out, `pairs` shows them at every hour.
 
 The plan is drawn in units of 1.5 m (`UNIT` in `campus.cjs`; `unit` in `campus.json`), so the campus can grow
 without a new plan; doors, rails, steps and furniture keep their size for a person. Residences have rooms:

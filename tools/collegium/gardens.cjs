@@ -70,6 +70,11 @@ const plants={
  wren:{trees:['willow','willow','lilac','lilac','leaf','olive'],low:[['shrub',3],['bloom',3],['fern',5]],tints:['b590ff','9fb2ff','dcc8ff'],flowers:[2,2,1]},
  lark:{trees:['white','white','leaf','leaf','olive','lilac'],low:[['shrub',3],['bloom',2],['fern',1]],tints:['ffb0c6','fff3b8','b4c4ff','ff9fc0'],flowers:[0,1,2,3]},
  faculty:{trees:['cypress','cypress','cypress','olive','olive','lilac'],low:[['shrub',5],['bloom',4],['fern',1]],tints:['d8c6ff','ffb3d2','b79cff'],flowers:[1,2]},
+ frost:{trees:['fir'],low:[['fern',1]],tints:['ffffff'],flowers:[0]},
+ swamp:{trees:['willow'],low:[['fern',6],['bloom',2],['shrub',1]],tints:['c9a0ff','9fe0d8','e9d4ff','8fb0ff'],flowers:[1,2]},
+ forest:{trees:['leaf'],low:[['fern',7],['shrub',2],['bloom',1]],tints:['fff0d8','c9d8ff','e0c8ff'],flowers:[0,2]},
+ meadow:{trees:['leaf'],low:[['bloom',5],['shrub',3],['fern',2]],tints:['ffe08a','ffb0c6','fff4e0','b8a0ff','ff9a6a'],flowers:[0,1,2,3]},
+ volcano:{trees:['rowan'],low:[['bloom',4],['fern',1]],tints:['ff8a50','ffc27a','ff6f4e','ffd9a0'],flowers:[0]},
  beasts:{trees:['leaf','leaf','willow','olive','lilac','white','cypress'],low:[['shrub',4],['bloom',3],['fern',4]],tints:['9fb2ff','ffd9a0','dcc8ff','ffb0c6'],flowers:[0,1,2,3]},
  workshop:{trees:['olive','leaf','cypress'],low:[['shrub',5],['bloom',2],['fern',3]],tints:['fff1c4','b88cf0'],flowers:[0,3]}
 }

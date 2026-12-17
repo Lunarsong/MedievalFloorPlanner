@@ -29,7 +29,7 @@ const colour=c=>{
 }
 const repeats=require('./materials.cjs').repeats
 // What is flat, lit from within or water has no arris to round.
-const SHARP=new Set(['Inlay','Gilt','Stained','StainedTeal','Lamp','Glow','GlowTeal','Glass','GlassTeal','GlassAmber','Water','Fall','Foliage','Runner','Scroll','Banner','BannerStill','Cloth','Aether','Crystal','Ember'])
+const SHARP=new Set(['Inlay','Gilt','Stained','StainedTeal','Lamp','Glow','GlowTeal','Glass','GlassTeal','GlassAmber','Water','Fall','Foliage','Runner','Scroll','Banner','BannerStill','Cloth','Aether','Crystal','Ember','Ice','Jelly','JellyLight','Lava','Bog'])
 
 class Builder{
  // `unit`: how many metres one unit of the drawing is. A large house is drawn small and grows as it is made.

@@ -26,6 +26,9 @@ const walk=(one,solids,line)=>{for(let i=0;i<line.length-1;i++){const [a,b]=[lin
    const f=path.join(dir,'a.glb'),g=path.join(dir,'b.glb');G.write(f,b,name,{});G.write(g,two.modules.get(name),name,{})
    assert.equal(hash(f),hash(g),name+': two builds of one recipe differ')
    for(const m of G.names(b))assert(materials[m],name+': no material '+m)
+   // A part that was cut has lost nothing, and no two pieces share a material: an importer would join them again.
+   {const q=G.pieces(b),n=q.reduce((t,e)=>t+e.p.idx.length,0),all=G.names(b).reduce((t,k)=>t+b.parts.get(k).idx.length,0);assert.equal(n,all,name+': triangles were lost where a part was cut')
+    const raw=fs.readFileSync(f),j=JSON.parse(raw.subarray(20,20+raw.readUInt32LE(12))),of=j.meshes[0].primitives.map(e=>e.material);assert.equal(new Set(of).size,of.length,name+': two pieces of one material')}
    const r=await validator.validateBytes(new Uint8Array(fs.readFileSync(f)),{maxIssues:5})
    assert.equal(r.issues.numErrors,0,name+': '+JSON.stringify(r.issues.messages[0]))
   }
@@ -42,13 +45,21 @@ const walk=(one,solids,line)=>{for(let i=0;i<line.length-1;i++){const [a,b]=[lin
   // Every room, floor, terrace and garden is reached on foot from the causeway, with its doors open.
   let places_n=0
   {const set=(o,l)=>l.map(([n,...p])=>[n,p.map((v,k)=>(v+o[k])*UNIT)]),places=[
-    ...set([0,0,0],[['the hall',0,-40,0],['the court',0,-10,0],['the round garden',-55,-27,0],['the quay',52,-48.8,0],['the skywalk',26.3,31.4,5.6],['the Meridian, above',10.4,31.4,5.6],['the court of the faculty',-72,76,4],...['rowan','briar','wren','lark'].map(k=>['the garden of '+k,isles[k].at[0],isles[k].at[1]-2,-2.5])]),
-    ...set([-45,4,0],[['Ember, the great ring',-3,0,0],['Ember, the gallery',-16,0,.9],['Ember, a room below',-19.5,0,.9],['Ember, the upper gallery',-16,0,5.2],['Ember, a room above',-19.5,0,5.2],['Ember, the north arm',10,14.5,5.2],['Ember, the south arm',10,-14.5,5.2]]),
+    ...set([0,0,0],[['the hall',0,-40,0],['the court',0,-14,0],['the steps of the pool',0,-9.3,-.6],['the foot of the steps',0,-7.85,-1.19],['the round garden',-55,-27,0],['the quay',52,-48.8,0],['the skywalk',26.3,31.4,5.6],['the Meridian, above',10.4,31.4,5.6],['the court of the faculty',-72,76,4],...['rowan','briar','wren','lark'].map(k=>['the garden of '+k,isles[k].at[0],isles[k].at[1]-2,-2.5])]),
+    ...set([-45,4,0],[['Ember, the great ring',2,-4.9,.2],['Ember, the gallery',-14.5,-5,.9],['Ember, a room below',-18,-5,.9],['Ember, the upper gallery',-14.5,-5,5.2],['Ember, a room above',-18,-5,5.2],['Ember, the north arm',5,12,5.2],['Ember, the south wing',10.4,-17.8,0],['Ember, the small court',-4,16.4,0],['Ember, the range in the north',4,22.2,0]]),
     ...set([50,4,0],[['the Archive, the top terrace',2,0,3],['the Archive, the roof deck',-8,-13,6.7],['the Archive, the tower',-14,13,5.6],['the library',10,0,3],['the library, the gallery',5.2,5,6.7],['the library, the upper gallery',5.2,5,10.1],['the library, the upper gallery in the east',14.8,5,10.1]]),
     ...set([55,-33,0],[['the glasshouse',0,-9.5,0],['the glasshouse, north',0,9.5,0],['the glasshouse, a corner house',8.6,12,0],['the glasshouse, across from it',-8.6,-12,0]]),
     ...set([...isles.workshop.at,isles.workshop.z],[['the workshop',-13,0,0],['the hall of the colossus',18,0,0],['the workshop, the first floor',-12,0,4.4],['the workshop, the loft',-9,0,8.8],['the north walkway',10,8.4,4.4],['the south walkway',10,-8.4,4.4],['the dock',42,0,0]]),
-    ...set([...isles.beasts.at,isles.beasts.z],[['the lodge',7,-11,0],['the deck of the lodge',1,-11,4.64],['the jetty',-14.4,-13,.5],['the crags',29,-12.5,0],['the hill of the nest',24,11.5,1.95],['the grove',-18,17.5,0],['the warren',5,14,0],['the tortoise',1,5,0]])]
-   for(const set of ['dining','assembly']){const f=flood(one,one.solids.filter(s=>!s.set||s.set===set),[0,-60*UNIT,0],{sea:-8});for(const [n,p] of places)assert(f.reached(...p,1.6),`${set}: nobody can walk to ${n}`);places_n=places.length
+    ...set([...isles.beasts.at,isles.beasts.z],[['the lodge',7,-11,0],['the deck of the lodge',1,-11,4.64],['the jetty',-14.4,-13,.5],['the perches',30,1,0],['the landing green',25,17,.05],['the warren',-18,11,0],['the tortoise',0,5,0],['the north shore',4,37,0]]),
+    ...set([...isles.swamp.at,isles.swamp.z],[['the hut in the swamp',14,9,.16],['the boards in the west',-26.6,3.6,.16],['the glowing grove',-21,-11,.1],['the north boards',-4,31,.16]]),
+    ...set([...isles.frost.at,isles.frost.z],[['the frozen pond',15,-5,-.1],['the cave of ice',-9,-25.6,-.3],['the arch of ice',9,20,.25]]),
+    ...set([...isles.forest.at,isles.forest.z],[['the hollow tree',17,6,0],['the glade',-12,-6,0],['the den',-22,20,0],['the east of the forest',29,2,0]]),
+    ...set([...isles.meadow.at,isles.meadow.z],[['the great oak',-17,8,4.1],['the spring',-31,-16,0],['the byre',12,-13,.04],['the hill of the nest',25,12.5,1.95],['the ruin',0,24,1.4]]),
+    ...set([...isles.volcano.at,isles.volcano.z],[['the caves',20,-25,0],['the place of the phoenix',-13,-25.6,0],['beyond the arch',6,-27.5,.4],['the rim of the volcano',9.8,-.6,14.4]])]
+   for(const set of ['dining','assembly']){const f=flood(one,one.solids.filter(s=>!s.set||s.set===set),[0,-60*UNIT,0],{sea:-9.2});for(const [n,p] of places)assert(f.reached(...p,1.6),`${set}: nobody can walk to ${n}`);places_n=places.length
+    // Who steps off the boards into the swamp walks out of it again.
+    const [X,Y]=isles.swamp.at,wet=[];for(let x=-24;x<=24;x+=1.5)for(let y=-22;y<=22;y+=1.5){const p=[(X+x)*UNIT,(Y+y)*UNIT],z=one.land.height(...p);if(z<(isles.swamp.z-.7)*UNIT&&f.free(...p,z))wet.push([...p,z])}
+    assert(wet.length>60,'the swamp has no water');for(const p of wet)assert(f.reached(...p,.9),`${set}: nobody gets out of the swamp at ${p.map(v=>v.toFixed(1))}`)
     assert(!f.reached(0,0,9*UNIT),'a place in the air was reached')}
    // It does find a way that is shut: with no floor in the library nobody gets in.
    const lib=one.solids.filter(s=>!s.set||s.set==='dining').filter(s=>!(Math.hypot(s.at[0]-60*UNIT,s.at[1]-5.5*UNIT)<2&&s.size[1]>30*UNIT));assert(!flood(one,lib,[0,-60*UNIT,0],{sea:-8}).reached(60*UNIT,4*UNIT,3*UNIT,1.6),'a library with no floor was not found')}

@@ -32,10 +32,14 @@ function nest(b,x,y,z,r,eggs,tint='ffe2a8',mat='Trim'){b.at(x,y,z,0,g=>{for(let 
 const grain=(x,y,z,s)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),f=t=>t*t*(3-2*t),u=f(x-i),v=f(y-j),w=f(z-k),h=(a,c,e)=>hash(i+a,(j+c)*7.3+(k+e)*131.7,s);return lerp(lerp(lerp(h(0,0,0),h(1,0,0),u),lerp(h(0,1,0),h(1,1,0),u),v),lerp(lerp(h(0,0,1),h(1,0,1),u),lerp(h(0,1,1),h(1,1,1),u),v),w)-.5}
 const body=(r,seed)=>{const go=random(seed*733+5),cuts=Array.from({length:24},(_,i)=>{const z=1-2*(i+.5)/24,a=i*2.4+go()*.9,q=sqrt(1-z*z);return [unit([q*cos(a)+.3*(go()-.5),q*sin(a)+.3*(go()-.5),z+.3*(go()-.5)]),.70+.30*go()]})
  return d=>{let t=1.15;for(const [n,h] of cuts){const e=d[0]*n[0]+d[1]*n[1]+d[2]*n[2];if(e>.05)t=min(t,h/e)}const g=.16*grain(d[0]*3+9,d[1]*3+9,d[2]*3+9,seed)+.07*grain(d[0]*8+20,d[1]*8+20,d[2]*8+20,seed+1);return [0,1,2].map(i=>d[i]*(t+g)*r[i])}}
-function rock(b,x,y,z,r,seed,tint='e6d6bc'){
+const ROCK=3.4 // what one picture of the stone covers
+function rock(b,x,y,z,r,seed,tint='e6d6bc',mat='Rock'){
  const at=body(r,seed),n=44,m=24,D0=(i,j)=>{const a=TAU*i/n,e=PI*j/m;return [sin(e)*cos(a),sin(e)*sin(a),cos(e)]},P0=(i,j)=>at(D0(i,j)),N0=(i,j)=>{const e=.35,q=min(m-.5,max(.5,j)),A=P0(i+e,q),B=P0(i-e,q),C=P0(i,q+e),E=P0(i,q-e),u=A.map((v,k)=>v-B[k]),v=C.map((w,k)=>w-E[k]),c=unit([v[1]*u[2]-v[2]*u[1],v[2]*u[0]-v[0]*u[2],v[0]*u[1]-v[1]*u[0]]);return c}
  const pts=[],nor=[];for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){pts.push(P0(i,j).map((v,k)=>v+[x,y,z][k]));nor.push(N0(i,j))}const w=n+1
- for(let j=0;j<m;j++)for(let i=0;i<n;i++){const q=[(j+1)*w+i,(j+1)*w+i+1,j*w+i+1,j*w+i],f=j===0?[q[0],q[1],q[2]]:j===m-1?[q[0],q[2],q[3]]:q,shade=.80+.28*(1-j/m)+.14*grain(i*.5,j*.5,0,seed+3);if(f.every(k=>pts[k][2]<-.4))continue;b.face(f.map(k=>pts[k]),'Rock',F.tone(tint,shade),{normals:f.map(k=>nor[k])})}
+ for(let j=0;j<m;j++)for(let i=0;i<n;i++){const q=[(j+1)*w+i,(j+1)*w+i+1,j*w+i+1,j*w+i],f=j===0?[q[0],q[1],q[2]]:j===m-1?[q[0],q[2],q[3]]:q,mid=[0,1,2].map(a=>f.reduce((t,k)=>t+abs(nor[k][a]),0)*(a===2?1.15:1)),side=mid.indexOf(max(...mid));if(f.every(k=>pts[k][2]<-.4))continue
+  // The stone's picture lies along one of three planes, not along each face: its grain runs on from face to face.
+  const uv=f.map(k=>{const p=pts[k];return (side===0?[p[1],p[2]]:side===1?[p[0],p[2]]:[p[0],p[1]]).map(v=>v/ROCK)}),shade=k=>{const i=k%w,j=(k-i)/w;return F.tone(tint,.80+.28*(1-j/m)+.14*grain((i%n)*.5,j*.5,0,seed+3))}
+  b.face(f.map(k=>pts[k]),mat,tint,{normals:f.map(k=>nor[k]),uv,tints:f.map(shade)})}
 }
 const stone=(b,x,y,h,w,seed,tint='e8dcc4')=>{rock(b,x,y,h*.36,[w*1.0,w*.8,h*.72],seed,tint);b.solid(x,y,0,w*1.5,w*1.2,h)}
 
@@ -45,7 +49,7 @@ function lagoon(b){
  for(let i=0;i<46;i++){const a=go()*TAU,r=q*.92*sqrt(go());if(hypot(r*cos(a)-.6,r*sin(a)-1)<3)continue;V.lily(b,r*lobe(a)*.95*cos(a),r*lobe(a)*.95*sin(a),z,.28+.36*go(),go()*360,['6f9c48','7fab50','5f8c44','8fae58'][i%4]);if(i%5===0)V.lotus(b,r*.95*cos(a),r*.95*sin(a),z+.03,1.2+.6*go(),['ffd3ea','e9d4ff','fff4f8'][i%3])}
  // An arch of rock that stands in the water, worn by it, with ivy on its back and lights below.
  for(let i=0;i<=10;i++){const a=PI*i/10,w=1.05+.55*(abs(i-5)/5)**1.5+.2*hash(i,9);rock(b,.6-3.3*cos(a),1+.35*sin(a*2),-.1+3.5*sin(a),[w,w*.95,w*.95],i+40,['e8d9bd','dccbac','efe2c8'][i%3])}for(const [x,y,r,i] of [[-4.3,.2,.9,1],[5.2,1.9,1.0,2],[3.2,-.4,.7,3],[-1.9,2.5,.8,4]])rock(b,x,y,.1,[r,r*.85,r*.8],i+60);for(const [x,z] of [[-1.9,3.6],[.8,4.5],[2.9,3.4]])F.fern(b,x,1,z,.6,round(x*9)+70);F.ivy(b,1.2,.05,4.5,2.0,2.0,11,{n:24});for(const s of [-1,1])b.solid(.6+s*3.1,1,0,2.4,2.4,4)
- for(let i=0;i<6;i++)H.glow(b,.6+1.6*cos(i*1.1),1.2+1.4*sin(i*1.1),z-.05,.55,i);b.light(.6,1,1.5,{range:12,power:2,color:'6fe0e6'})
+ for(let i=0;i<6;i++)H.glow(b,.6+1.6*cos(i*1.1),1.2+1.4*sin(i*1.1),z-.05,.55,i);b.light(.6,1,1.5,{range:12,power:.8,color:'6fe0e6'})
  for(let i=0;i<30;i++){const a=i*2.4,r=q*lobe(a)+.9+.9*go(),p=[r*cos(a),r*sin(a)];if(abs(a%TAU-5.1)<.35)continue;i%3===0?F.meadow(b,...p,0,1.1,2,i):i%3===1?F.fern(b,...p,0,.9,i):F.shrub(b,...p,0,.5,i)}
  // A jetty of boards to sit on, with a lamp.
  b.at(3.2,-6.1,0,24,g=>{g.box(0,.6,.42,2.0,5.2,.1,'Wood','d9a878');g.solid(0,.6,0,2,5.2,.52);for(const x of [-.9,.9])for(const y of [-1.8,.6,3])g.box(x,y,0,.16,.16,.95,'Wood','8a5a38');P.lamp(g,.9,3,.95,.18,{range:8,power:1});g.at(0,-2.5,0,0,k=>P.stairs(k,0,0,0,1.8,.5,.6))})
@@ -92,8 +96,19 @@ function tortoise(b){
  for(const a of [0,60,120])b.solid(0,0,0,r*1.15,r*2.15,2.4,{yaw:a})
 }
 // Lanterns that swim through the air of the isle like jellies in the sea: a bell of light and long soft arms.
-function jelly(b,seed=1){const go=random(seed*19+1),tint=['bfeaff','ffd0ec','d9c8ff'][seed%3];b.lathe([[.08,0],[.34,-.10],[.62,.02],[.70,.22],[.60,.52],[.36,.74],[0,.82]],24,'GlowTeal',tint,{crease:80});b.lathe([[.62,.0],[.74,-.04],[.70,.10]],24,'Aether','ffffff',{crease:40});b.ball(0,0,.3,.18,'Aether','ffffff',12,8)
- for(let i=0;i<9;i++){const a=TAU*i/9,q=i%3?.5:.2,l=1.1+1.2*go(),w=.045,f=t=>{const s=q*(1-.25*t)+.10*sin(t*6+i);return [s*cos(a+.35*t),s*sin(a+.35*t),-.02-l*t]};for(let j=0;j<7;j++){const A=f(j/7),C=f((j+1)/7),e=w*(1-j/9);b.sheet([[A[0]-e*sin(a),A[1]+e*cos(a),A[2]],[A[0]+e*sin(a),A[1]-e*cos(a),A[2]],[C[0]+e*sin(a),C[1]-e*cos(a),C[2]],[C[0]-e*sin(a),C[1]+e*cos(a),C[2]]],i%3?'Petal':'Aether',i%3?tint:'ffffff')}}}
+// A lantern jelly of the air: a thin bell with eight ribs of light, a small lamp in it, four frilled arms and a ring of threads.
+// The vertex shader beats it: what is over 0 is bell, what is under it trails.
+function jelly(b,seed=1){
+ const go=random(seed*19+1),tint=['bfeaff','ffc4e6','cfbcff'][seed%3],J='Jelly'
+ const bell=[[.66,.0],[.72,.06],[.73,.20],[.68,.40],[.55,.60],[.34,.75],[.14,.82],[0,.835]]
+ b.lathe(bell,40,J,tint,{crease:90});b.lathe([[.60,.07],[.52,.30],[.34,.50],[.14,.58],[0,.595]],32,J,tint,{crease:90})
+ // Its skirt, in scallops.
+ {const n=48,r=i=>.66+.05*cos(i*PI/3),z=i=>-.06-.045*cos(i*PI/3);for(let i=0;i<n;i++){const a=TAU*i/n,c=TAU*(i+1)/n;b.sheet([[.66*cos(a),.66*sin(a),0],[r(i)*cos(a),r(i)*sin(a),z(i)],[r(i+1)*cos(c),r(i+1)*sin(c),z(i+1)],[.66*cos(c),.66*sin(c),0]],J,tint)}}
+ for(let i=0;i<8;i++){const a=TAU*i/8;F.tube(b,bell.slice(0,7).map(([r,z])=>[(r+.004)*cos(a),(r+.004)*sin(a),z+.004]),[.013,.013,.012,.011,.009,.007,.004],5,'ffffff','JellyLight')}
+ b.ball(0,0,.40,.085,'JellyLight','ffffff',12,8)
+ for(let i=0;i<4;i++){const a=TAU*(i+.5)/4,l=1.5+.5*go(),m=14,f=t=>{const s=.13+.10*sin(t*5+i*1.7)*t;return [s*cos(a+.5*t),s*sin(a+.5*t),.34-l*t]};for(let j=0;j<m;j++){const A=f(j/m),C=f((j+1)/m),w=k=>.13*(1-.75*k/m)*(1+.35*sin(k*2.1+i)),e=k=>[-sin(a+k*.3)*w(k),cos(a+k*.3)*w(k)],p=e(j),q=e(j+1);b.sheet([[A[0]-p[0],A[1]-p[1],A[2]],[A[0]+p[0],A[1]+p[1],A[2]],[C[0]+q[0],C[1]+q[1],C[2]],[C[0]-q[0],C[1]-q[1],C[2]]],J,tint)}}
+ for(let i=0;i<14;i++){const a=TAU*i/14,l=1.3+1.5*go(),m=9,f=t=>{const s=.64*(1-.22*t)+.07*sin(t*6+i)*t;return [s*cos(a+.3*t),s*sin(a+.3*t),-.03-l*t]};F.tube(b,Array.from({length:m+1},(_,j)=>f(j/m)),Array.from({length:m+1},(_,j)=>.011*(1-.75*j/m)),3,i%2?tint:'ffffff',i%2?J:'JellyLight')}
+}
 // A board on a post with the mark of the garden it stands before.
 function sign(b,n){b.bar([0,0,0],[0,0,1.5],.10,.10,'Wood','a87850');b.box(0,-.06,1.0,.95,.07,.62,'Wood','e0b88a',{chamfer:.03});P.disc&&b.with([1,0,0,0, 0,0,1,-.105, 0,-1,0,1.31],g=>{P.star(g,0,0,0,.22,{hi:['3f9a92','d9653e','e9b44c','8a5ac2','6f9c48'][n%5],lo:['236a68','8e3a24','a87428','55338c','456a2c'][n%5],points:[4,6,8,5,3][n%5]})});b.solid(0,0,0,.3,.3,1.5)}
-module.exports={tiers,burrows,places,lodge,lagoon,crags,hill,grove,warren,tortoise,jelly,sign,nest}
+module.exports={tiers,burrows,places,lodge,lagoon,crags,hill,grove,warren,tortoise,jelly,sign,nest,rock,stone}

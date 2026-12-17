@@ -6,23 +6,25 @@
 // The plan's origin is the middle of the Rain Court's pool. X east, Y north, Z up. One unit of the plan is UNIT metres:
 // the isles and the houses are drawn at one size and built at another, and what people use keeps theirs (Builder.life).
 const fs=require('node:fs'),path=require('node:path')
-const {Builder,random,lerp,hash,PI,TAU}=require('./core.cjs'),P=require('./parts.cjs'),F=require('./flora.cjs'),V=require('./gardens.cjs'),R=require('./terrain.cjs'),B=require('./buildings.cjs'),W=require('./wings.cjs'),S=require('./furnish.cjs'),H=require('./hall.cjs'),E=require('./ember.cjs'),A=require('./archive.cjs'),X=require('./works.cjs'),Y=require('./palmhouse.cjs'),Z=require('./beasts.cjs'),K=require('./rocks.cjs'),G=require('./glb.cjs'),{settle}=require('./settle.cjs')
+const {Builder,random,lerp,hash,PI,TAU}=require('./core.cjs'),P=require('./parts.cjs'),F=require('./flora.cjs'),V=require('./gardens.cjs'),R=require('./terrain.cjs'),B=require('./buildings.cjs'),W=require('./wings.cjs'),S=require('./furnish.cjs'),H=require('./hall.cjs'),E=require('./ember.cjs'),A=require('./archive.cjs'),X=require('./works.cjs'),Y=require('./palmhouse.cjs'),Z=require('./beasts.cjs'),K=require('./rocks.cjs'),N=require('./wilds.cjs'),G=require('./glb.cjs'),{settle}=require('./settle.cjs')
 const {theme:T,materials}=require('./materials.cjs'),{sin,cos,abs,max,min,round,hypot}=Math
 const {scans}=K,L=require('./land.cjs'),{isles,upper,SEA,UP}=L
 const UNIT=1.5,GROWTH=1.2,HOME=.85 // metres: of the plan, of a tree; and how much of the plan's size a Residence has
 const shore=Object.fromEntries(Object.entries(isles).map(([k,v])=>[k,v.shore]))
 const inAny=(list,x,y)=>list.some(([x0,y0,x1,y1])=>x>x0&&x<x1&&y>y0&&y<y1)
 // What is built or paved on the main isle, so that nothing grows there.
-const built=[[-22.6,-49,36.5,-14],[-29.6,-49,-22,-38.6],[-18.5,-20,18.5,20],[-67.5,-18,-18,26],[20,-14.5,67.5,25.5],[-21,19,14,47],[42,-48.8,68,-17],[-70,-56,70,-47.5],[14,27,38,36],[31,20,38,36],[-6.5,14,6.5,22]]
+const built=[[-22.6,-49,36.5,-14],[-29.6,-49,-22,-38.6],[-18.5,-20,18.5,20],[-67.5,-18,-18,30.4],[20,-14.5,67.5,25.5],[-21,19,14,47],[42,-48.8,68,-17],[-70,-56,70,-47.5],[14,27,38,36],[31,20,38,36],[-6.5,14,6.5,22]]
 // The slabbed walks of the main isle, and the trodden ones that lead on to the bridges.
 const routes={main:[
- {w:3.2,p:[[-33.6,-48.5],[-32.4,-43],[-34.2,-36],[-32.6,-29],[-34.6,-23],[-30,-19.6],[-18,-18.5]]},{w:3.4,p:[[37.3,-48],[38,-16.4],[18,-16.4]]},{w:3,p:[[-70.7,7],[-69.6,3],[-69.5,-13],[-62,-19.9],[-34,-19.9]]},{w:3,p:[[70.7,5],[69.6,2],[69,-16.4],[36,-16.4]]},{w:2.6,p:[[-61,-19.9],[-70,-25],[-70.8,-33],[-69.8,-41],[-64,-48]]},{w:2.6,p:[[69,-15],[70.6,-24],[69.4,-32],[70.2,-40],[64,-48]]},{w:2.4,p:[[-69.6,2],[-69.8,16],[-63,27.8],[-30,28.4],[-22.7,24.6],[-22.2,19.6],[-18,17.6]]},{w:2.6,p:[[69.6,2],[70,17],[66.5,27.2],[42,27.1],[30,27.1],[21,23.6],[17,17]]},{w:2.6,p:[[-70.2,-37.6],[-72,-39.2]]},{w:2.6,p:[[69.8,-37.2],[72,-39.2]]},{w:2.6,p:[[69.6,16],[70.6,29],[67,38.4]]},{w:2.6,p:[[69.6,33],[58,42],[44,44.4],[33.4,46.8]]}]}
+ {w:3.2,p:[[-33.6,-48.5],[-32.4,-43],[-34.2,-36],[-32.6,-29],[-34.6,-23],[-30,-19.6],[-18,-18.5]]},{w:3.4,p:[[37.3,-48],[38,-16.4],[18,-16.4]]},{w:3,p:[[-70.7,7],[-69.6,3],[-69.5,-13],[-62,-19.9],[-34,-19.9]]},{w:3,p:[[70.7,5],[69.6,2],[69,-16.4],[36,-16.4]]},{w:2.6,p:[[-61,-19.9],[-70,-25],[-70.8,-33],[-69.8,-41],[-64,-48]]},{w:2.6,p:[[69,-15],[70.6,-24],[69.4,-32],[70.2,-40],[64,-48]]},{w:2.4,p:[[-69.6,2],[-70,20],[-64,32.4],[-30,33],[-22.6,28.6],[-21.2,20],[-18,17.6]]},{w:2.6,p:[[69.6,2],[70,17],[66.5,27.2],[42,27.1],[30,27.1],[21,23.6],[17,17]]},{w:2.6,p:[[-70.2,-37.6],[-72,-39.2]]},{w:2.6,p:[[69.8,-37.2],[72,-39.2]]},{w:2.6,p:[[69.6,16],[70.6,29],[67,38.4]]},{w:2.6,p:[[69.6,33],[58,42],[44,44.4],[33.4,46.8]]}]}
 // The bridges: from the main isle to each of the others.
 // `a`, `c`: how far each lies on the land at its two ends. The last two join the houses of one shore.
 const bridges=[
  {to:'rowan',p:[-71.6,7.4,0],q:[-100.4,9.7,-2.5],a:5.2,c:2.2},{to:'briar',p:[-71.6,-39.2,0],q:[-92.2,-60.5,-2.5],a:5.2,c:2.2},
  {to:'wren',p:[71.6,5.4,0],q:[100.4,4.9,-2.5],a:2.8,c:2.2},{to:'lark',p:[71.6,-39.2,0],q:[92,-62.5,-2.5],a:5.2,c:2.6},
  {to:'faculty',p:[-20.6,36.6,UP],q:[-44.4,57.4,4],a:.8,c:2},{to:'workshop',p:[66.4,38.8,0],q:[88.2,64.6,-4.5],a:2.6,c:2.4},{to:'beasts',p:[33,47,0],q:[30,85.4,-2],a:3.2,c:2.8},
+ // From the isle of the beasts round the ring of the wild ones.
+ {to:'swamp',p:[-12,142,-2],q:[-25,157,-4.5],a:2.6,c:2.6},{to:'frost',p:[-98,166,-4.5],q:[-112.4,153,-3],a:2.8,c:2.6},{to:'forest',p:[-66,202,-4.5],q:[-62,219,-3],a:2.6,c:2.6},{to:'meadow',p:[-21,239,-3],q:[4.6,242,-3],a:2.6,c:2.8},{to:'volcano',p:[84,238,-3],q:[92,212,-3],a:2.8,c:2.6},{to:'beasts by the volcano',p:[78,156,-3],q:[64,138,-2],a:2.6,c:2.6},
  {to:'briar by the garden',p:[-128.6,-10.4,-2.5],q:[-122.6,-36.2,-2.5],a:3.6,c:3.4,green:true},{to:'lark by the garden',p:[128.7,-14.6,-2.5],q:[123.2,-37.6,-2.5],a:3.4,c:3.6,green:true}]
 // The quay's edge, from where it leaves the straight sea wall: it bends back along the shore to the garden walks.
 const quay=[[50,-55],[59.5,-53.2],[66.5,-49.6]]
@@ -63,7 +65,8 @@ function build(recipe){
  put('Gate court',b=>{pave(b,shore.gate.map(([x,y])=>[x*.86,(y+171)*.86-171]).map(([x,y])=>[x,min(y,-160.2)]),.03);R.pave(b,[[-4.6,-162.5],[4.6,-162.5],[4.6,-160],[-4.6,-160]],.02,{curb:false});P.disc(b,0,-171,.045,5.2,5.6,'Gilt','ffffff');P.star(b,0,-171,.05,5,{hi:'3f9a92',lo:'236a68'});for(const s of [-1,1]){b.at(s*9.2,-171,0,0,g=>R.pier(g,true));F.shrub(b,s*12,-167,0,1,5+s);F.blooms(b,s*11,-176,0,.9,9+s)}},0,0)
  put('Grounds',b=>{
   // The paved heart: court, hall terrace and the quay along the south.
-  pave(b,box([-18.5,-19.5,18.5,20]),.014);pave(b,[[-67.5,-48],...quay.slice().reverse().map(([x,y])=>[-x,y-.2]),...quay.map(([x,y])=>[x,y-.2]),[67.5,-48]],.014);pave(b,box([22,-48,23.6,-19.5]),.022,{curb:false})
+  {const at=B.POOL.top+.3,arc=s=>Array.from({length:33},(_,i)=>{const a=-PI/2+PI*i/32;return [s*at*cos(a),at*sin(a)]}),[x,y0,y1]=[18.5,-19.5,20]
+   for(const s of [-1,1]){const p=[[0,y0],[s*x,y0],[s*x,y1],[0,y1],...arc(s).reverse()];R.pave(b,p,.014,{curb:false,step:1.5})}land.floor(box([-x,y0,x,y1]),.014);land.pits.push([0,0,B.POOL.top+.2,-2.6])}pave(b,[[-67.5,-48],...quay.slice().reverse().map(([x,y])=>[-x,y-.2]),...quay.map(([x,y])=>[x,y-.2]),[67.5,-48]],.014);pave(b,box([22,-48,23.6,-19.5]),.022,{curb:false})
   R.pave(b,[[-6.4,-56.2],[6.4,-56.2],[6.4,-54.6],[-6.4,-54.6]],.026,{curb:false,solid:false}) // the foot of the causeway
   const ways=routes.main.map(r=>({w:r.w,p:R.bend(r.p,3)})),courts=[[-18.8,-19.8,18.8,20.3],[-67.8,-55.5,67.8,-47.7],[21.7,-48,23.9,-19.2]]
   routes.main.forEach((r,i)=>{R.walk(b,r.p,r.w,.035,{open:(x,y)=>inAny(courts,x,y)||ways.some((q,j)=>j!==i&&land.line(q,x,y)<0)});land.walk(ways[i].p,r.w+.3)})
@@ -74,7 +77,7 @@ function build(recipe){
  },0,0)
  // What the buildings stand on is level and bare, and holds a walker.
  const footing=(list,z)=>put('Footings '+z,b=>{for(const r of list){R.pave(b,box(r),z+.005,{solid:false});b.solid((r[0]+r[2])/2,(r[1]+r[3])/2,z-1,r[2]-r[0],r[3]-r[1],1);land.floor(box(r),z,.3)}},0,0)
- footing([[-22,-48,22,-19.5],[-29,-47.4,-21.8,-39],[-66.8,-17.4,-18,25.4],[20.6,-14,67,24.9],[42.4,-47.4,67.6,-17.6]],0)
+ footing([[-22,-48,22,-19.5],[-29,-47.4,-21.8,-39],[-66.8,-17.4,-18,29.9],[20.6,-14,67,24.9],[42.4,-47.4,67.6,-17.6]],0)
  put('Upper ground',b=>{
   const p=upper,gaps={1:[13.5,10],6:[16.6-9.2,4.8]}
   for(let i=0;i<p.length;i++){const a=p[i],c=p[(i+1)%p.length],l=hypot(c[0]-a[0],c[1]-a[1]),yaw=Math.atan2(c[1]-a[1],c[0]-a[0])*180/PI,q=gaps[i]
@@ -117,7 +120,8 @@ function build(recipe){
  put('Rain Court',B.court,0,0,0,0,{light:true})
  for(const s of [-1,1])put('Court arcade',b=>B.arcade(b,12.2,{top:'terrace',depth:3.6,h:4.8,bay:3.05}),s<0?-18.2:6.0,15.3,0,0)
  for(const [x,y] of [[-14.5,-14.5],[14.5,-14.5],[-14.5,12.6],[14.5,12.6]])put('Banner pier',b=>R.pier(b,true),x,y)
- put('Ember Wing',E.ember,-45,4,0,0,{light:true});put('Ember Wing rooms',E.rooms,-45,4,0,0,{light:true,room:true});put('Archive Wing',A.archive,50,4,0,0,{light:true});put('Archive library',A.library,50,4,0,0,{light:true,room:true})
+ put('Ember Wing',E.ember,-45,4,0,0,{light:true});// The great ring's three circles: lit in the hours of lessons, or always (`duel`: 'pairs'), or never ('one').
+ if(recipe.duel!=='one')put('Ember circles',E.circles,-45+E.lines.RING[0],4+E.lines.RING[1],0,0,{solid:false,...recipe.duel!=='pairs'&&{set:'assembly'}});put('Ember Wing rooms',E.rooms,-45,4,0,0,{light:true,room:true});put('Archive Wing',A.archive,50,4,0,0,{light:true});put('Archive library',A.library,50,4,0,0,{light:true,room:true})
  // Its books: stacks below the galleries, between the windows, and cases along the walls above.
  {const q=A.lib,at=(x,y)=>[50+q.x+x,4+y],k=2.6/2/UNIT+.06,d=.26/UNIT+.03,far=y=>abs(y-q.door)>1.9
   for(const [s,ys] of [[1,q.bays.slice(3,11)],[-1,[-6.9,-.4,3.1,6.2,9.6,12.6,16.2]]])ys.forEach((y,i)=>{if(s<0&&!far(y))return;const n=(i*2+(s>0?0:1))%3+1;put('Library stack '+n,b=>S.stack(b,n),...at(s*(q.w-k),y+(s>0?1.7:0)),q.G,s>0?180:0)})
@@ -149,26 +153,45 @@ function build(recipe){
  },0,0,0,0,{light:true})
  for(let i=0;i<8;i++){const a=TAU*(i+.5)/8,x=ROUND[0]+15.2*cos(a),y=ROUND[1]+15.2*sin(a);if(y<-47||onRoute(x,y,1.2,ways0)||x<-72)continue;garden.push([x,y,i%2?'lilac':'pink'])}
 
- // ---- The isle of the beasts: the lodge, the gardens that are made for them, and the walks between.
- const M=isles.beasts.at,WILD=isles.beasts.z,beastWalks=[{w:2.6,p:[[8,-28.6],[7,-23],[7,-18.4]]},{w:2.2,p:[[7,-21],[-4,-20],[-12,-19.4],[-29.5,-15],[-32,-6],[-30.5,4.6],[-24,3.6],[-9.4,2.6],[-6.4,-5],[-4.6,-16],[-4,-20]]},{w:2.2,p:[[7,-21],[19,-20.4],[33,-16.4],[38.8,-6],[36.6,5],[20.4,2.8],[18.6,-7],[19,-20.4]]},{w:2,p:[[-9.4,2.6],[-7,10.6],[-4.6,13],[-6.6,24.6],[-18,24.6],[-28.6,18],[-29.4,10],[-24,3.6]]},{w:2,p:[[20.4,2.8],[14.8,9.2],[14.6,20],[18,24.6],[28,24],[34.4,17],[35,9],[36.6,5]]},{w:2,p:[[-4.6,13],[2,12.2],[14.8,10.6]]}].map(r=>({w:r.w,p:R.bend(r.p.map(([x,y])=>[x+M[0],y+M[1]]),4)}))
- for(const r of beastWalks)land.walk(r.p,r.w,true)
- {const at=n=>Z.places[n];footing([[M[0]-3.6,M[1]-17.8,M[0]+15.6,M[1]-6.5]],WILD);for(const [n,r] of [['lagoon',8.6],['crags',3.6]]){const [x,y]=at(n);land.floor(Array.from({length:32},(_,i)=>[M[0]+x+r*cos(TAU*i/32),M[1]+y+r*sin(TAU*i/32)]),WILD,.05,.2)}
-  for(const [n,x,y] of Object.entries(Z.places).map(([n,[x,y]])=>[n,x,y]))put('Beasts '+n,b=>Z[n](b),M[0]+x,M[1]+y,WILD,0,{light:true})
-  for(const [i,x,y,a] of [[0,-9.4,-12.4,-60],[1,19.9,-11.6,50],[2,16.6,10.6,20],[3,-8.4,8.6,-20],[4,4.6,10.2,0]])put('Beast sign '+i,b=>Z.sign(b,i),M[0]+x,M[1]+y,WILD+.02,a)
-  for(const [i,x,y,z,s] of [[1,-12,-4,4.6,1.1],[2,-21,-1,5.8,1.4],[3,-14,6,5.2,.9],[4,-22,15,4.4,1.2],[5,0,9,6.4,1],[6,14,1,6.8,1.3],[7,28,14,7.4,1.1],[8,33,-13,5.6,.9],[9,-2,-19,5.4,.8]])put('Air jelly '+(i%3+1),b=>Z.jelly(b,i%3+1),M[0]+x,M[1]+y,WILD+z,i*47,{scale:s,solid:false})}
- for(const [r,z] of Z.tiers)land.mound(M[0]+Z.places.hill[0],M[1]+Z.places.hill[1],r,.65,WILD,{flat:true});for(const [x,y,r,a] of Z.burrows)land.mound(M[0]+Z.places.warren[0]+x,M[1]+Z.places.warren[1]+y,r*1.35,r*.95,WILD,{front:[sin(a*PI/180),-cos(a*PI/180),r*.66]})
- const badBeasts=k=>(x,y)=>Object.values(Z.places).some(([a,c,r])=>hypot(x-M[0]-a,y-M[1]-c)<r+k-.4)||onRoute(x,y,k,beastWalks)||atBridge(x,y,4)
+ // ---- The isles of the beasts: the lodge with the gardens about it, and round it the wild isles (wilds.cjs), each a
+ // country of its own. Walks are trodden; every place keeps its ground clear.
+ const WILD=Object.entries(N.wilds).map(([k,w])=>({k,...w,at:isles[k].at,z:isles[k].z,walks:w.walks.map(r=>({...r,p:r.cut?r.p.map(([x,y])=>[x+isles[k].at[0],y+isles[k].at[1]]):R.bend(r.p.map(([x,y])=>[x+isles[k].at[0],y+isles[k].at[1]]),4)}))}))
+ const draw={...Z,...N.make,ruin:N.make.ruin}
+ for(const w of WILD){const [X,Y]=w.at
+  for(const r of w.walks)land.walk(r.p,r.w,true)
+  for(const [x,y,r,h] of w.mounds||[])land.mound(X+x,Y+y,r,h,w.z)
+  for(const [n,[x,y]] of Object.entries(w.places))if(draw[n]&&!(w.up||[]).includes(n))put('Beasts '+n,b=>draw[n](b),X+x,Y+y,w.k==='frost'&&n!=='frozen'?min(...[[0,0],[-3,0],[3,0],[0,-2],[0,3]].map(([e,f])=>land.height(X+x+e,Y+y+f)))+.06:w.z,0,{light:true})}
+ const wild=k=>WILD.find(w=>w.k===k),spot=(k,n)=>{const w=wild(k),[x,y]=w.places[n];return [w.at[0]+x,w.at[1]+y,w.z]},round32=([x,y],r)=>Array.from({length:32},(_,i)=>[x+r*cos(TAU*i/32),y+r*sin(TAU*i/32)])
+ {const [x,y,z]=spot('beasts','lodge');footing([[x-10.6,y-5.8,x+8.6,y+5.5]],z)}
+ for(const [k,n,r] of [['beasts','lagoon',8.6],['beasts','green',8.6],['meadow','spring',4.6],['volcano','perch',3.2]])land.floor(round32(spot(k,n),r),isles[k].z,.05,.2)
+ {const [x,y,z]=spot('meadow','byre');footing([[x-8.9,y-4.2,x+8.9,y+3.2]],z)}
+ {const [x,y,z]=spot('meadow','hill');for(const [r] of Z.tiers)land.mound(x,y,r,.65,z,{flat:true})}
+ {const [x,y,z]=spot('beasts','warren');for(const [a,c,r,t] of Z.burrows)land.mound(x+a,y+c,r*1.35,r*.95,z,{front:[sin(t*PI/180),-cos(t*PI/180),r*.66]})}
+ for(const [k,n,d] of [['meadow','oak',.1],['meadow','ruin',.45]]){const [x,y]=spot(k,n);put('Beasts '+n,b=>draw[n](b),x,y,land.height(x,y)-d,0,{light:true})}
+ // The swamp: its water wherever the ground lies lower, the boards over it, and what grows out of it.
+ {const {at:[X,Y],z}=wild('swamp'),deep=(x,y)=>land.height(X+x,Y+y)-z<N.BOG
+  put('Swamp water',b=>N.bog(b,(x,y)=>L.depth(shore.swamp,X+x,Y+y)>2&&deep(x,y)),X,Y,z,0);put('Swamp boards',N.planks,X,Y,z,0,{light:true});put('Swamp lights',b=>N.bogLife(b,(x,y)=>L.depth(shore.swamp,X+x,Y+y)>3&&land.height(X+x,Y+y)-z<N.BOG-.35),X,Y,z,0,{light:true})}
+ // The volcano: what burns, the arch over the stream, and the terrace at the rim.
+ {const {at:[X,Y],z}=wild('volcano');put('Volcano fire',b=>N.fire(b,(x,y)=>land.height(X+x,Y+y)-z),X,Y,z,0,{light:true});put('Volcano arch',N.slab,X+N.over[0],Y+N.over[1],z,0,{light:true})
+  const [x,y,h]=N.road.at(-1);put('Volcano terrace',N.lookout,X+x-1.2,Y+y+1.5,z+h,0)
+  for(const [i,[x,y,r,t]] of [[33,4,2.6,3.4],[36,-9,2,2.2],[-30,24,2.4,3],[8,39,2.8,3.6],[30,24,2.2,2.6],[-12,-31.5,1.8,1.8]].entries())put('Basalt '+(1+i%3),b=>N.columns(b,[2.6,2.1,1.8][i%3],[3.4,2.6,2.0][i%3],i%3+11),X+x,Y+y,land.height(X+x,Y+y)-.1,i*23,{scale:r/[2.6,2.1,1.8][i%3]})}
+ for(const [i,k,x,y,a] of [[0,'beasts',-9.4,-12.4,-60],[1,'beasts',21.6,-11,60],[2,'beasts',14.6,16.6,60],[3,'beasts',-9.6,12,-60],[4,'beasts',2.6,11.4,0],[0,'beasts',-31,30.4,-40],[1,'beasts',39.4,20.6,60],[0,'swamp',33,-5.4,-70],[2,'forest',-8.4,-27,-20],[3,'meadow',-36.6,-.6,-70],[1,'volcano',-31,-20,-50],[4,'frost',33,-5.4,60]])put('Beast sign '+i,b=>Z.sign(b,i),isles[k].at[0]+x,isles[k].at[1]+y,isles[k].z+.02,a)
+ for(const [k,i,x,y,z,s] of [['beasts',1,-12,-4,4.6,1.1],['beasts',2,-21,-1,5.8,1.4],['beasts',3,-14,6,5.2,.9],['beasts',5,0,9,6.4,1],['beasts',6,14,1,6.8,1.3],['beasts',8,33,-14,5.6,.9],['beasts',9,-2,-19,5.4,.8],['swamp',4,-20,-11,3.4,1.3],['swamp',5,-10,3,4.2,1.1],['swamp',6,6,-14,3.8,1.5],['swamp',7,-14,9,3.0,.8],['swamp',8,22,2,4.6,1.2],['swamp',9,2,22,3.9,1.0],['swamp',10,-28,12,4.4,1.4],['swamp',11,24,18,3.6,.9],['forest',12,-9,3,5.4,.9],['forest',13,-16,-7,6.2,1.1]])put('Air jelly '+(i%3+1),b=>Z.jelly(b,i%3+1),isles[k].at[0]+x,isles[k].at[1]+y,isles[k].z+z,i*47,{scale:s,solid:false})
+ {const go=random(977);for(const [k,n,mat,tints] of [['volcano',64,'Rock',['5c4a48','4a3c3e','6e5048']],['frost',34,'Glacier',['ffffff','eef6ff','dcecff']]]){const w=wild(k),[X,Y]=w.at,kinds=[0,1,2,3].map(i=>b=>Z.rock(b,0,0,.12,[1,.8+.1*i,.62+.12*i],i+970,tints[i%3],mat))
+   for(let i=0,made=0;i<900&&made<n;i++){const x=X-44+88*go(),y=Y-44+88*go(),s=.45+1.5*go()**2.2;if(L.depth(shore[k],x,y)<1.5||onRoute(x,y,s+.5,w.walks)||atBridge(x,y,4+s)||Object.values(w.places).some(([a,c,r])=>hypot(x-X-a,y-Y-c)<r+s)||k==='volcano'&&(N.along(N.stream.map(p=>[p[0]+N.cone[0]*0,p[1]]),x-X,y-Y).d<3+s||land.height(x,y)-w.z>9)||k==='frost'&&land.height(x,y)-w.z>9)continue
+    made++;put((k==='frost'?'Ice ':'Lava ')+'stone '+i%4,kinds[i%4],x,y,land.height(x,y)-.05*s,go()*360,{scale:s})}}}
+ const badWild=w=>k=>(x,y)=>(w.k==='frost'&&land.height(x,y)-w.z>6)||Object.values(w.places).some(([a,c,r])=>hypot(x-w.at[0]-a,y-w.at[1]-c)<r+k-.4)||onRoute(x,y,k,w.walks)||atBridge(x,y,4)||(w.k==='volcano'&&hypot(x-w.at[0]-N.cone[0],y-w.at[1]-N.cone[1])<27)||(w.k==='swamp'&&(land.height(x,y)<w.z-.5||N.boards.some(p=>N.along(p,x-w.at[0],y-w.at[1]).d<1.3+k)))
  // ---- What grows. Trees are things of their own; the low planting is drawn by quarters.
- const go=random(recipe.seed||77),taken=[],pick=l=>l[Math.floor(go()*l.length)]
+ let go=random(recipe.seed||77);const taken=[],pick=l=>l[Math.floor(go()*l.length)]
  for(const [x,y] of garden)taken.push([x,y])
- const grow=(x,y,z,k)=>{const i=1+Math.floor(go()*3),s=.82+.45*go(),h={cypress:8+i*.7,willow:6.4,leaf:7.8,olive:6.2,rowan:6.2}[k]||6;put(`Tree ${k} ${i}`,b=>{k==='cypress'?F.cypress(b,i,h):k==='willow'?F.willow(b,i,h):F.tree(b,i+k.length*5,{kind:k,h,wide:k==='olive'?1.15:1});b.solid(0,0,0,.6,.6,3)},x,y,z-.05,round(go()*360),{scale:s,unit:GROWTH})}
+ const grow=(x,y,z,k,big=1)=>{const i=1+Math.floor(go()*3),s=(.82+.45*go())*big,h={cypress:8+i*.7,willow:6.4,leaf:7.8,olive:6.2,rowan:6.2}[k]||6;put(`Tree ${k} ${i}`,b=>{k==='fir'?N.fir(b,i):k==='cypress'?F.cypress(b,i,h):k==='willow'?F.willow(b,i,h):F.tree(b,i+k.length*5,{kind:k,h,wide:k==='olive'?1.15:1});b.solid(0,0,0,.6,.6,3)},x,y,z-.05,round(go()*360),{scale:s,unit:GROWTH})}
  const scatter=(sh,z,n,bad,gap,wide=0)=>{const X=sh.map(p=>p[0]),Y=sh.map(p=>p[1]),out=[];for(let i=0;i<n*40&&out.length<n;i++){const x=lerp(min(...X),max(...X),go()),y=lerp(min(...Y),max(...Y),go());if(!R.inside(sh,x,y)||R.away(sh,x,y)<1.3||bad(x,y)||Object.values(keep).flat().some(q=>hypot(q[0]-x,q[1]-y)<q[2]+wide)||taken.some(t=>hypot(t[0]-x,t[1]-y)<gap))continue;taken.push([x,y]);out.push([x,y])}return out}
  const bends=Object.fromEntries(Object.entries(routes).map(([k,l])=>[k,l.map(r=>({w:r.w,p:R.bend(r.p,3)}))])),up=(x,y)=>land.height(x,y)
  const badMain=k=>(x,y)=>inAny(built,x,y)||onRoute(x,y,k,bends.main)||hypot(x-ROUND[0],y-ROUND[1])<13.8||atBridge(x,y,4)
  const badHome=(k,g)=>{const {at:[X,Y]}=isles[k];return (x,y)=>(abs(x-X-(k==='faculty'?1:3.4*(X<0?1:-1)))<(k==='faculty'?20:18.6)&&y-Y>(k==='faculty'?-15:1)&&y-Y<(k==='faculty'?19:20.6))||onRoute(x,y,g,paths[k])||(k!=='faculty'&&hypot(x-X,y-Y+9.5)<6.2)||atBridge(x,y,4)}
  const badShop=(x,y)=>inAny([[W0[0]-28.5,W0[1]-13.6,W0[0]+33,W0[1]+13.6],[W0[0]+30,W0[1]-6.5,W0[0]+46,W0[1]+5]],x,y)||onRoute(x,y,1.2,shopWalks)||atBridge(x,y,4)
  const low4=['rowan','briar','wren','lark','faculty']
- for(const [x,y] of scatter(shore.main,0,104,badMain(1.6),2.9))grow(x,y,up(x,y),pick(V.plants.main.trees));for(const k of low4)for(const [x,y] of scatter(shore[k],0,26,badHome(k,1.5),3.7,2.2))grow(x,y,up(x,y),pick(V.plants[k].trees));for(const [x,y] of scatter(shore.beasts,0,46,badBeasts(1.4),3.2))grow(x,y,up(x,y),pick(V.plants.beasts.trees));for(const [x,y] of scatter(shore.workshop,0,34,badShop,3.1))grow(x,y,up(x,y),pick(V.plants.workshop.trees))
+ for(const [x,y] of scatter(shore.main,0,104,badMain(1.6),2.9))grow(x,y,up(x,y),pick(V.plants.main.trees));for(const k of low4)for(const [x,y] of scatter(shore[k],0,26,badHome(k,1.5),3.7,2.2))grow(x,y,up(x,y),pick(V.plants[k].trees));for(const [x,y] of scatter(shore.workshop,0,34,badShop,3.1))grow(x,y,up(x,y),pick(V.plants.workshop.trees))
  for(const [x,y,k] of [[-25.6,33.5,'cypress'],[-25,38,'cypress'],[-17,42,'cypress'],[8,42.5,'cypress']])grow(x,y,up(x,y),k)
  for(const [x,y,k] of garden)grow(x,y,up(x,y),k)
  for(const y of [-40,-29.5,-19.8])grow(27.6,y,.05,y===-29.5?'lilac':'pink')
@@ -176,7 +199,7 @@ function build(recipe){
  const rim=(sh,n,bad,gap,list,wide)=>{for(const [x,y] of scatter(sh,0,n,(x,y)=>R.away(sh,x,y)>7||bad(x,y),gap,wide))grow(x,y,up(x,y),pick(list))}
  rim(shore.main,28,badMain(1.5),2.5,V.plants.main.trees);for(const k of low4)rim(shore[k],6,badHome(k,1.4),3.4,V.plants[k].trees,1)
  const quarter={};const low=(x,y,k)=>(quarter['Planting '+(k||`main ${y<-18?'south':'north'} ${x<0?'west':'east'}`)]??=[]).push([x,y,up(x,y)])
- for(const p of scatter(shore.main,0,480,badMain(.6),1.05))low(...p);for(const k of low4)for(const p of scatter(shore[k],0,128,badHome(k,.6),1.1))low(...p,k);for(const p of scatter(shore.beasts,0,230,badBeasts(.6),1.1))low(...p,'beasts');for(const p of scatter(shore.workshop,0,110,badShop,1.1))low(...p,'workshop')
+ for(const p of scatter(shore.main,0,480,badMain(.6),1.05))low(...p);for(const k of low4)for(const p of scatter(shore[k],0,128,badHome(k,.6),1.1))low(...p,k);for(const p of scatter(shore.workshop,0,110,badShop,1.1))low(...p,'workshop')
  // Beds before the hall, in stone curbs: a hedge's foot, and balls of flowers that lean over the edge.
  put('Hall beds',b=>{for(const s of [-1,1])for(const [x0,x1] of [[6.2,9.6],[11.1,15.0],[16.5,20.7]]){
   const a=min(s*x0,s*x1),c=max(s*x0,s*x1),y0=-49.22,y1=-48.22,m=(a+c)/2,w=c-a
@@ -188,12 +211,16 @@ function build(recipe){
  const border=(p,w,bad,k)=>{let run=0,next=.6;for(let i=1;i<p.length;i++){const [a,c]=[p[i-1],p[i]],l=hypot(c[0]-a[0],c[1]-a[1])||1,n=[(a[1]-c[1])/l,(c[0]-a[0])/l];for(;next<run+l;next+=.95+.5*go()){const t=(next-run)/l
   for(const s of [-1,1])for(const e of [.75,1.75]){const d=w/2+e+.35*go(),x=lerp(a[0],c[0],t)+s*n[0]*d,y=lerp(a[1],c[1],t)+s*n[1]*d
    if(L.fbm(x/7.5+s*9,y/7.5,91,2)<(e>1?.54:.46)||bad(x,y)||Object.values(keep).flat().some(q=>hypot(q[0]-x,q[1]-y)<q[2])||taken.some(q=>hypot(q[0]-x,q[1]-y)<.8)||land.height(x,y)<(k?isles[k].z:0)-.6)continue;taken.push([x,y]);low(x,y,k)}}run+=l}}
- for(const r of bends.main)border(r.p,r.w,badMain(.45));for(const k of low4)for(const r of paths[k])border(r.p,r.w,badHome(k,.45),k);for(const r of beastWalks)border(r.p,r.w,badBeasts(.35),'beasts')
- const flowers={};for(const [k,n] of [['rowan',160],['briar',150],['wren',160],['lark',560],['faculty',140],['workshop',170],['beasts',420],['main',230]])flowers[k]=scatter(shore[k],0,n,k==='main'?badMain(.5):k==='workshop'?badShop:k==='beasts'?badBeasts(.4):badHome(k,.45),k==='lark'?.5:.65)
+ for(const r of bends.main)border(r.p,r.w,badMain(.45));for(const k of low4)for(const r of paths[k])border(r.p,r.w,badHome(k,.45),k);
+ const flowers={};for(const [k,n] of [['rowan',160],['briar',150],['wren',160],['lark',560],['faculty',140],['workshop',170],['main',230]])flowers[k]=scatter(shore[k],0,n,k==='main'?badMain(.5):k==='workshop'?badShop:badHome(k,.45),k==='lark'?.5:.65)
+ // The wild isles, by a dice of their own: what grows on the others does not move when these change.
+ {const dice=go;go=random(411)
+  for(const w of WILD){const bad=badWild(w),sh=shore[w.k],g=V.plants[w.k];for(const [x,y] of scatter(sh,0,w.trees,bad(w.big?1.2:1.4),w.big?2.7:3.4))grow(x,y,up(x,y),pick(w.kinds||g.trees),w.big);for(const p of scatter(sh,0,w.low,bad(.6),1.1))low(...p,w.k);for(const r of w.walks)if(!w.ash)border(r.p,r.w,bad(.35),w.k);flowers[w.k]=w.flowers?scatter(sh,0,w.flowers,bad(.4),.6):[]}
+  go=dice}
  for(const [k,list] of Object.entries(quarter)){const g=V.plants[k.slice(9)]||V.plants.main,mix=g.low.flatMap(([n,c])=>Array(c).fill(n));put(k,b=>list.forEach(([x,y,z],i)=>{const own=hash(x,y)<.3,drift=(s,n)=>Math.floor(max(0,min(.999,(L.fbm(x/5.5,y/5.5,s,2)-.22)/.56))*n),t=mix[own?Math.floor(hash(y,x+1)*mix.length):drift(93,mix.length)],r=.55+.5*hash(y,x);t==='shrub'?F.shrub(b,x,y,z,r,i+7):t==='fern'?F.fern(b,x,y,z,r*1.1,i+3):F.blooms(b,x,y,z,r,i+9,g.tints[own?Math.floor(hash(i,x)*g.tints.length):drift(97,g.tints.length)])}),0,0)}
- for(const [k,list] of Object.entries(flowers)){const f=V.plants[k].flowers||[0,1,2,3];put('Flowers '+k,b=>list.forEach(([x,y],i)=>{const q=f[Math.floor(hash(Math.round(x/5),Math.round(y/5),3)*f.length*.999)];F.meadow(b,x,y,up(x,y),.55+.3*hash(x,y),hash(i,y)<.8?q:f[i%f.length],i)}),0,0)}
+ for(const [k,list] of Object.entries(flowers)){if(!list.length)continue;const f=V.plants[k].flowers||[0,1,2,3];put('Flowers '+k,b=>list.forEach(([x,y],i)=>{const q=f[Math.floor(hash(Math.round(x/5),Math.round(y/5),3)*f.length*.999)];F.meadow(b,x,y,up(x,y),.55+.3*hash(x,y),hash(i,y)<.8?q:f[i%f.length],i)}),0,0)}
  // The green edge of each isle: bushes that lean out over the cliff, flowers among them, and trails that hang.
- for(const k in isles){if(k==='gate')continue
+ for(const k in isles){if(k==='gate'||k==='volcano'||k==='frost')continue
   const sh=shore[k],g=V.plants[k]||V.plants.main,ccw=R.area(sh)>0?1:-1,list=[];let left=.8
   for(let i=0;i<sh.length;i++){const a=sh[i],c=sh[(i+1)%sh.length],l=hypot(c[0]-a[0],c[1]-a[1]),n=[(c[1]-a[1])/l*ccw,(a[0]-c[0])/l*ccw]
    for(;left<l;left+=.7+1.0*go()){const t=left/l,x0=lerp(a[0],c[0],t),y0=lerp(a[1],c[1],t);let e=-1;while(e<9&&land.height(x0+n[0]*e,y0+n[1]*e)>isles[k].z-.75)e+=.25
@@ -247,11 +274,11 @@ if(require.main===module){
  if(textures==='shared')fs.cpSync(path.join(root,'textures/collegium'),path.join(out,'textures'),{recursive:true})
  const t=Date.now(),c=build(recipe),file=n=>n.replace(/[^A-Za-z0-9]+/g,'_')+'.glb'
  let all=0,bytes=0;const modules={}
- for(const [n,b] of c.modules){G.write(path.join(out,file(n)),b,n,{textures});const k=c.places.filter(p=>p.name===n).length;all+=b.triangles*k;bytes+=fs.statSync(path.join(out,file(n))).size;modules[n]={file:file(n),triangles:b.triangles,parts:G.names(b)};for(const [m,p] of b.parts)if(p.pos.some(x=>!isFinite(x))||p.nor.some(x=>!isFinite(x))||p.uv.some(x=>!isFinite(x)))throw Error(`Not a number in ${n}, ${m}`)}
+ for(const [n,b] of c.modules){G.write(path.join(out,file(n)),b,n,{textures});const k=c.places.filter(p=>p.name===n).length;all+=b.triangles*k;bytes+=fs.statSync(path.join(out,file(n))).size;modules[n]={file:file(n),triangles:b.triangles,parts:G.pieces(b).map(q=>q.key)};G.forget(b);for(const [m,p] of b.parts)if(p.pos.some(x=>!isFinite(x))||p.nor.some(x=>!isFinite(x))||p.uv.some(x=>!isFinite(x)))throw Error(`Not a number in ${n}, ${m}`)}
  for(const n in scans){fs.copyFileSync(path.join(root,'models/collegium',n+'.glb'),path.join(out,n+'.glb'));modules[n]={file:n+'.glb',parts:[n]}}
- const files=c.land.write();fs.writeFileSync(path.join(out,'Land.r16'),files.heights);fs.writeFileSync(path.join(out,'LandPaths.tzone'),files.mask)
+ const files=c.land.write();fs.writeFileSync(path.join(out,'Land.r16'),files.heights);fs.writeFileSync(path.join(out,'LandPaths.tzone'),files.mask);fs.writeFileSync(path.join(out,'LandTints.tzone'),files.tints)
  const r=(k,v)=>typeof v==='number'?Math.round(v*1e4)/1e4:v
- fs.writeFileSync(path.join(out,'campus.json'),JSON.stringify({name:recipe.name,axes:'x east, y north, z up, metres; yaw counterclockwise in degrees',unit:UNIT,sea:SEA*UNIT,hall:recipe.hall||'dining',smoke:chimneys(),rooms:[{name:'Great Hall',at:[0,-34,6.35],size:[28.6,26.6,12.5]},{name:'Archive library',at:[60,5.5,9.9],size:[12.2,37.4,14.2]},{name:'Workshop',at:[isles.workshop.at[0]+9.5,isles.workshop.at[1],-4.5+9],size:[22.4,18,18]},{name:'Workshop floors',at:[isles.workshop.at[0]-11.4,isles.workshop.at[1],-4.5+6.4],size:[18.4,22,12.6]}].map(q=>({...q,at:q.at.map(v=>v*UNIT),size:q.size.map(v=>v*UNIT)})),land:{heights:'Land.r16',size:L.SIZE*UNIT,samplesPerMeter:1/L.STEP/UNIT,low:L.LOW*UNIT,span:L.SPAN*UNIT,paths:'LandPaths.tzone',box:L.MASK.map(v=>v*UNIT)},modules,places:c.places,solids:c.solids,doors:c.doors,lights:c.lights,materials},r,1))
+ fs.writeFileSync(path.join(out,'campus.json'),JSON.stringify({name:recipe.name,axes:'x east, y north, z up, metres; yaw counterclockwise in degrees',unit:UNIT,sea:SEA*UNIT,hall:recipe.hall||'dining',smoke:chimneys(),rooms:[{name:'Great Hall',at:[0,-34,6.35],size:[28.6,26.6,12.5]},{name:'Archive library',at:[60,5.5,9.9],size:[12.2,37.4,14.2]},{name:'Workshop',at:[isles.workshop.at[0]+9.5,isles.workshop.at[1],-4.5+9],size:[22.4,18,18]},{name:'Workshop floors',at:[isles.workshop.at[0]-11.4,isles.workshop.at[1],-4.5+6.4],size:[18.4,22,12.6]}].map(q=>({...q,at:q.at.map(v=>v*UNIT),size:q.size.map(v=>v*UNIT)})),land:{heights:'Land.r16',size:L.SIZE*UNIT,samplesPerMeter:1/L.STEP/UNIT,low:L.LOW*UNIT,span:L.SPAN*UNIT,paths:'LandPaths.tzone',box:L.MASK.map(v=>v*UNIT),tints:'LandTints.tzone',tintBox:L.TINT.map(v=>v*UNIT)},modules,places:c.places,solids:c.solids,doors:c.doors,lights:c.lights,materials},r,1))
  console.log(`${recipe.name}: ${c.modules.size} modules, ${c.places.length} places, ${all} triangles, ${c.solids.length} solids, ${c.lights.length} lights, ${(bytes/1048576).toFixed(1)} MiB, ${Date.now()-t} ms`)
 }
 module.exports={build,shore,scans,bridges,UNIT}
